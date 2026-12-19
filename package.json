@@ -1,6 +1,6 @@
 {
   "name": "beamdeck",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
@@ -9,7 +9,7 @@
     "vite:build": "vite build",
     "start": "tauri dev",
     "test": "cargo test --workspace && svelte-check",
-    "exe": "tauri build --no-bundle && node -e \"fs.copyFileSync('target/release/beamdeck.exe','BeamDeck.exe')\""
+    "exe": "tauri build --no-bundle && node unelte/porneste.mjs"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.3",

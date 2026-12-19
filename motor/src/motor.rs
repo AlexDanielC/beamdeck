@@ -1,8 +1,8 @@
 use crate::eveniment::Eveniment;
+use crate::miscare::{Fel, Miscare, PERIOADA};
 use crate::profil::{mijloc, Profil};
 use crate::Cadru;
 use serde::{Deserialize, Serialize};
-use std::f64::consts::TAU;
 
 pub const CADRE_PE_SECUNDA: u32 = 40;
 
@@ -10,6 +10,8 @@ pub const CADRE_PE_SECUNDA: u32 = 40;
 const VITEZA: [f64; 2] = [200.0, 140.0];
 /// În cât timp (secunde, aproximativ) intră sau iese o mișcare.
 const INTRARE: f64 = 0.6;
+/// Cât de repede se schimbă diferența dintre beam-uri (ture pe secundă).
+const VITEZA_DECALAJ: f64 = 0.2;
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct StareAparat {
@@ -22,17 +24,6 @@ pub struct StareAparat {
     /// Direcția din sală, în grade (vezi `eveniment.rs`).
     pub lateral: f64,
     pub inaltime: f64,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Miscare {
-    pub pornita: bool,
-    /// Ture pe minut.
-    pub viteza: f64,
-    /// Raza cercului, în grade.
-    pub marime: f64,
-    /// Întârzierea de la un beam la următorul: 0 = toate la fel, 1 = o tură întreagă.
-    pub decalaj: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -63,8 +54,11 @@ pub struct Motor {
     arata: Option<(Vec<usize>, [f64; 2])>,
     /// Faza mișcării, în ture. Se adună, deci schimbarea vitezei nu produce salturi.
     faza: f64,
-    /// Alunecă spre decalajul cerut.
-    decalaj: f64,
+    /// Alunecă spre decalajul cerut, la fiecare mișcare în parte.
+    decalaje: [f64; Fel::TOATE.len()],
+    /// Cât contează acum fiecare mișcare, fără și cu oglindă; împreună fac 1.
+    /// Așa se trece lin de la una la alta, oricât de des s-ar schimba.
+    ponderi: [[f64; 2]; Fel::TOATE.len()],
     /// Aparatul testat și valorile brute ale canalelor lui.
     test: Option<(usize, Vec<u8>)>,
     /// Pentru fiecare aparat: valoarea trimisă lămpii și câte secunde mai rămân.
@@ -102,7 +96,12 @@ impl Motor {
             .iter()
             .map(|&adresa| StareAparat { adresa, culoare: 0, intensitate: 1.0, lateral, inaltime })
             .collect();
+        let miscare = Miscare::default();
+        let mut ponderi = [[0.0; 2]; Fel::TOATE.len()];
+        ponderi[miscare.fel as usize][0] = 1.0;
         Ok(Self {
+            decalaje: Fel::TOATE.map(|f| miscare.reglaje[&f].decalaj),
+            ponderi,
             centre: vec![[lateral, inaltime]; aparate.len()],
             raze: vec![[0.0; 2]; aparate.len()],
             arata: None,
@@ -110,13 +109,12 @@ impl Motor {
             test: None,
             stare: Stare {
                 aparate,
-                miscare: Miscare { pornita: false, viteza: 10.0, marime: 20.0, decalaj: 0.25 },
+                miscare,
                 stins: false,
                 eveniment: Eveniment::nou(adrese.len()),
             },
             profil,
             faza: 0.0,
-            decalaj: 0.25,
         })
     }
 
@@ -153,12 +151,7 @@ impl Motor {
     }
 
     pub fn misca(&mut self, m: Miscare) {
-        self.stare.miscare = Miscare {
-            pornita: m.pornita,
-            viteza: limita(m.viteza, 0.0, 60.0),
-            marime: limita(m.marime, 0.0, 60.0),
-            decalaj: limita(m.decalaj, 0.0, 1.0),
-        };
+        self.stare.miscare = m.corecteaza();
     }
 
     pub fn pune_eveniment(&mut self, e: Eveniment) {
@@ -212,19 +205,30 @@ impl Motor {
     /// Avansează timpul cu `dt` secunde.
     pub fn pas(&mut self, dt: f64) {
         let m = &self.stare.miscare;
-        self.faza = (self.faza + m.viteza / 60.0 * dt).fract();
+        let r = m.acum();
+        self.faza = (self.faza + r.viteza / 60.0 * dt) % PERIOADA;
         let k = 1.0 - (-dt / INTRARE).exp();
-        self.decalaj += (m.decalaj - self.decalaj) * k;
+        for fel in Fel::TOATE {
+            let f = fel as usize;
+            let pas = VITEZA_DECALAJ / fel.efect_decalaj() * dt;
+            self.decalaje[f] = apropie(self.decalaje[f], m.reglaje[&fel].decalaj, pas);
+            for oglinda in [false, true] {
+                let tinta = if fel == m.fel && oglinda == r.oglinda { 1.0 } else { 0.0 };
+                let p = &mut self.ponderi[f][oglinda as usize];
+                *p += (tinta - *p) * k;
+            }
+        }
+        let intindere = m.fel.intindere();
         for l in &mut self.lampi {
             l.1 = (l.1 - dt).max(0.0);
         }
         for (i, a) in self.stare.aparate.iter().enumerate() {
             let tinut = self.arata.as_ref().filter(|x| x.0.contains(&i)).map(|x| x.1);
             let tinta = tinut.unwrap_or([a.lateral, a.inaltime]);
-            let raza = if m.pornita && tinut.is_none() { m.marime } else { 0.0 };
+            let raza = if m.pornita && tinut.is_none() { r.marime } else { 0.0 };
             let cursa = self.stare.eveniment.montaje[i].cursa(&self.profil);
             for axa in 0..2 {
-                let (centru, raza) = incape(tinta[axa], raza, cursa[axa]);
+                let (centru, raza) = incape(tinta[axa], raza * intindere[axa], cursa[axa]);
                 self.centre[i][axa] = apropie(self.centre[i][axa], centru, VITEZA[axa] * dt);
                 self.raze[i][axa] += (raza - self.raze[i][axa]) * k;
             }
@@ -233,13 +237,23 @@ impl Motor {
 
     /// Direcția din sală în care bate acum un beam: (lateral, înălțime).
     pub fn directie(&self, i: usize) -> (f64, f64) {
-        let unghi = (self.faza + self.decalaj * i as f64) * TAU;
+        let mut forma = [0.0; 2];
+        for fel in Fel::TOATE {
+            for oglinda in [false, true] {
+                let pondere = self.ponderi[fel as usize][oglinda as usize];
+                if pondere > 1e-4 {
+                    let v = fel.forma(oglinda, self.faza, self.decalaje[fel as usize], i, self.stare.eveniment.active);
+                    forma[0] += pondere * v[0];
+                    forma[1] += pondere * v[1];
+                }
+            }
+        }
         let cursa = self.stare.eveniment.montaje[i].cursa(&self.profil);
         let pe = |axa: usize, v: f64| {
             // Limitele sunt respectate mereu, și cât mișcarea încă se așază.
             limita(self.centre[i][axa] + self.raze[i][axa] * v, cursa[axa].0, cursa[axa].1)
         };
-        (pe(0, unghi.sin()), pe(1, unghi.cos()))
+        (pe(0, forma[0]), pe(1, forma[1]))
     }
 
     /// Semnalul DMX pentru momentul curent.
@@ -299,6 +313,89 @@ mod tests {
 
     const DT: f64 = 1.0 / CADRE_PE_SECUNDA as f64;
 
+    fn fa(fel: Fel, pornita: bool, viteza: f64, marime: f64, decalaj: f64, oglinda: bool) -> Miscare {
+        let mut m = Miscare { pornita, fel, ..Default::default() };
+        m.reglaje.insert(fel, crate::Reglaje { viteza, marime, decalaj, oglinda });
+        m
+    }
+    fn cerc(pornita: bool, viteza: f64, marime: f64, decalaj: f64) -> Miscare {
+        fa(Fel::Cerc, pornita, viteza, marime, decalaj, false)
+    }
+
+    #[test]
+    fn trecerea_intre_miscari_e_lina() {
+        let mut m = motor();
+        let mut inainte: Vec<_> = (0..4).map(|i| m.directie(i)).collect();
+        // Mișcările se schimbă des, și la jumătatea trecerii precedente.
+        for k in 0..64 {
+            let fel = Fel::TOATE[k * 5 % 8];
+            m.misca(fa(fel, true, 8.0, 30.0, (k % 5) as f64 / 4.0, k % 3 == 0));
+            for _ in 0..(if k % 2 == 0 { 10 } else { 90 }) {
+                m.pas(DT);
+                for i in 0..4 {
+                    let a = m.directie(i);
+                    let d = (a.0 - inainte[i].0).abs().max((a.1 - inainte[i].1).abs());
+                    assert!(d < 4.5, "{fel:?}: salt de {d}°");
+                    inainte[i] = a;
+                }
+            }
+        }
+        let suma: f64 = m.ponderi.iter().flatten().sum();
+        assert!((suma - 1.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn formele_raman_intre_margini_si_se_inchid() {
+        for fel in Fel::TOATE {
+            for oglinda in [false, true] {
+                for n in 1..=4 {
+                    for i in 0..n {
+                        for k in 0..3200 {
+                            let v = fel.forma(oglinda, k as f64 / 100.0, 0.3, i, n);
+                            assert!(v.iter().all(|x| x.abs() <= 1.0 + 1e-9), "{fel:?} {v:?}");
+                            if fel.intindere()[1] == 0.0 {
+                                assert_eq!(v[1], 0.0);
+                            }
+                        }
+                        let (a, b) = (fel.forma(oglinda, 0.0, 0.3, i, n), fel.forma(oglinda, PERIOADA, 0.3, i, n));
+                        assert!((a[0] - b[0]).abs() < 1e-6 && (a[1] - b[1]).abs() < 1e-6, "{fel:?} sare la reluare");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn simetria_fata_de_mijloc() {
+        for k in 0..100 {
+            let t = k as f64 / 37.0;
+            for (fel, oglinda) in Fel::TOATE.iter().filter(|&&f| f != Fel::Foarfeca).map(|&f| (f, true)).chain([(Fel::Evantai, false)]) {
+                for (st, dr) in [(0, 3), (1, 2)] {
+                    let (a, b) = (fel.forma(oglinda, t, 0.2, st, 4), fel.forma(oglinda, t, 0.2, dr, 4));
+                    assert!((a[0] + b[0]).abs() < 1e-9 && (a[1] - b[1]).abs() < 1e-9, "{fel:?}");
+                }
+            }
+            let (a, b) = (Fel::Foarfeca.forma(false, t, 0.0, 0, 2), Fel::Foarfeca.forma(false, t, 0.0, 1, 2));
+            assert!((a[0] + b[0]).abs() < 1e-9);
+        }
+    }
+
+    #[test]
+    fn fiecare_miscare_isi_tine_minte_reglajele() {
+        let mut m = motor();
+        let mut x = fa(Fel::Val, true, 33.0, 12.0, 0.5, true);
+        x.fel = Fel::Cerc;
+        m.misca(x.clone());
+        assert_eq!(m.stare().miscare.reglaje[&Fel::Val].viteza, 33.0);
+        // Fără reglaje = înapoi la valorile inițiale; valorile stricate se corectează.
+        x.reglaje.remove(&Fel::Val);
+        x.reglaje.get_mut(&Fel::Opt).unwrap().viteza = f64::NAN;
+        x.reglaje.get_mut(&Fel::Cerc).unwrap().marime = 900.0;
+        m.misca(x);
+        let r = &m.stare().miscare.reglaje;
+        assert_eq!((r[&Fel::Val].viteza, r[&Fel::Opt].viteza, r[&Fel::Cerc].marime), (12.0, 8.0, 60.0));
+    }
+
     fn motor() -> Motor {
         let p = Profil::din_json(include_str!("../../profiluri/beam-230-7r.json")).unwrap();
         Motor::nou(p, &[1, 17, 33, 49]).unwrap()
@@ -311,7 +408,7 @@ mod tests {
     #[test]
     fn miscarea_lenta_e_lina() {
         let mut m = motor();
-        m.misca(Miscare { pornita: true, viteza: 2.0, marime: 20.0, decalaj: 0.25 });
+        m.misca(cerc(true, 2.0, 20.0, 0.25));
         for _ in 0..400 {
             m.pas(DT);
         }
@@ -331,16 +428,16 @@ mod tests {
     #[test]
     fn schimbarile_nu_produc_salturi() {
         let mut m = motor();
-        m.misca(Miscare { pornita: true, viteza: 5.0, marime: 20.0, decalaj: 0.25 });
+        m.misca(cerc(true, 5.0, 20.0, 0.25));
         for _ in 0..400 {
             m.pas(DT);
         }
         let inainte = m.directie(3);
-        m.misca(Miscare { pornita: true, viteza: 40.0, marime: 50.0, decalaj: 0.0 });
+        m.misca(cerc(true, 40.0, 50.0, 0.0));
         m.pas(DT);
         let acum = m.directie(3);
         assert!((acum.0 - inainte.0).abs() < 8.0 && (acum.1 - inainte.1).abs() < 8.0);
-        m.misca(Miscare { pornita: false, viteza: 40.0, marime: 50.0, decalaj: 0.0 });
+        m.misca(cerc(false, 40.0, 50.0, 0.0));
         for _ in 0..800 {
             m.pas(DT);
         }
@@ -449,7 +546,7 @@ mod tests {
     #[test]
     fn pe_case_si_pe_schela_bat_in_aceeasi_directie() {
         let mut m = cu_montaj(|e| e.montaje[1].pe_case = true);
-        m.misca(Miscare { pornita: true, viteza: 12.0, marime: 25.0, decalaj: 0.0 });
+        m.misca(cerc(true, 12.0, 25.0, 0.0));
         m.aplica(&[0, 1], &Schimbare { lateral: Some(30.0), inaltime: Some(90.0), ..Default::default() });
         asteapta(&mut m, 4.0);
         for _ in 0..400 {
@@ -467,7 +564,7 @@ mod tests {
         use crate::Zona;
         let zona = Zona { stanga: -20.0, dreapta: 35.0, jos: 30.0, sus: 70.0 };
         let mut m = motor();
-        m.misca(Miscare { pornita: true, viteza: 30.0, marime: 60.0, decalaj: 0.25 });
+        m.misca(cerc(true, 30.0, 60.0, 0.25));
         m.aplica(&[0, 1, 2, 3], &Schimbare { lateral: Some(80.0), inaltime: Some(130.0), ..Default::default() });
         asteapta(&mut m, 3.0);
         // Limita apare în plină mișcare și se aplică din prima clipă.
@@ -500,7 +597,7 @@ mod tests {
     #[test]
     fn arata_un_punct_si_apoi_continua() {
         let mut m = motor();
-        m.misca(Miscare { pornita: true, viteza: 10.0, marime: 20.0, decalaj: 0.0 });
+        m.misca(cerc(true, 10.0, 20.0, 0.0));
         m.arata(vec![0], Some([-30.0, 60.0]));
         asteapta(&mut m, 8.0);
         let (l, h) = m.directie(0);

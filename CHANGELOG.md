@@ -1,5 +1,15 @@
 # Istoricul versiunilor
 
+## 0.4.0 – 19.12.2026
+Mișcările. **Încă neverificate pe beam-uri adevărate.**
+- Opt mișcări: cerc, opt, val, stânga–dreapta, sus–jos, evantai, foarfecă și plimbare; „Pe loc” le oprește.
+- Viteză, mărime și diferență între beam-uri pentru fiecare mișcare, ținute minte separat, și după repornire. „Valori inițiale” le aduce la loc.
+- Vitezele mici se reglează mult mai fin.
+- Oglindă: beam-urile din stânga fac invers față de cele din dreapta.
+- Trecere lină de la o mișcare la alta.
+- „Tap” (sau tasta T): apeși în ritmul melodiei și mișcarea îi ia tempoul; alegi la câte bătăi face o tură.
+- Mișcările stau într-un panou propriu, sub simulator.
+
 ## 0.3.0 – 19.12.2026
 „Evenimentul de azi”. **Încă neverificat pe beam-uri adevărate.**
 - Câte beam-uri folosești (1–4). Cele nefolosite rămân stinse și dispar din ecran.

@@ -2,11 +2,13 @@
 //! Nu știe nimic despre fereastră, deci poate fi testat singur.
 
 mod eveniment;
+mod miscare;
 mod motor;
 mod profil;
 
 pub use eveniment::{Eveniment, Montaj, Zona};
-pub use motor::{Miscare, Motor, Schimbare, Stare, StareAparat, CADRE_PE_SECUNDA};
+pub use miscare::{Fel, Miscare, Reglaje};
+pub use motor::{Motor, Schimbare, Stare, StareAparat, CADRE_PE_SECUNDA};
 pub use profil::{Culoare, Harta, Profil};
 
 /// Un univers DMX complet.

@@ -4,6 +4,7 @@ mod cutie;
 
 use cutie::{Preferinta, StareCutie};
 use motor::{Cadru, Eveniment, Miscare, Motor, Profil, Schimbare, Stare, CADRE_PE_SECUNDA};
+use serde::de::DeserializeOwned;
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -14,6 +15,8 @@ use tauri::{Emitter, Manager, State};
 /// Configurația de pornire: 4 beam-uri pe adresele lor obișnuite.
 const PROFIL: &str = include_str!("../../profiluri/beam-230-7r.json");
 const ADRESE: [usize; 4] = [1, 17, 33, 49];
+const EVENIMENT: &str = "eveniment.json";
+const MISCARI: &str = "miscari.json";
 
 #[derive(Clone)]
 struct Comun {
@@ -116,28 +119,36 @@ fn lista_usb() -> Vec<String> {
     cutie::lista_usb()
 }
 
-fn citeste_evenimentul(cale: &Path) -> Option<Eveniment> {
+fn citeste<T: DeserializeOwned>(cale: &Path) -> Option<T> {
     serde_json::from_str(&std::fs::read_to_string(cale).ok()?).ok()
 }
 
 /// Scrie întâi alături și abia apoi înlocuiește, ca o pană de curent să nu strice fișierul.
-fn scrie_evenimentul(cale: &Path, e: &Eveniment) -> std::io::Result<()> {
+fn scrie<T: Serialize>(cale: &Path, ce: &T) -> std::io::Result<()> {
     if let Some(folder) = cale.parent() {
         std::fs::create_dir_all(folder)?;
     }
     let alaturi = cale.with_extension("tmp");
-    std::fs::write(&alaturi, serde_json::to_string_pretty(e)?)?;
+    std::fs::write(&alaturi, serde_json::to_string_pretty(ce)?)?;
     std::fs::rename(alaturi, cale)
 }
 
-/// Salvează singur evenimentul curent, la scurt timp după fiecare schimbare.
-fn bucla_salvare(comun: Comun, cale: PathBuf) {
-    let mut salvat = blocheaza(&comun.motor).stare().eveniment.clone();
+/// Salvează singur evenimentul și reglajele mișcărilor, la scurt timp după fiecare schimbare.
+fn bucla_salvare(comun: Comun, folder: PathBuf) {
+    let de_salvat = || {
+        let m = blocheaza(&comun.motor);
+        // La pornirea aplicației, beam-urile stau pe loc.
+        (m.stare().eveniment.clone(), Miscare { pornita: false, ..m.stare().miscare.clone() })
+    };
+    let mut salvat = de_salvat();
     loop {
         std::thread::sleep(Duration::from_millis(400));
-        let acum = blocheaza(&comun.motor).stare().eveniment.clone();
-        if acum != salvat && scrie_evenimentul(&cale, &acum).is_ok() {
-            salvat = acum;
+        let acum = de_salvat();
+        if acum.0 != salvat.0 && scrie(&folder.join(EVENIMENT), &acum.0).is_ok() {
+            salvat.0 = acum.0;
+        }
+        if acum.1 != salvat.1 && scrie(&folder.join(MISCARI), &acum.1).is_ok() {
+            salvat.1 = acum.1;
         }
     }
 }
@@ -209,14 +220,17 @@ fn main() {
         .setup({
             let comun = comun.clone();
             move |app| {
-                let cale = app.path().app_config_dir()?.join("eveniment.json");
-                if let Some(e) = citeste_evenimentul(&cale) {
+                let folder = app.path().app_config_dir()?;
+                if let Some(e) = citeste(&folder.join(EVENIMENT)) {
                     blocheaza(&comun.motor).pune_eveniment(e);
+                }
+                if let Some(m) = citeste::<Miscare>(&folder.join(MISCARI)) {
+                    blocheaza(&comun.motor).misca(Miscare { pornita: false, ..m });
                 }
                 let pentru_salvare = comun.clone();
                 std::thread::Builder::new()
                     .name("salvare".into())
-                    .spawn(move || bucla_salvare(pentru_salvare, cale))?;
+                    .spawn(move || bucla_salvare(pentru_salvare, folder))?;
                 let app = app.handle().clone();
                 std::thread::Builder::new().name("cutie-dmx".into()).spawn(move || {
                     cutie::bucla(comun.cadru.clone(), comun.preferinta.clone(), |s| {

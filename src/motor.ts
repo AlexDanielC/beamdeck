@@ -17,7 +17,10 @@ export interface Profil {
   functii: { canal: number; nume: string; intervale: Valoare[] }[]
 }
 export interface Aparat { adresa: number; culoare: number; intensitate: number; lateral: number; inaltime: number }
-export interface Miscare { pornita: boolean; viteza: number; marime: number; decalaj: number }
+export type Fel = 'cerc' | 'opt' | 'val' | 'lateral' | 'vertical' | 'evantai' | 'foarfeca' | 'plimbare'
+export interface Reglaje { viteza: number; marime: number; decalaj: number; oglinda: boolean }
+/** O mișcare fără reglaje primește de la motor valorile inițiale. */
+export interface Miscare { pornita: boolean; fel: Fel; reglaje: Partial<Record<Fel, Reglaje>> }
 export interface Stare { aparate: Aparat[]; miscare: Miscare; stins: boolean; eveniment: Eveniment }
 
 /** Direcții din sală: lateral 0 = în față, plus = dreapta; înălțime 0 = jos, 90 = orizontal, 180 = sus. */

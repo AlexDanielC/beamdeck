@@ -3,10 +3,11 @@
   import Aparate from './Aparate.svelte'
   import Directie from './Directie.svelte'
   import Eveniment from './Eveniment.svelte'
+  import Miscari from './Miscari.svelte'
   import Reglaj from './Reglaj.svelte'
   import {
     alegeCutia, aplica, ascultaCutia, citeste, inaltimi, misca, porneste, puneEveniment, stinge, textCutie,
-    type Aparat, type Eveniment as DateEveniment, type Miscare, type Profil, type Stare, type StareCutie,
+    type Aparat, type Eveniment as DateEveniment, type Profil, type Stare, type StareCutie,
   } from './motor'
   import { Scena } from './scena'
 
@@ -82,7 +83,6 @@
     cere(puneEveniment(e))
   }
   const schimba = (s: Partial<Aparat>) => cere(aplica([...alese], s))
-  const schimbaMiscarea = (m: Partial<Miscare>) => cere(misca({ ...stare!.miscare, ...m }))
   /** Clic pe un beam sau pe lumina lui: doar acela. Cu Ctrl sau Shift: se adaugă la cele alese. */
   function dinSimulator(i: number, adauga: boolean) {
     if (adauga) alege(i)
@@ -131,6 +131,7 @@
         {/each}
         <button class="beam toate" aria-pressed={toate} onclick={() => (alese = [...Array(active).keys()])}>Toate</button>
       </div>
+      {#if pagina === 'lumini'}<Miscari miscare={stare.miscare} pune={(m) => cere(misca(m))} />{/if}
     </section>
 
     <aside>
@@ -153,20 +154,6 @@
         <h2>Direcție</h2>
         <Directie lateral={primul.lateral} inaltime={primul.inaltime} {...limite} zona={stare.eveniment.montaje[alese[0]].zona}
           schimba={(lateral, inaltime) => schimba({ lateral, inaltime })} />
-      </section>
-
-      <section>
-        <h2>Mișcare în cerc
-          <button class="comutator" role="switch" aria-checked={stare.miscare.pornita} aria-label="Mișcare în cerc"
-            onclick={() => schimbaMiscarea({ pornita: !stare!.miscare.pornita })}></button>
-        </h2>
-        <p class="ajutor">Toate beam-urile, în jurul direcției alese.</p>
-        <Reglaj nume="Viteză" valoare={stare.miscare.viteza} min={0.5} max={60} pas={0.5}
-          arata={(v) => `${v.toLocaleString('ro')} ture/min`} schimba={(viteza) => schimbaMiscarea({ viteza })} />
-        <Reglaj nume="Mărime" valoare={stare.miscare.marime} min={1} max={60} arata={(v) => `${v}°`}
-          schimba={(marime) => schimbaMiscarea({ marime })} />
-        <Reglaj nume="Diferență între beam-uri" valoare={Math.round(stare.miscare.decalaj * 100)}
-          arata={(v) => (v === 0 || v === 100 ? 'deloc' : `${v}%`)} schimba={(v) => schimbaMiscarea({ decalaj: v / 100 })} />
       </section>
       {/if}
     </aside>

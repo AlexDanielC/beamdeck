@@ -12,6 +12,7 @@ Planul și deciziile: `PLAN.md` (se citește la începutul fiecărei sesiuni).
 - **Fără PowerShell** în scripturi și comenzi (antivirusul le blochează); se folosesc Bash / cmd / Node.
 - Numele și identitatea sunt generice, **fără GMN** în aplicație; logo-ul firmei e o opțiune a utilizatorului.
 - Depozitul e **privat** (produs comercial). Totuși: nicio cheie/parolă în git și **niciun fișier din softul vechi sau din proiectul cumpărat**.
+- **Alex nu deschide și nu închide nimic manual:** după fiecare modificare, `npm run exe` construiește, închide BeamDeck-ul deschis și pornește versiunea nouă.
 
 ## Specific luminilor
 - Aplicația rulează **la evenimente, pe viu**: siguranța în funcționare trece înaintea oricărei funcții noi.

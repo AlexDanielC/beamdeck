@@ -264,7 +264,7 @@ export class Scena {
     this.randare.setSize(w, h)
     this.camera.aspect = w / h
     // Toată schela rămâne în cadru și când fereastra e îngustă.
-    this.camera.fov = Math.min(80, Math.max(42, (2 * Math.atan(5.1 / 12.5 / this.camera.aspect)) / RAD))
+    this.camera.fov = Math.min(80, Math.max(35, (2 * Math.atan(5.1 / 12.5 / this.camera.aspect)) / RAD))
     this.camera.updateProjectionMatrix()
     this.cere()
   }
