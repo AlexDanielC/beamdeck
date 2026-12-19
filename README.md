@@ -1,9 +1,6 @@
-# GMN Sound Lights (nume provizoriu)
+# Soft de control lumini DMX (nume nedecis)
 
-Aplicație desktop pentru **controlul luminilor prin DMX** la evenimente, făcută de la zero pentru GMN Sound:
-beam-uri (moving heads), bare LED și alte aparate adăugate ulterior.
-
-**Stadiu:** consultanță și plan. Nu există încă o versiune de instalat.
+Aplicație Windows pentru show de lumini live la evenimente. Proiect privat, în etapa de plan.
 
 - [Planul și deciziile](PLAN.md)
 - [Istoricul versiunilor](CHANGELOG.md)
