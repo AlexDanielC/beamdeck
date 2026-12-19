@@ -1,4 +1,4 @@
-# CLAUDE.md – soft de control lumini DMX (nume nedecis)
+# CLAUDE.md – BeamDeck
 
 Aplicație Windows (română) pentru control live al luminilor DMX; produs generic, care se va vinde pe licență.
 Planul și deciziile: `PLAN.md` (se citește la începutul fiecărei sesiuni).

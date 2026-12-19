@@ -1,0 +1,28 @@
+{
+  "name": "beamdeck",
+  "version": "0.1.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "vite:dev": "vite",
+    "vite:build": "vite build",
+    "start": "tauri dev",
+    "test": "cargo test -p motor && svelte-check",
+    "exe": "tauri build --no-bundle && node -e \"fs.copyFileSync('target/release/beamdeck.exe','BeamDeck.exe')\""
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/three": "^0.187.0",
+    "svelte": "^5.61.1",
+    "svelte-check": "^4.8.1",
+    "typescript": "5.9",
+    "vite": "^8.4.4"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@tauri-apps/api": "^2.13.0",
+    "three": "^0.187.0"
+  }
+}

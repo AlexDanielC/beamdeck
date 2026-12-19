@@ -1,0 +1,3 @@
+# Bibliotecile Microsoft intră în .exe: nu mai trebuie instalat nimic pe laptop
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

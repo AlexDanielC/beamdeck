@@ -1,0 +1,18 @@
+/* Singurele culori vii din interfață sunt cele ale luminilor; restul rămâne neutru. */
+:root {
+  --fund: #0f1114; --panou: #1a1d22; --panou-2: #262b32; --linie: #363d46; --sant: #414954;
+  --text: #f3f1ec; --text-2: #a6adb7; --accent: #ffe7bd; --alarma: #c8372d;
+  color-scheme: dark;
+}
+:root[data-tema='deschisa'] {
+  --fund: #e6e8eb; --panou: #ffffff; --panou-2: #eceef1; --linie: #cfd4da; --sant: #b9c0c9;
+  --text: #14171b; --text-2: #535b65; --accent: #2b3138; --alarma: #c8372d;
+  color-scheme: light;
+}
+*, ::before, ::after { box-sizing: border-box; margin: 0; }
+body {
+  display: flex; flex-direction: column; height: 100vh; overflow: hidden; user-select: none;
+  background: var(--fund); color: var(--text); font: 14px/1.4 'Archivo Variable', 'Segoe UI', sans-serif;
+}
+button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

@@ -1,6 +1,18 @@
-# Soft de control lumini DMX (nume nedecis)
+# BeamDeck
 
-Aplicație Windows pentru show de lumini live la evenimente. Proiect privat, în etapa de plan.
+Aplicație Windows pentru show de lumini DMX live la evenimente. Proiect privat, în lucru.
 
-- [Planul și deciziile](PLAN.md)
-- [Istoricul versiunilor](CHANGELOG.md)
+[Planul și deciziile](PLAN.md) · [Istoricul versiunilor](CHANGELOG.md)
+
+## Pentru dezvoltare
+Necesare: Node, Rust și Microsoft C++ Build Tools.
+```
+npm install
+npm start        # pornește aplicația în lucru
+npm test         # testele motorului + verificarea interfeței
+npm run exe      # face BeamDeck.exe în folderul proiectului
+```
+- `motor/` – starea luminilor și calculul semnalului DMX (Rust, testabil fără fereastră)
+- `src-tauri/` – fereastra și bucla motorului
+- `src/` – interfața și simulatorul (Svelte, Three.js)
+- `profiluri/` – tabelele de canale ale aparatelor

@@ -1,4 +1,4 @@
-# Soft de control lumini DMX – planul proiectului (nume nedecis)
+# BeamDeck – planul proiectului
 
 > Document viu: se actualizează la fiecare decizie. Nicio etapă nu începe fără acordul lui Alex.
 
@@ -11,7 +11,7 @@ Luminile trebuie să poată merge singure ore întregi; cine vrea, trece pe la l
 |---|---|
 | Depozit | **Privat** (schimbat din public) |
 | Cod | De la zero, în stilul de comenzi cunoscut în domeniu; nimic copiat din softul vechi sau din proiectul cumpărat |
-| Nume | Generic, **fără GMN**; firma își pune logo-ul propriu în aplicație |
+| Nume | **BeamDeck**, generic, **fără GMN**; firma își pune logo-ul propriu în aplicație |
 | Platformă | **Windows 10–11**, inclusiv laptopuri vechi și slabe; Mac – eventual mai târziu |
 | Livrare | **Un singur `.exe`, fără installer**, dacă se poate |
 | Aparate la început | **4 × 7R Beam 230**; fără bare LED. Alte modele se pot adăuga ulterior |
@@ -24,7 +24,12 @@ Luminile trebuie să poată merge singure ore întregi; cine vrea, trece pe la l
 | Tema | Întunecată implicit, cu variantă deschisă |
 | Controller MIDI | Da, la un moment dat; mouse-ul și tastatura trebuie să fie suficiente |
 | Spre final | Sincron cu muzica, control de pe telefon, mașina de baloane cu fum (DMX) |
-| La final | **Licență cu plată unică** + perioadă de probă |
+| Tehnic | **Tauri + Rust** (aprobat): un `.exe` mic, potrivit pentru laptopuri slabe |
+| Laptopuri | Reperul: Windows 10, 8 GB RAM, procesor vechi |
+| Limbă | Română; pregătită pentru engleză mai târziu |
+| Lăsat singur | Se alege: rămâne pe aceeași scenă sau alternează lent (implicit) |
+| La final | **Licență pe firmă, cu plată unică**, 2–3 calculatoare + perioadă de probă |
+| Ce se vinde | Aplicația + o configurație la alegere, la preț standard. **Contra cost în plus:** alte configurații, modificări la cerere (interfață, culori, jocuri, poziții), controllere MIDI |
 | Termen | Fără; softul vechi se folosește până când acesta e pregătit |
 
 ## 3. Aparatele și montajul
@@ -37,8 +42,9 @@ Canale (din profilul vechi, DE CONFIRMAT pe aparat): 1 culoare · 2 shutter/stro
 
 Beam-urile „230 7R” sunt fabricate de mai multe firme, cu tabele DMX diferite. Profilul trebuie verificat valoare cu valoare pe aparatul real, prin ecranul de test.
 
-## 4. Propuneri (de aprobat)
-- **Tehnic:** motor în Rust + interfață web în Tauri: un `.exe` mic, potrivit pentru laptopuri slabe. Motorul DMX rulează separat de interfață.
+## 4. Cum o construim (aprobat 19.12.2026)
+- **Motorul DMX** are firul lui de execuție, separat de interfață: dacă fereastra se blochează, semnalul continuă.
+- **Configurațiile (profilurile de aparate) sunt fișiere separate de cod**, ca să poată fi vândute și adăugate individual, legate de licență.
 - **Efecte, nu liste de pași:** formă + viteză + mărime + centru + decalaj, pe 16 biți.
 - **Straturi independente:** poziție/mișcare, culoare, gobo, prismă, intensitate, strobo.
 - **„Evenimentul de azi”:** câte beam-uri, schelă sau case, limite. Butonul „Eveniment nou” le șterge. Se păstrează la o repornire accidentală.
@@ -46,10 +52,10 @@ Beam-urile „230 7R” sunt fabricate de mai multe firme, cu tabele DMX diferit
 - **Simulator** ușor, care se poate opri pe laptopurile slabe.
 - **Licență verificabilă fără internet**, legată de calculator.
 
-## 5. Etape (de aprobat)
+## 5. Etape (aprobate 19.12.2026)
 | Versiune | Etapă | Cere beam-uri? |
 |---|---|---|
-| 0.1.0 | Fereastra aplicației, motorul DMX și simulatorul cu 4 beam-uri | nu |
+| 0.1.0 ✅ | Fereastra aplicației, motorul DMX și simulatorul cu 4 beam-uri | nu |
 | 0.2.0 | Conectarea cutiei DMX + ecranul de test al canalelor, profilul corect al lui Beam 230 | **da** |
 | 0.3.0 | „Evenimentul de azi”: 2 sau 4 beam-uri, schelă / case, centrare, limite | da, la final |
 | 0.4.0 | Mișcări cu reglaje live | da, la final |
@@ -62,4 +68,4 @@ Beam-urile „230 7R” sunt fabricate de mai multe firme, cu tabele DMX diferit
 | după 1.0 | Mașina de baloane, telefon, sincron cu muzica, licență și perioadă de probă, semnătură digitală, Mac | – |
 
 ## 6. De stabilit
-Numele · modelul cutiei DMX · marca exactă a beam-urilor · procesorul și memoria laptopurilor.
+Modelul cutiei DMX (probabil una generică, fără marcă).

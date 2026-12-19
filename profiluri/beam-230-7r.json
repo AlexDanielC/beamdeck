@@ -1,0 +1,30 @@
+{
+  "id": "beam-230-7r",
+  "nume": "Beam 230 7R",
+  "confirmat": false,
+  "canale": 16,
+  "pan_grade": 540,
+  "tilt_grade": 270,
+  "harta": {
+    "culoare": 1, "shutter": 2, "dimmer": 3, "gobo": 4, "prisma": 5, "prisma_rotire": 6,
+    "frost": 8, "focus": 9, "pan": 10, "pan_fin": 11, "tilt": 12, "tilt_fin": 13
+  },
+  "shutter": { "inchis": [0, 3], "strobo": [4, 207], "deschis": [252, 255] },
+  "culori": [
+    { "nume": "Alb", "hex": "#ffffff", "interval": [0, 4] },
+    { "nume": "Roșu", "hex": "#ff1a1a", "interval": [10, 14] },
+    { "nume": "Galben", "hex": "#ffe21a", "interval": [20, 24] },
+    { "nume": "Magenta", "hex": "#ff1ad9", "interval": [30, 34] },
+    { "nume": "Verde", "hex": "#12c93a", "interval": [40, 44] },
+    { "nume": "Albastru", "hex": "#2f7bff", "interval": [50, 54] },
+    { "nume": "Alb rece", "hex": "#d3ecff", "interval": [60, 64] },
+    { "nume": "Cyan", "hex": "#1ae8ff", "interval": [70, 74] },
+    { "nume": "Alb cald", "hex": "#ffe3b0", "interval": [80, 84] },
+    { "nume": "Portocaliu", "hex": "#ff8a1a", "interval": [90, 94] },
+    { "nume": "Albastru închis", "hex": "#2a20ff", "interval": [100, 104] },
+    { "nume": "Lavandă", "hex": "#b48cff", "interval": [110, 114] },
+    { "nume": "Lime", "hex": "#b9ff1a", "interval": [120, 124] },
+    { "nume": "Verde deschis", "hex": "#7dff8a", "interval": [130, 134] },
+    { "nume": "Roz", "hex": "#ff6fb5", "interval": [140, 144] }
+  ]
+}
