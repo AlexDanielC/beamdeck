@@ -1,6 +1,7 @@
 use crate::eveniment::Eveniment;
+use crate::jocuri::{Jocuri, PASI};
 use crate::miscare::{Fel, Miscare, PERIOADA};
-use crate::profil::{mijloc, Profil};
+use crate::profil::{intre, mijloc, Profil};
 use crate::Cadru;
 use serde::{Deserialize, Serialize};
 
@@ -10,6 +11,8 @@ pub const CADRE_PE_SECUNDA: u32 = 40;
 const VITEZA: [f64; 2] = [200.0, 140.0];
 /// În cât timp (secunde, aproximativ) intră sau iese o mișcare.
 const INTRARE: f64 = 0.6;
+/// Cât mai ține stroboscopul sau blitzul dacă fereastra nu mai confirmă că butonul e apăsat.
+const TINUT: f64 = 1.5;
 /// Cât de repede se schimbă diferența dintre beam-uri (ture pe secundă).
 const VITEZA_DECALAJ: f64 = 0.2;
 
@@ -24,12 +27,22 @@ pub struct StareAparat {
     /// Direcția din sală, în grade (vezi `eveniment.rs`).
     pub lateral: f64,
     pub inaltime: f64,
+    /// 0 = fără, apoi numărul din lista profilului, de la 1.
+    pub gobo: usize,
+    pub tremurat: bool,
+    pub prisma: bool,
+    /// Rotirea prismei: -1 = rapid spre stânga, 0 = fixă, 1 = rapid spre dreapta.
+    pub rotire: f64,
+    pub frost: bool,
+    /// 0–1
+    pub focus: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Stare {
     pub aparate: Vec<StareAparat>,
     pub miscare: Miscare,
+    pub jocuri: Jocuri,
     pub stins: bool,
     pub eveniment: Eveniment,
 }
@@ -41,6 +54,12 @@ pub struct Schimbare {
     pub intensitate: Option<f64>,
     pub lateral: Option<f64>,
     pub inaltime: Option<f64>,
+    pub gobo: Option<usize>,
+    pub tremurat: Option<bool>,
+    pub prisma: Option<bool>,
+    pub rotire: Option<f64>,
+    pub frost: Option<bool>,
+    pub focus: Option<f64>,
 }
 
 pub struct Motor {
@@ -54,6 +73,12 @@ pub struct Motor {
     arata: Option<(Vec<usize>, [f64; 2])>,
     /// Faza mișcării, în ture. Se adună, deci schimbarea vitezei nu produce salturi.
     faza: f64,
+    /// La ce pas au ajuns jocurile de culori și de lumini.
+    pas_culori: f64,
+    pas_lumini: f64,
+    /// Câte secunde mai țin stroboscopul și blitzul.
+    strobo: f64,
+    blitz: f64,
     /// Alunecă spre decalajul cerut, la fiecare mișcare în parte.
     decalaje: [f64; Fel::TOATE.len()],
     /// Cât contează acum fiecare mișcare, fără și cu oglindă; împreună fac 1.
@@ -94,7 +119,19 @@ impl Motor {
         let (lateral, inaltime) = (0.0, 45.0);
         let aparate: Vec<_> = adrese
             .iter()
-            .map(|&adresa| StareAparat { adresa, culoare: 0, intensitate: 1.0, lateral, inaltime })
+            .map(|&adresa| StareAparat {
+                adresa,
+                culoare: 0,
+                intensitate: 1.0,
+                lateral,
+                inaltime,
+                gobo: 0,
+                tremurat: false,
+                prisma: false,
+                rotire: 0.0,
+                frost: false,
+                focus: 0.5,
+            })
             .collect();
         let miscare = Miscare::default();
         let mut ponderi = [[0.0; 2]; Fel::TOATE.len()];
@@ -110,11 +147,16 @@ impl Motor {
             stare: Stare {
                 aparate,
                 miscare,
+                jocuri: Jocuri::default().corecteaza(profil.culori.len()),
                 stins: false,
                 eveniment: Eveniment::nou(adrese.len()),
             },
             profil,
             faza: 0.0,
+            pas_culori: 0.0,
+            pas_lumini: 0.0,
+            strobo: 0.0,
+            blitz: 0.0,
         })
     }
 
@@ -147,11 +189,41 @@ impl Motor {
             if let Some(v) = s.inaltime {
                 a.inaltime = limita(v, 0.0, 180.0);
             }
+            if let Some(g) = s.gobo.filter(|&g| g <= p.gobouri.len()) {
+                a.gobo = g;
+            }
+            if let Some(v) = s.rotire {
+                a.rotire = if v.is_finite() { v.clamp(-1.0, 1.0) } else { 0.0 };
+            }
+            if let Some(v) = s.focus {
+                a.focus = limita(v, 0.0, 1.0);
+            }
+            a.tremurat = s.tremurat.unwrap_or(a.tremurat);
+            a.prisma = s.prisma.unwrap_or(a.prisma);
+            a.frost = s.frost.unwrap_or(a.frost);
         }
     }
 
     pub fn misca(&mut self, m: Miscare) {
         self.stare.miscare = m.corecteaza();
+    }
+
+    pub fn joaca(&mut self, j: Jocuri) {
+        let j = j.corecteaza(self.profil.culori.len());
+        // Un joc abia pornit începe cu primul pas.
+        if j.culori.pornit && !self.stare.jocuri.culori.pornit {
+            self.pas_culori = 0.0;
+        }
+        if j.lumini.pornit && !self.stare.jocuri.lumini.pornit {
+            self.pas_lumini = 0.0;
+        }
+        self.stare.jocuri = j;
+    }
+
+    /// Stroboscopul și blitzul merg doar cât sunt ținute; fereastra confirmă din când în când.
+    pub fn tine(&mut self, strobo: bool, blitz: bool) {
+        self.strobo = if strobo { TINUT } else { 0.0 };
+        self.blitz = if blitz { TINUT } else { 0.0 };
     }
 
     pub fn pune_eveniment(&mut self, e: Eveniment) {
@@ -207,6 +279,11 @@ impl Motor {
         let m = &self.stare.miscare;
         let r = m.acum();
         self.faza = (self.faza + r.viteza / 60.0 * dt) % PERIOADA;
+        let j = &self.stare.jocuri;
+        self.pas_culori = (self.pas_culori + j.culori.viteza / 60.0 * dt) % PASI;
+        self.pas_lumini = (self.pas_lumini + j.lumini.viteza / 60.0 * dt) % PASI;
+        self.strobo = (self.strobo - dt).max(0.0);
+        self.blitz = (self.blitz - dt).max(0.0);
         let k = 1.0 - (-dt / INTRARE).exp();
         for fel in Fel::TOATE {
             let f = fel as usize;
@@ -293,9 +370,36 @@ impl Motor {
             pune(h.pan_fin, pan_l);
             pune(h.tilt, tilt_h);
             pune(h.tilt_fin, tilt_l);
-            pune(h.culoare, mijloc(p.culori[a.culoare].interval));
+            let jocuri = &self.stare.jocuri;
+            let culoare = if jocuri.culori.pornit { jocuri.culori.culoare(self.pas_culori, i) } else { a.culoare };
+            pune(h.culoare, mijloc(p.culori[culoare].interval));
+            pune(h.gobo, match a.gobo.checked_sub(1).and_then(|g| p.gobouri.get(g)) {
+                Some(g) => mijloc(if a.tremurat { g.tremurat } else { g.interval }),
+                None => mijloc(p.fara_gobo),
+            });
+            pune(h.prisma, mijloc(if a.prisma { p.prisma.cu } else { p.prisma.fara }));
+            pune(h.prisma_rotire, if !a.prisma || a.rotire == 0.0 {
+                mijloc(p.prisma.fixa)
+            } else if a.rotire < 0.0 {
+                intre(p.prisma.spre_stanga, 1.0 + a.rotire)
+            } else {
+                intre(p.prisma.spre_dreapta, a.rotire)
+            });
+            pune(h.frost, mijloc(if a.frost { p.frost.cu } else { p.frost.fara }));
+            pune(h.focus, (a.focus * 255.0).round() as u8);
+            if !self.stare.stins && (self.blitz > 0.0 || self.strobo > 0.0) {
+                // Peste orice altceva, la maxim, fără să schimbe nimic din ce era ales.
+                pune(h.dimmer, 255);
+                pune(h.shutter, if self.blitz > 0.0 { mijloc(p.shutter.deschis) } else { intre(p.shutter.strobo, jocuri.strobo) });
+                continue;
+            }
             let aprins = !self.stare.stins && a.intensitate > 0.0;
-            pune(h.dimmer, if aprins { (a.intensitate * 255.0).round() as u8 } else { 0 });
+            let parte = if jocuri.lumini.pornit {
+                jocuri.lumini.parte(self.pas_lumini, i, self.stare.eveniment.active)
+            } else {
+                1.0
+            };
+            pune(h.dimmer, if aprins { (a.intensitate * parte * 255.0).round() as u8 } else { 0 });
             // Când e stins, închidem și obturatorul: întuneric real, nu intensitate minimă.
             pune(h.shutter, if aprins { mijloc(p.shutter.deschis) } else { p.shutter.inchis[0] });
         }
@@ -445,6 +549,88 @@ mod tests {
     }
 
     #[test]
+    fn jocul_de_culori_schimba_si_apoi_revine() {
+        use crate::{FelCulori, JocCulori};
+        let mut m = motor();
+        m.aplica(&[0, 1, 2, 3], &Schimbare { culoare: Some(4), ..Default::default() });
+        let culori = |m: &Motor| [0, 16, 32, 48].map(|b| m.cadru()[b]);
+        let joc = |fel| Jocuri {
+            culori: JocCulori { pornit: true, fel, culori: vec![1, 5, 2], viteza: 60.0 },
+            ..Default::default()
+        };
+        m.joaca(joc(FelCulori::Alearga));
+        assert_eq!(culori(&m), [12, 52, 22, 12]);
+        asteapta(&mut m, 1.1);
+        assert_eq!(culori(&m), [52, 22, 12, 52]);
+        m.joaca(joc(FelCulori::Toate));
+        assert_eq!(culori(&m), [52; 4]);
+        m.joaca(joc(FelCulori::Alternativ));
+        assert_eq!(culori(&m), [52, 22, 52, 22]);
+        m.joaca(Jocuri::default());
+        assert_eq!(culori(&m), [42; 4]);
+    }
+
+    #[test]
+    fn jocul_de_lumini_nu_lasa_sala_in_intuneric() {
+        use crate::{FelLumini, JocLumini};
+        for fel in [FelLumini::PeRand, FelLumini::Alternativ, FelLumini::Aleatoriu] {
+            for n in 2..=4 {
+                let mut m = cu_montaj(|e| e.active = n);
+                m.joaca(Jocuri { lumini: JocLumini { pornit: true, fel, viteza: 300.0, adancime: 1.0 }, ..Default::default() });
+                let mut vazute = [false; 4];
+                for _ in 0..2000 {
+                    m.pas(DT);
+                    let c = m.cadru();
+                    let aprinse: Vec<_> = (0..n).filter(|i| c[i * 16 + 2] == 255).collect();
+                    assert!(!aprinse.is_empty());
+                    if fel == FelLumini::PeRand {
+                        assert_eq!(aprinse.len(), 1);
+                    }
+                    aprinse.iter().for_each(|&i| vazute[i] = true);
+                }
+                assert!(vazute[..n].iter().all(|&v| v), "toate beam-urile participă");
+            }
+        }
+        let mut m = motor();
+        m.joaca(Jocuri { lumini: JocLumini { pornit: true, fel: FelLumini::Pulsatie, viteza: 60.0, adancime: 0.5 }, ..Default::default() });
+        assert_eq!(m.cadru()[2], 128, "pulsația scade doar cât s-a cerut");
+        m.stinge(true);
+        assert_eq!(m.cadru()[2], 0);
+    }
+
+    #[test]
+    fn strobo_si_blitz_tin_cat_sunt_apasate() {
+        let mut m = motor();
+        m.aplica(&[0, 1, 2, 3], &Schimbare { intensitate: Some(0.2), ..Default::default() });
+        let inainte = m.cadru();
+        m.tine(true, false);
+        assert!((4..=207).contains(&m.cadru()[1]) && m.cadru()[2] == 255);
+        m.tine(true, true);
+        assert_eq!((m.cadru()[1], m.cadru()[2]), (253, 255));
+        m.tine(false, false);
+        assert_eq!(m.cadru(), inainte, "revine exact ce era");
+        // Fereastra blocată nu lasă stroboscopul pornit.
+        m.tine(true, false);
+        asteapta(&mut m, 1.6);
+        assert_eq!(m.cadru(), inainte);
+        m.tine(true, true);
+        m.stinge(true);
+        assert_eq!((m.cadru()[1], m.cadru()[2]), (0, 0), "Stinge tot e mai tare");
+    }
+
+    #[test]
+    fn gobo_si_prisma() {
+        let mut m = motor();
+        m.aplica(&[0], &Schimbare { gobo: Some(2), prisma: Some(true), rotire: Some(-1.0), frost: Some(true), ..Default::default() });
+        let c = m.cadru();
+        assert_eq!((c[3], c[4], c[5], c[7], c[8]), (12, 191, 128, 191, 128));
+        m.aplica(&[0], &Schimbare { tremurat: Some(true), rotire: Some(1.0), gobo: Some(99), ..Default::default() });
+        assert_eq!((m.cadru()[3], m.cadru()[5]), (178, 255));
+        m.aplica(&[0], &Schimbare { gobo: Some(0), prisma: Some(false), ..Default::default() });
+        assert_eq!((m.cadru()[3], m.cadru()[4], m.cadru()[5]), (2, 63, 31));
+    }
+
+    #[test]
     fn stins_inseamna_stins() {
         let mut m = motor();
         m.stinge(true);
@@ -476,12 +662,12 @@ mod tests {
         m.canal_test(15, 200); // resetul
         m.canal_test(99, 1);
         let c = m.cadru();
-        assert_eq!((c[19], c[30], c[31], c[3]), (37, 0, 0, 0));
+        assert_eq!((c[19], c[30], c[31], c[3]), (37, 0, 0, 2));
         m.stinge(true);
         assert_eq!((m.cadru()[17], m.cadru()[18], m.cadru()[19]), (0, 0, 37));
         m.stinge(false);
         m.opreste_test();
-        assert_eq!(m.cadru()[19], 0);
+        assert_eq!(m.cadru()[19], 2);
         assert!(m.porneste_test(9).is_none());
     }
 
@@ -500,7 +686,7 @@ mod tests {
     #[test]
     fn valorile_imposibile_sunt_oprite() {
         let mut m = motor();
-        m.aplica(&[0], &Schimbare { culoare: Some(99), intensitate: Some(f64::NAN), lateral: Some(9e9), inaltime: Some(-5.0) });
+        m.aplica(&[0], &Schimbare { culoare: Some(99), intensitate: Some(f64::NAN), lateral: Some(9e9), inaltime: Some(-5.0), ..Default::default() });
         let a = &m.stare().aparate[0];
         assert_eq!((a.culoare, a.intensitate, a.lateral, a.inaltime), (0, 0.0, 180.0, 0.0));
     }

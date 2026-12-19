@@ -96,7 +96,7 @@
 
 <style>
   .harta {
-    position: relative; height: 160px; border-radius: 8px; cursor: crosshair; touch-action: none;
+    position: relative; height: clamp(120px, 20vh, 190px); border-radius: 8px; cursor: crosshair; touch-action: none;
     background:
       linear-gradient(var(--v), var(--v)) 50% 0 / 1px 100% no-repeat,
       linear-gradient(var(--o), var(--o)) 0 50% / 100% 1px no-repeat,

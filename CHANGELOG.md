@@ -1,5 +1,16 @@
 # Istoricul versiunilor
 
+## 0.5.0 – 19.12.2026
+Culori, gobo, prismă și jocuri de lumini. **Încă neverificate pe beam-uri adevărate; desenele gobo-urilor sunt aproximative.**
+- Jocuri de culori: 2–4 culori, toate odată, alternativ sau alergând de la un beam la altul.
+- Jocuri de lumini: pe rând, alternativ, pulsație și aleatoriu; se alege cât scade lumina.
+- Strobo și blitz merg cât ții apăsat butonul sau tasta (S, B), apoi revine exact ce era. Se opresc singure dacă fereastra nu mai răspunde.
+- 17 gobo-uri, cu tremurat; prismă cu rotire în ambele sensuri; lumină difuză; claritate.
+- „Tap” dă același ritm mișcării, culorilor și luminilor.
+- Mișcare, Culori și Lumini sunt file ale aceluiași panou; un punct arată ce merge acum.
+- Simulatorul desenează gobo-urile, prisma, lumina difuză și stroboscopul.
+- Bulinele beam-urilor arată culoarea pe care o au în clipa aceea.
+
 ## 0.4.0 – 19.12.2026
 Mișcările. **Încă neverificate pe beam-uri adevărate.**
 - Opt mișcări: cerc, opt, val, stânga–dreapta, sus–jos, evantai, foarfecă și plimbare; „Pe loc” le oprește.

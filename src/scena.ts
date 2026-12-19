@@ -1,6 +1,7 @@
 // Simulatorul: 4 beam-uri pe schelă, desenate din semnalul DMX.
 // Ținut intenționat ușor: fără umbre, fără texturi, desenează doar când se schimbă ceva.
 import * as T from 'three'
+import { GOBOURI } from './desene'
 import type { Lumina, Montaj } from './motor'
 
 const RAD = Math.PI / 180
@@ -9,19 +10,24 @@ const CASE = { sus: 0.75, z: 1.9 }
 const SALA = { x: 9, fata: 11, spate: -4, sus: 7 }
 
 const varf = /* glsl */ `
-  varying float lung; varying vec3 n; varying vec3 spre;
+  uniform float larg;
+  varying float lung; varying float jur; varying vec3 n; varying vec3 spre;
   void main() {
-    lung = uv.y;
-    vec4 p = modelViewMatrix * vec4(position, 1.0);
+    lung = uv.y; jur = uv.x;
+    vec3 loc = position;
+    loc.xz *= mix(larg, 1.0, uv.y);
+    vec4 p = modelViewMatrix * vec4(loc, 1.0);
     n = normalMatrix * normal; spre = -p.xyz;
     gl_Position = projectionMatrix * p;
   }`
 const punct = /* glsl */ `
-  uniform vec3 culoare; uniform float putere;
-  varying float lung; varying vec3 n; varying vec3 spre;
+  uniform vec3 culoare; uniform float putere; uniform float larg; uniform float dungi; uniform float rot;
+  varying float lung; varying float jur; varying vec3 n; varying vec3 spre;
   void main() {
     float miez = pow(abs(dot(normalize(n), normalize(spre))), 1.6);
-    float a = miez * mix(0.16, 0.8, pow(lung, 3.0)) * putere;
+    float a = miez * mix(0.16, 0.8, pow(lung, 3.0)) * putere / sqrt(larg);
+    // Gobo-ul și prisma împart fasciculul în raze.
+    if (dungi > 0.0) a *= 0.25 + 1.1 * smoothstep(0.0, 0.8, sin((jur + rot) * 6.2832 * dungi));
     gl_FragColor = vec4(culoare * a, 1.0);
     #include <colorspace_fragment>
   }`
@@ -30,15 +36,27 @@ const varfPata = /* glsl */ `
   varying vec2 p;
   void main() { p = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`
 const punctPata = /* glsl */ `
-  uniform vec3 culoare; uniform float putere; varying vec2 p;
+  uniform vec3 culoare; uniform float putere; uniform float larg; uniform float moale; uniform float rot; uniform float tremur;
+  uniform bool prisma; uniform bool areGobo; uniform sampler2D gobo; varying vec2 p;
+  float pata(vec2 q) {
+    float r = length(q);
+    if (areGobo && moale < 0.5) return r < 0.55 ? texture2D(gobo, q / 1.1 + vec2(0.5 + tremur, 0.5)).r : 0.0;
+    return smoothstep(0.55, mix(0.4, 0.0, moale), r) + 0.25 * pow(max(0.0, 1.0 - r), 2.0);
+  }
   void main() {
-    float r = length(p);
-    float a = (smoothstep(0.55, 0.4, r) + 0.25 * pow(max(0.0, 1.0 - r), 2.0)) * putere;
+    float a = 0.0;
+    if (prisma) {
+      for (int k = 0; k < 8; k++) {
+        float u = (float(k) / 8.0 + rot) * 6.2832;
+        a += pata((p - 0.4 * vec2(cos(u), sin(u))) * 5.0) * 0.6;
+      }
+    } else a = pata(p);
+    a *= putere;
     gl_FragColor = vec4(culoare * a, 1.0);
     #include <colorspace_fragment>
   }`
 
-interface Cap { peCase: boolean; baza: T.MeshLambertMaterial; pan: T.Group; cap: T.Group; con: T.Mesh; lentila: T.Mesh; pata: T.Mesh; mat: T.ShaderMaterial }
+interface Cap { lumina?: Lumina; rot: number; peCase: boolean; baza: T.MeshLambertMaterial; pan: T.Group; cap: T.Group; con: T.Mesh; lentila: T.Mesh; pata: T.Mesh; mat: T.ShaderMaterial }
 
 export class Scena {
   private randare: T.WebGLRenderer
@@ -49,6 +67,8 @@ export class Scena {
   private montaj = new T.Group()
   private asezare = ''
   private cerere = 0
+  private ultimaClipa = 0
+  private gobouri: T.Texture[] = []
   private observator: ResizeObserver
 
   constructor(private gazda: HTMLElement, alege: (i: number, adauga: boolean) => void) {
@@ -145,7 +165,10 @@ export class Scena {
     const lentila = new T.Mesh(new T.CircleGeometry(0.125, 20), new T.MeshBasicMaterial())
     lentila.rotation.x = Math.PI / 2
     lentila.position.y = -0.235
-    const uniforms = { culoare: { value: new T.Color() }, putere: { value: 0 } }
+    const uniforms = {
+      culoare: { value: new T.Color() }, putere: { value: 0 }, larg: { value: 1 }, dungi: { value: 0 }, rot: { value: 0 }, tremur: { value: 0 },
+      moale: { value: 0 }, prisma: { value: false }, areGobo: { value: false }, gobo: { value: null as T.Texture | null },
+    }
     const lumina = (vertexShader: string, fragmentShader: string, side: T.Side) =>
       new T.ShaderMaterial({
         vertexShader, fragmentShader, uniforms, side,
@@ -166,7 +189,7 @@ export class Scena {
     )
     aparat.add(pan)
     this.montaj.add(aparat, pata)
-    return { peCase, baza: matBaza, pan, cap, con, lentila, pata, mat }
+    return { rot: 0, peCase, baza: matBaza, pan, cap, con, lentila, pata, mat }
   }
 
   /** Beam-ul de sub mouse: întâi corpurile, apoi fasciculele. -1 dacă nu e niciunul. */
@@ -246,16 +269,64 @@ export class Scena {
       c.con.visible = c.pata.visible = aprins
       c.con.scale.set(1, t, 1)
       c.mat.uniforms.culoare.value.set(l.hex)
-      c.mat.uniforms.putere.value = l.intensitate
-      ;(c.lentila.material as T.MeshBasicMaterial).color.set(l.hex).multiplyScalar(0.06 + 0.94 * l.intensitate)
+      c.lumina = l
+      const u = c.mat.uniforms
+      u.larg.value = (l.prisma ? 5 : 1) * (l.frost ? 1.7 : 1)
+      u.dungi.value = l.frost ? 0 : l.prisma ? 8 : l.gobo ? 5 : 0
+      u.moale.value = l.frost ? 1 : 0
+      u.prisma.value = l.prisma
+      u.areGobo.value = l.gobo > 0
+      if (l.gobo) u.gobo.value = this.desen(l.gobo - 1)
+      c.pata.scale.setScalar(u.larg.value)
+      this.aprinde(c, l.intensitate)
       c.pata.position.copy(o).addScaledVector(d, t).addScaledVector(n, 0.02 + i * 0.002)
       c.pata.lookAt(c.pata.position.clone().add(n))
     })
     this.cere()
   }
 
+  private aprinde(c: Cap, cat: number) {
+    c.mat.uniforms.putere.value = cat
+    ;(c.lentila.material as T.MeshBasicMaterial).color.set(c.lumina!.hex).multiplyScalar(0.06 + 0.94 * cat)
+  }
+
+  /** Desenul unui gobo, ca imagine alb-negru; se face o singură dată. */
+  private desen(i: number) {
+    return (this.gobouri[i] ??= (() => {
+      const panza = document.createElement('canvas')
+      panza.width = panza.height = 96
+      const x = panza.getContext('2d')!
+      x.fillStyle = '#000'; x.fillRect(0, 0, 96, 96)
+      x.scale(4, 4); x.fillStyle = '#fff'
+      x.fill(new Path2D(GOBOURI[i % GOBOURI.length]), 'evenodd')
+      return new T.CanvasTexture(panza)
+    })())
+  }
+
+  /** Ce se mișcă singur în aparat, fără ca semnalul să se schimbe: strobo, rotirea prismei, gobo tremurat. */
+  private anima(acum: number) {
+    const dt = Math.min(0.1, (acum - this.ultimaClipa) / 1000)
+    this.ultimaClipa = acum
+    let merge = false
+    for (const c of this.capete) {
+      const l = c.lumina
+      if (!l || !l.intensitate) continue
+      if (l.strobo) this.aprinde(c, ((acum / 1000) * l.strobo) % 1 < 0.4 ? l.intensitate : 0)
+      if (l.prisma) c.rot = (c.rot + l.rotire * 0.8 * dt) % 1
+      c.mat.uniforms.rot.value = c.rot
+      c.mat.uniforms.tremur.value = l.tremurat ? 0.12 * Math.sin(acum / 25) : 0
+      merge ||= l.strobo > 0 || l.tremurat || (l.prisma && l.rotire !== 0)
+    }
+    return merge
+  }
+
   private cere() {
-    if (!this.cerere) this.cerere = requestAnimationFrame(() => { this.cerere = 0; this.randare.render(this.scena, this.camera) })
+    if (!this.cerere) this.cerere = requestAnimationFrame((acum) => {
+      this.cerere = 0
+      const merge = this.anima(acum)
+      this.randare.render(this.scena, this.camera)
+      if (merge) this.cere()
+    })
   }
 
   private dimensiune() {
@@ -272,6 +343,7 @@ export class Scena {
   opreste() {
     cancelAnimationFrame(this.cerere)
     this.observator.disconnect()
+    this.gobouri.forEach((g) => g?.dispose())
     this.randare.dispose()
     this.randare.forceContextLoss()
     this.randare.domElement.remove()

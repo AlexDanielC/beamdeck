@@ -59,7 +59,7 @@ Beam-urile „230 7R” sunt fabricate de mai multe firme, cu tabele DMX diferit
 | 0.2.0 (de verificat pe aparat) | Conectarea cutiei DMX + ecranul de test al canalelor, profilul corect al lui Beam 230 | **da** |
 | 0.3.0 (de verificat pe aparat) | „Evenimentul de azi”: 2 sau 4 beam-uri, schelă / case, centrare, limite | da, la final |
 | 0.4.0 (de verificat pe aparat) | Mișcări cu reglaje live | da, la final |
-| 0.5.0 | Culori, gobo, prismă, jocuri de lumini, strobo, blitz | da, la final |
+| 0.5.0 (de verificat pe aparat) | Culori, gobo, prismă, jocuri de lumini, strobo, blitz | da, la final |
 | 0.6.0 | Modul Utilizare: momente, scurtături, mers nesupravegheat | da, la final |
 | 0.7.0 | Modul Editare + Ghidul cu evidențiere | nu |
 | 0.8.0 | Adăugarea altor aparate, logo-ul firmei, controller MIDI | parțial |

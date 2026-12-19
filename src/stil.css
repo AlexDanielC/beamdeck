@@ -37,3 +37,7 @@ aside .alegere button { padding: 7px; border-radius: 7px; font-weight: 600; colo
 aside .alegere button[aria-pressed='true'] { background: var(--accent); color: var(--pe-accent); }
 aside .bifa { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 aside .bifa input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+
+fieldset { border: 0; padding: 0; min-width: 0; transition: opacity 0.12s; }
+fieldset:disabled { opacity: 0.4; }
+.reglaje { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }

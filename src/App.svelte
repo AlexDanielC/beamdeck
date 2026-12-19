@@ -1,13 +1,15 @@
 <script lang="ts">
-  import { onMount } from 'svelte'
+  import { onMount, untrack } from 'svelte'
   import Aparate from './Aparate.svelte'
   import Directie from './Directie.svelte'
   import Eveniment from './Eveniment.svelte'
-  import Miscari from './Miscari.svelte'
+  import Fascicul from './Fascicul.svelte'
+  import Panou from './Panou.svelte'
+  import Tinut from './Tinut.svelte'
   import Reglaj from './Reglaj.svelte'
   import {
-    alegeCutia, aplica, ascultaCutia, citeste, inaltimi, misca, porneste, puneEveniment, stinge, textCutie,
-    type Aparat, type Eveniment as DateEveniment, type Profil, type Stare, type StareCutie,
+    alegeCutia, aplica, ascultaCutia, citeste, inaltimi, joaca, misca, porneste, puneEveniment, stinge, textCutie, tine,
+    type Aparat, type Eveniment as DateEveniment, type Jocuri, type Miscare, type Profil, type Stare, type StareCutie,
   } from './motor'
   import { Scena } from './scena'
 
@@ -22,6 +24,8 @@
   let gazda = $state<HTMLElement>()
   let scena = $state.raw<Scena>()
   let ultimulCadru: Uint8Array | undefined
+  /** Culoarea pe care o are acum fiecare beam, din semnalul real; gol = stins. */
+  let buline = $state<string[]>([])
 
   const active = $derived(stare?.eveniment.active ?? 0)
   const primul = $derived(stare?.aparate[alese[0] ?? 0])
@@ -56,8 +60,13 @@
   })
 
   function deseneaza() {
-    if (!scena || !ultimulCadru || !profil || !stare) return
-    scena.deseneaza(stare.aparate.slice(0, active).map((a, i) => citeste(ultimulCadru!, profil!, a.adresa, stare!.eveniment.montaje[i])))
+    if (!ultimulCadru || !profil || !stare) return
+    const lumini = stare.aparate.slice(0, active).map((a, i) => citeste(ultimulCadru!, profil!, a.adresa, stare!.eveniment.montaje[i]))
+    lumini.forEach((l, i) => {
+      const acum = l.intensitate > 0 ? l.hex : ''
+      if (untrack(() => buline[i]) !== acum) buline[i] = acum
+    })
+    scena?.deseneaza(lumini)
   }
 
   onMount(async () => {
@@ -73,8 +82,11 @@
     } catch (e) { eroare = `Motorul de lumini nu răspunde: ${e}` }
   })
 
+  let cereri = 0
   async function cere(c: Promise<Stare>) {
-    try { stare = await c; eroare = '' } catch (e) { eroare = `Comanda nu a ajuns la motor: ${e}` }
+    // Un răspuns mai vechi nu are voie să anuleze o comandă dată între timp.
+    const aMea = ++cereri
+    try { const s = await c; if (aMea === cereri) stare = s; eroare = '' } catch (e) { eroare = `Comanda nu a ajuns la motor: ${e}` }
   }
   function schimbaEvenimentul(e: DateEveniment) {
     // Când se schimbă numărul, alegerea rămâne valabilă: toate, dacă erau toate.
@@ -83,6 +95,31 @@
     cere(puneEveniment(e))
   }
   const schimba = (s: Partial<Aparat>) => cere(aplica([...alese], s))
+  // Se văd pe loc, ca două comenzi rapide să pornească una de la alta.
+  function puneJocurile(jocuri: Jocuri) { stare = { ...stare!, jocuri }; cere(joaca(jocuri)) }
+  function puneMiscarea(miscare: Miscare) {
+    if (miscare.reglaje[miscare.fel]) stare = { ...stare!, miscare }
+    cere(misca(miscare))
+  }
+  function schimbaCuloarea(culoare: number) {
+    // O culoare aleasă direct oprește jocul de culori, altfel nu s-ar vedea.
+    const j = stare!.jocuri
+    if (j.culori.pornit) puneJocurile({ ...j, culori: { ...j.culori, pornit: false } })
+    schimba({ culoare })
+  }
+
+  // ---------- Strobo și blitz: doar cât sunt ținute ----------
+  let strobo = $state(false)
+  let blitz = $state(false)
+  $effect(() => {
+    tine(strobo, blitz)
+    if (!strobo && !blitz) return
+    // Motorul le oprește singur dacă fereastra nu mai confirmă.
+    const ceas = setInterval(() => tine(strobo, blitz), 500)
+    return () => clearInterval(ceas)
+  })
+  const daDrumul = () => { strobo = blitz = false }
+
   /** Clic pe un beam sau pe lumina lui: doar acela. Cu Ctrl sau Shift: se adaugă la cele alese. */
   function dinSimulator(i: number, adauga: boolean) {
     if (adauga) alege(i)
@@ -95,6 +132,8 @@
     else if (alese.length > 1) alese = alese.filter((x) => x !== i)
   }
 </script>
+
+<svelte:window onblur={daDrumul} />
 
 {#if stare && profil && primul && limite}
   <header>
@@ -125,13 +164,17 @@
       <div class="beamuri" role="group" aria-label="Ce beam-uri comanzi">
         {#each stare.aparate.slice(0, active) as a, i (a.adresa)}
           <button class="beam" aria-pressed={alese.includes(i)} onclick={() => alege(i)}>
-            <b style:--c={profil.culori[a.culoare].hex} class:stins={stare.stins || a.intensitate === 0}></b>
+            <b style:--c={buline[i]} class:stins={!buline[i]}></b>
             <span>Beam {i + 1}<small>{pagina === 'eveniment' ? (stare.eveniment.montaje[i].pe_case ? 'pe case' : 'pe schelă') : `adresa ${a.adresa}`}</small></span>
           </button>
         {/each}
         <button class="beam toate" aria-pressed={toate} onclick={() => (alese = [...Array(active).keys()])}>Toate</button>
+        <Tinut nume="Strobo" tasta="s" apasat={strobo} pune={(da) => (strobo = da)} />
+        <Tinut nume="Blitz" tasta="b" apasat={blitz} pune={(da) => (blitz = da)} />
       </div>
-      {#if pagina === 'lumini'}<Miscari miscare={stare.miscare} pune={(m) => cere(misca(m))} />{/if}
+      {#if pagina === 'lumini'}
+        <Panou {profil} miscare={stare.miscare} jocuri={stare.jocuri} {puneMiscarea} {puneJocurile} />
+      {/if}
     </section>
 
     <aside>
@@ -139,11 +182,11 @@
         <Eveniment {profil} eveniment={stare.eveniment} {alese} pune={schimbaEvenimentul} />
       {:else}
       <section>
-        <h2>Culoare <span>{profil.culori[primul.culoare].nume}</span></h2>
+        <h2>Culoare <span>{stare.jocuri.culori.pornit ? 'merge jocul de culori' : profil.culori[primul.culoare].nume}</span></h2>
         <div class="culori">
           {#each profil.culori as c, i (c.nume)}
-            <button title={c.nume} aria-label={c.nume} aria-pressed={primul.culoare === i} style:--c={c.hex}
-              onclick={() => schimba({ culoare: i })}></button>
+            <button title={c.nume} aria-label={c.nume} aria-pressed={!stare.jocuri.culori.pornit && primul.culoare === i} style:--c={c.hex}
+              onclick={() => schimbaCuloarea(i)}></button>
           {/each}
         </div>
         <Reglaj nume="Intensitate" valoare={Math.round(primul.intensitate * 100)} arata={(v) => `${v}%`}
@@ -155,6 +198,8 @@
         <Directie lateral={primul.lateral} inaltime={primul.inaltime} {...limite} zona={stare.eveniment.montaje[alese[0]].zona}
           schimba={(lateral, inaltime) => schimba({ lateral, inaltime })} />
       </section>
+
+      <Fascicul {profil} aparat={primul} {schimba} />
       {/if}
     </aside>
   </main>

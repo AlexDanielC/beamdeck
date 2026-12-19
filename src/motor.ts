@@ -11,17 +11,29 @@ export interface Profil {
   pan_grade: number
   pan_fata: number
   tilt_grade: number
-  harta: Record<'culoare' | 'shutter' | 'dimmer' | 'pan' | 'pan_fin' | 'tilt' | 'tilt_fin', number>
+  harta: Record<'culoare' | 'shutter' | 'dimmer' | 'gobo' | 'prisma' | 'prisma_rotire' | 'frost' | 'focus' | 'pan' | 'pan_fin' | 'tilt' | 'tilt_fin', number>
   shutter: Record<'inchis' | 'strobo' | 'deschis', [number, number]>
   culori: (Valoare & { hex: string })[]
+  gobouri: (Valoare & { tremurat: [number, number] })[]
+  prisma: Record<'fara' | 'cu' | 'fixa' | 'spre_stanga' | 'spre_dreapta', [number, number]>
+  frost: Record<'fara' | 'cu', [number, number]>
   functii: { canal: number; nume: string; intervale: Valoare[] }[]
 }
-export interface Aparat { adresa: number; culoare: number; intensitate: number; lateral: number; inaltime: number }
+export interface Aparat {
+  adresa: number; culoare: number; intensitate: number; lateral: number; inaltime: number
+  /** 0 = fără, apoi numărul din lista profilului, de la 1. */
+  gobo: number; tremurat: boolean; prisma: boolean
+  /** -1 = rapid spre stânga, 0 = fixă, 1 = rapid spre dreapta. */
+  rotire: number; frost: boolean; focus: number
+}
+export interface JocCulori { pornit: boolean; fel: 'toate' | 'alternativ' | 'alearga'; culori: number[]; viteza: number }
+export interface JocLumini { pornit: boolean; fel: 'pe_rand' | 'alternativ' | 'pulsatie' | 'aleatoriu'; viteza: number; adancime: number }
+export interface Jocuri { culori: JocCulori; lumini: JocLumini; strobo: number }
 export type Fel = 'cerc' | 'opt' | 'val' | 'lateral' | 'vertical' | 'evantai' | 'foarfeca' | 'plimbare'
 export interface Reglaje { viteza: number; marime: number; decalaj: number; oglinda: boolean }
 /** O mișcare fără reglaje primește de la motor valorile inițiale. */
 export interface Miscare { pornita: boolean; fel: Fel; reglaje: Partial<Record<Fel, Reglaje>> }
-export interface Stare { aparate: Aparat[]; miscare: Miscare; stins: boolean; eveniment: Eveniment }
+export interface Stare { aparate: Aparat[]; miscare: Miscare; jocuri: Jocuri; stins: boolean; eveniment: Eveniment }
 
 /** Direcții din sală: lateral 0 = în față, plus = dreapta; înălțime 0 = jos, 90 = orizontal, 180 = sus. */
 export interface Zona { stanga: number; dreapta: number; jos: number; sus: number }
@@ -49,7 +61,12 @@ export const textCutie = (c: StareCutie) => ({
 })[c.fel]
 
 /** Ce face un beam, citit din semnalul DMX real, nu din butoane. */
-export interface Lumina { lateral: number; inaltime: number; hex: string; intensitate: number }
+export interface Lumina {
+  lateral: number; inaltime: number; hex: string; intensitate: number
+  /** De câte ori clipește pe secundă; 0 = deloc. */
+  strobo: number
+  gobo: number; tremurat: boolean; prisma: boolean; rotire: number; frost: boolean
+}
 
 export async function porneste(laCadru: (cadru: Uint8Array) => void) {
   const canal = new Channel<ArrayBuffer | number[]>()
@@ -59,6 +76,8 @@ export async function porneste(laCadru: (cadru: Uint8Array) => void) {
 export const aplica = (care: number[], schimbare: Partial<Omit<Aparat, 'adresa'>>) =>
   invoke<Stare>('aplica', { care, schimbare })
 export const misca = (miscare: Miscare) => invoke<Stare>('misca', { miscare })
+export const joaca = (jocuri: Jocuri) => invoke<Stare>('joaca', { jocuri })
+export const tine = (strobo: boolean, blitz: boolean) => invoke('tine', { strobo, blitz })
 export const stinge = (stins: boolean) => invoke<Stare>('stinge', { stins })
 
 export const puneEveniment = (eveniment: Eveniment) => invoke<Stare>('pune_eveniment', { eveniment })
@@ -75,7 +94,12 @@ export function citeste(cadru: Uint8Array, p: Profil, adresa: number, m: Montaj)
   const v = (canal: number) => cadru[adresa - 1 + canal - 1] ?? 0
   const h = p.harta
   const deschis = v(h.shutter) >= p.shutter.deschis[0]
-  const culoare = p.culori.find((c) => v(h.culoare) >= c.interval[0] && v(h.culoare) <= c.interval[1])
+  const intre = (x: number, i: [number, number]) => x >= i[0] && x <= i[1]
+  const parte = (x: number, i: [number, number]) => (x - i[0]) / (i[1] - i[0])
+  const strobo = intre(v(h.shutter), p.shutter.strobo)
+  const culoare = p.culori.find((c) => intre(v(h.culoare), c.interval))
+  const gobo = p.gobouri.findIndex((g) => intre(v(h.gobo), g.interval) || intre(v(h.gobo), g.tremurat)) + 1
+  const rot = v(h.prisma_rotire)
   // Drumul invers față de motor: din unghiurile aparatului în direcția din sală.
   let pan = ((v(h.pan) * 256 + v(h.pan_fin)) / 65535) * p.pan_grade - p.pan_fata
   let tilt = ((v(h.tilt) * 256 + v(h.tilt_fin)) / 65535) * p.tilt_grade - p.tilt_grade / 2
@@ -85,6 +109,13 @@ export function citeste(cadru: Uint8Array, p: Profil, adresa: number, m: Montaj)
     lateral: pan - m.corectie[0],
     inaltime: tilt - m.corectie[1],
     hex: culoare?.hex ?? '#ffffff',
-    intensitate: deschis ? v(h.dimmer) / 255 : 0,
+    intensitate: deschis || strobo ? v(h.dimmer) / 255 : 0,
+    strobo: strobo ? 2 + 10 * parte(v(h.shutter), p.shutter.strobo) : 0,
+    gobo,
+    tremurat: gobo > 0 && intre(v(h.gobo), p.gobouri[gobo - 1].tremurat),
+    prisma: intre(v(h.prisma), p.prisma.cu),
+    rotire: intre(rot, p.prisma.spre_stanga) ? parte(rot, p.prisma.spre_stanga) - 1
+      : intre(rot, p.prisma.spre_dreapta) ? parte(rot, p.prisma.spre_dreapta) : 0,
+    frost: intre(v(h.frost), p.frost.cu),
   }
 }

@@ -9,6 +9,11 @@ pub fn mijloc(i: Interval) -> u8 {
     ((i[0] as u16 + i[1] as u16) / 2) as u8
 }
 
+/// Valoarea aflată la fracția `f` (0–1) din interval.
+pub fn intre(i: Interval, f: f64) -> u8 {
+    (i[0] as f64 + (i[1] as f64 - i[0] as f64) * f.clamp(0.0, 1.0)).round() as u8
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Culoare {
     pub nume: String,
@@ -38,6 +43,30 @@ pub struct Shutter {
     pub inchis: Interval,
     pub strobo: Interval,
     pub deschis: Interval,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Gobo {
+    pub nume: String,
+    pub interval: Interval,
+    pub tremurat: Interval,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Prisma {
+    pub fara: Interval,
+    pub cu: Interval,
+    pub fixa: Interval,
+    /// De la rapid la lent.
+    pub spre_stanga: Interval,
+    /// De la lent la rapid.
+    pub spre_dreapta: Interval,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Frost {
+    pub fara: Interval,
+    pub cu: Interval,
 }
 
 /// Ce știm despre un canal; folosit de ecranul de test.
@@ -77,6 +106,10 @@ pub struct Profil {
     pub harta: Harta,
     pub shutter: Shutter,
     pub culori: Vec<Culoare>,
+    pub fara_gobo: Interval,
+    pub gobouri: Vec<Gobo>,
+    pub prisma: Prisma,
+    pub frost: Frost,
     pub lampa: Lampa,
     /// Doar canalele care pot fi testate; lampa și resetul lipsesc intenționat.
     pub functii: Vec<Functie>,

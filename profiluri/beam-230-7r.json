@@ -38,6 +38,28 @@
     {"nume": "Verde deschis", "hex": "#7dff8a", "interval": [130, 134]},
     {"nume": "Roz", "hex": "#ff6fb5", "interval": [140, 144]}
   ],
+  "fara_gobo": [0, 4],
+  "gobouri": [
+    {"nume": "Gobo 1", "interval": [5, 9], "tremurat": [171, 175]},
+    {"nume": "Gobo 2", "interval": [10, 14], "tremurat": [176, 180]},
+    {"nume": "Gobo 3", "interval": [15, 19], "tremurat": [181, 185]},
+    {"nume": "Gobo 4", "interval": [20, 24], "tremurat": [186, 190]},
+    {"nume": "Gobo 5", "interval": [25, 29], "tremurat": [191, 195]},
+    {"nume": "Gobo 6", "interval": [30, 34], "tremurat": [196, 200]},
+    {"nume": "Gobo 7", "interval": [35, 39], "tremurat": [201, 205]},
+    {"nume": "Gobo 8", "interval": [40, 44], "tremurat": [206, 210]},
+    {"nume": "Gobo 9", "interval": [45, 49], "tremurat": [211, 215]},
+    {"nume": "Gobo 10", "interval": [50, 54], "tremurat": [216, 220]},
+    {"nume": "Gobo 11", "interval": [55, 59], "tremurat": [221, 225]},
+    {"nume": "Gobo 12", "interval": [60, 64], "tremurat": [226, 230]},
+    {"nume": "Gobo 13", "interval": [65, 69], "tremurat": [231, 235]},
+    {"nume": "Gobo 14", "interval": [70, 74], "tremurat": [236, 240]},
+    {"nume": "Gobo 15", "interval": [75, 79], "tremurat": [241, 245]},
+    {"nume": "Gobo 16", "interval": [80, 84], "tremurat": [246, 250]},
+    {"nume": "Gobo 17", "interval": [85, 89], "tremurat": [251, 255]}
+  ],
+  "prisma": {"fara": [0, 127], "cu": [128, 255], "fixa": [0, 63], "spre_stanga": [128, 191], "spre_dreapta": [192, 255]},
+  "frost": {"fara": [0, 127], "cu": [128, 255]},
   "lampa": {"canal": 16, "aprinde": 200, "stinge": 60, "secunde": 6},
   "functii": [
     {

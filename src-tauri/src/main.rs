@@ -3,7 +3,7 @@
 mod cutie;
 
 use cutie::{Preferinta, StareCutie};
-use motor::{Cadru, Eveniment, Miscare, Motor, Profil, Schimbare, Stare, CADRE_PE_SECUNDA};
+use motor::{Cadru, Eveniment, Jocuri, Miscare, Motor, Profil, Schimbare, Stare, CADRE_PE_SECUNDA};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -17,6 +17,7 @@ const PROFIL: &str = include_str!("../../profiluri/beam-230-7r.json");
 const ADRESE: [usize; 4] = [1, 17, 33, 49];
 const EVENIMENT: &str = "eveniment.json";
 const MISCARI: &str = "miscari.json";
+const JOCURI: &str = "jocuri.json";
 
 #[derive(Clone)]
 struct Comun {
@@ -47,6 +48,7 @@ fn porneste(comun: State<Comun>, canal: Channel<InvokeResponseBody>) -> Pornire 
         let mut m = blocheaza(&comun.motor);
         // O fereastră reîncărcată nu știe de un test rămas pornit.
         m.opreste_test();
+        m.tine(false, false);
         m.arata(vec![], None);
         // Primul cadru pleacă imediat; apoi bucla trimite doar când se schimbă ceva.
         let _ = canal.send(InvokeResponseBody::Raw(m.cadru()[..m.canale_folosite()].to_vec()));
@@ -68,6 +70,18 @@ fn misca(comun: State<Comun>, miscare: Miscare) -> Stare {
     let mut m = blocheaza(&comun.motor);
     m.misca(miscare);
     m.stare().clone()
+}
+
+#[tauri::command]
+fn joaca(comun: State<Comun>, jocuri: Jocuri) -> Stare {
+    let mut m = blocheaza(&comun.motor);
+    m.joaca(jocuri);
+    m.stare().clone()
+}
+
+#[tauri::command]
+fn tine(comun: State<Comun>, strobo: bool, blitz: bool) {
+    blocheaza(&comun.motor).tine(strobo, blitz);
 }
 
 #[tauri::command]
@@ -133,12 +147,13 @@ fn scrie<T: Serialize>(cale: &Path, ce: &T) -> std::io::Result<()> {
     std::fs::rename(alaturi, cale)
 }
 
-/// Salvează singur evenimentul și reglajele mișcărilor, la scurt timp după fiecare schimbare.
+/// Salvează singur evenimentul, reglajele mișcărilor și ale jocurilor, la scurt timp după fiecare schimbare.
 fn bucla_salvare(comun: Comun, folder: PathBuf) {
     let de_salvat = || {
         let m = blocheaza(&comun.motor);
-        // La pornirea aplicației, beam-urile stau pe loc.
-        (m.stare().eveniment.clone(), Miscare { pornita: false, ..m.stare().miscare.clone() })
+        let s = m.stare();
+        // La pornirea aplicației, beam-urile stau pe loc și niciun joc nu merge.
+        (s.eveniment.clone(), Miscare { pornita: false, ..s.miscare.clone() }, s.jocuri.clone().opreste())
     };
     let mut salvat = de_salvat();
     loop {
@@ -149,6 +164,9 @@ fn bucla_salvare(comun: Comun, folder: PathBuf) {
         }
         if acum.1 != salvat.1 && scrie(&folder.join(MISCARI), &acum.1).is_ok() {
             salvat.1 = acum.1;
+        }
+        if acum.2 != salvat.2 && scrie(&folder.join(JOCURI), &acum.2).is_ok() {
+            salvat.2 = acum.2;
         }
     }
 }
@@ -227,6 +245,9 @@ fn main() {
                 if let Some(m) = citeste::<Miscare>(&folder.join(MISCARI)) {
                     blocheaza(&comun.motor).misca(Miscare { pornita: false, ..m });
                 }
+                if let Some(j) = citeste::<Jocuri>(&folder.join(JOCURI)) {
+                    blocheaza(&comun.motor).joaca(j.opreste());
+                }
                 let pentru_salvare = comun.clone();
                 std::thread::Builder::new()
                     .name("salvare".into())
@@ -247,7 +268,7 @@ fn main() {
         .manage(comun)
         .invoke_handler(tauri::generate_handler![
             porneste, aplica, misca, stinge, porneste_test, canal_test, opreste_test, lampa, alege_cutia, lista_usb,
-            pune_eveniment, arata
+            pune_eveniment, arata, joaca, tine
         ])
         .run(tauri::generate_context!())
         .expect("pornirea ferestrei");
