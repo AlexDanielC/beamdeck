@@ -1,6 +1,6 @@
 {
   "name": "beamdeck",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
@@ -8,7 +8,7 @@
     "vite:dev": "vite",
     "vite:build": "vite build",
     "start": "tauri dev",
-    "test": "cargo test -p motor && svelte-check",
+    "test": "cargo test --workspace && svelte-check",
     "exe": "tauri build --no-bundle && node -e \"fs.copyFileSync('target/release/beamdeck.exe','BeamDeck.exe')\""
   },
   "devDependencies": {

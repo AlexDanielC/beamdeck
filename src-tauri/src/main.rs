@@ -1,11 +1,14 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod cutie;
+
+use cutie::{Preferinta, StareCutie};
 use motor::{Cadru, Miscare, Motor, Profil, Schimbare, Stare, CADRE_PE_SECUNDA};
 use serde::Serialize;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 use tauri::ipc::{Channel, InvokeResponseBody};
-use tauri::State;
+use tauri::{Emitter, Manager, State};
 
 /// Configurația de pornire: 4 beam-uri pe adresele lor obișnuite.
 const PROFIL: &str = include_str!("../../profiluri/beam-230-7r.json");
@@ -16,10 +19,14 @@ struct Comun {
     motor: Arc<Mutex<Motor>>,
     /// Unde trimitem cadrele pentru simulator (fereastra curentă).
     simulator: Arc<Mutex<Option<Channel<InvokeResponseBody>>>>,
+    /// Ultimul cadru calculat, de unde îl ia firul cutiei DMX.
+    cadru: Arc<Mutex<Cadru>>,
+    preferinta: Arc<Mutex<Preferinta>>,
+    cutie: Arc<Mutex<StareCutie>>,
 }
 
 /// O eroare într-o comandă nu are voie să oprească luminile: continuăm cu ultima stare.
-fn blocheaza<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(crate) fn blocheaza<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
@@ -27,15 +34,18 @@ fn blocheaza<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 struct Pornire {
     profil: Profil,
     stare: Stare,
+    cutie: StareCutie,
 }
 
 #[tauri::command]
 fn porneste(comun: State<Comun>, canal: Channel<InvokeResponseBody>) -> Pornire {
     let pornire = {
-        let m = blocheaza(&comun.motor);
+        let mut m = blocheaza(&comun.motor);
+        // O fereastră reîncărcată nu știe de un test rămas pornit.
+        m.opreste_test();
         // Primul cadru pleacă imediat; apoi bucla trimite doar când se schimbă ceva.
         let _ = canal.send(InvokeResponseBody::Raw(m.cadru()[..m.canale_folosite()].to_vec()));
-        Pornire { profil: m.profil().clone(), stare: m.stare().clone() }
+        Pornire { profil: m.profil().clone(), stare: m.stare().clone(), cutie: blocheaza(&comun.cutie).clone() }
     };
     *blocheaza(&comun.simulator) = Some(canal);
     pornire
@@ -62,6 +72,36 @@ fn stinge(comun: State<Comun>, stins: bool) -> Stare {
     m.stare().clone()
 }
 
+#[tauri::command]
+fn porneste_test(comun: State<Comun>, care: usize) -> Option<Vec<u8>> {
+    blocheaza(&comun.motor).porneste_test(care)
+}
+
+#[tauri::command]
+fn canal_test(comun: State<Comun>, canal: usize, valoare: u8) {
+    blocheaza(&comun.motor).canal_test(canal, valoare);
+}
+
+#[tauri::command]
+fn opreste_test(comun: State<Comun>) {
+    blocheaza(&comun.motor).opreste_test();
+}
+
+#[tauri::command]
+fn lampa(comun: State<Comun>, care: Vec<usize>, aprinde: bool) {
+    blocheaza(&comun.motor).lampa(&care, aprinde);
+}
+
+#[tauri::command]
+fn alege_cutia(comun: State<Comun>, preferinta: Preferinta) {
+    *blocheaza(&comun.preferinta) = preferinta;
+}
+
+#[tauri::command(async)]
+fn lista_usb() -> Vec<String> {
+    cutie::lista_usb()
+}
+
 /// Bucla motorului, pe firul ei: 40 de cadre pe secundă, indiferent ce face fereastra.
 fn bucla(comun: Comun) {
     let perioada = Duration::from_secs(1) / CADRE_PE_SECUNDA;
@@ -81,7 +121,7 @@ fn bucla(comun: Comun) {
             m.pas(dt);
             (m.cadru(), m.canale_folosite())
         };
-        // Aici intră, în etapa 0.2.0, trimiterea către cutia DMX.
+        *blocheaza(&comun.cadru) = cadru;
 
         if let Some(canal) = blocheaza(&comun.simulator).as_ref() {
             if trimis != Some(cadru) {
@@ -109,6 +149,9 @@ fn main() {
     let comun = Comun {
         motor: Arc::new(Mutex::new(Motor::nou(profil, &ADRESE).expect("adrese valide"))),
         simulator: Arc::default(),
+        cadru: Arc::new(Mutex::new([0; 512])),
+        preferinta: Arc::default(),
+        cutie: Arc::default(),
     };
     let pentru_bucla = comun.clone();
     std::thread::Builder::new()
@@ -116,8 +159,33 @@ fn main() {
         .spawn(move || bucla(pentru_bucla))
         .expect("pornirea motorului");
     tauri::Builder::default()
+        // Două ferestre BeamDeck s-ar bate pe aceeași cutie: a doua o aduce în față pe prima.
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            if let Some(f) = app.get_webview_window("main") {
+                let _ = f.unminimize();
+                let _ = f.set_focus();
+            }
+        }))
+        .setup({
+            let comun = comun.clone();
+            move |app| {
+                let app = app.handle().clone();
+                std::thread::Builder::new().name("cutie-dmx".into()).spawn(move || {
+                    cutie::bucla(comun.cadru.clone(), comun.preferinta.clone(), |s| {
+                        let mut acum = blocheaza(&comun.cutie);
+                        if *acum != s {
+                            *acum = s.clone();
+                            let _ = app.emit("cutie", s);
+                        }
+                    })
+                })?;
+                Ok(())
+            }
+        })
         .manage(comun)
-        .invoke_handler(tauri::generate_handler![porneste, aplica, misca, stinge])
+        .invoke_handler(tauri::generate_handler![
+            porneste, aplica, misca, stinge, porneste_test, canal_test, opreste_test, lampa, alege_cutia, lista_usb
+        ])
         .run(tauri::generate_context!())
         .expect("pornirea ferestrei");
 }

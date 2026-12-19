@@ -56,7 +56,7 @@ Beam-urile „230 7R” sunt fabricate de mai multe firme, cu tabele DMX diferit
 | Versiune | Etapă | Cere beam-uri? |
 |---|---|---|
 | 0.1.0 ✅ | Fereastra aplicației, motorul DMX și simulatorul cu 4 beam-uri | nu |
-| 0.2.0 | Conectarea cutiei DMX + ecranul de test al canalelor, profilul corect al lui Beam 230 | **da** |
+| 0.2.0 (de verificat pe aparat) | Conectarea cutiei DMX + ecranul de test al canalelor, profilul corect al lui Beam 230 | **da** |
 | 0.3.0 | „Evenimentul de azi”: 2 sau 4 beam-uri, schelă / case, centrare, limite | da, la final |
 | 0.4.0 | Mișcări cu reglaje live | da, la final |
 | 0.5.0 | Culori, gobo, prismă, jocuri de lumini, strobo, blitz | da, la final |

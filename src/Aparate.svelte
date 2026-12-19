@@ -1,0 +1,222 @@
+<script lang="ts">
+  // Cutia DMX și testul canalelor pe beam-ul real.
+  import { onDestroy } from 'svelte'
+  import Reglaj from './Reglaj.svelte'
+  import Tine from './Tine.svelte'
+  import {
+    alegeCutia, canalTest, lampa, listaUsb, opresteTest, pornesteTest, textCutie,
+    type Aparat, type Preferinta, type Profil, type StareCutie, type Valoare,
+  } from './motor'
+
+  let { profil, aparate, cutie }: { profil: Profil; aparate: Aparat[]; cutie: StareCutie } = $props()
+
+  // ---------- Cutia ----------
+  let pref = $state<Preferinta>(JSON.parse(localStorage.getItem('cutie') ?? '{"port":null,"tip":null}'))
+  function alege(p: Partial<Preferinta>) {
+    pref = { ...pref, ...p }
+    localStorage.setItem('cutie', JSON.stringify(pref))
+    alegeCutia(pref)
+  }
+  let copiat = $state('')
+  async function copiaza(ce: string, text: string) {
+    await navigator.clipboard.writeText(text)
+    copiat = ce
+    setTimeout(() => (copiat = ''), 2000)
+  }
+  const detaliiCutie = async () => [
+    'Cutia DMX – BeamDeck', `Stare: ${textCutie(cutie)} ${cutie.port ?? ''} ${cutie.detalii}`,
+    'Porturi:', ...cutie.porturi.map((p) => `  ${p.nume} ${p.descriere}`),
+    'Aparate USB:', ...(await listaUsb()).map((x) => `  ${x}`),
+  ].join('\n')
+
+  // ---------- Lampa ----------
+  let lampaTrimisa = $state('')
+  function trimiteLampa(aprinde: boolean) {
+    lampa(aparate.map((_, i) => i), aprinde)
+    lampaTrimisa = aprinde ? 'Comanda de aprindere a plecat.' : 'Comanda de stingere a plecat.'
+    setTimeout(() => (lampaTrimisa = ''), 6000)
+  }
+
+  // ---------- Testul ----------
+  let testat = $state<number>()
+  let valori = $state<number[]>([])
+  let canal = $state(1)
+  let ultima = $state<Valoare>()
+  type Nota = { ok: boolean; text: string }
+  const cheie = $derived(`raport-${profil.id}`)
+  // svelte-ignore state_referenced_locally
+  let note = $state<Record<string, Nota>>(JSON.parse(localStorage.getItem(`raport-${profil.id}`) ?? '{}'))
+
+  const functie = $derived(profil.functii.find((f) => f.canal === canal)!)
+  const intervale = $derived(intervaleleCanalului(canal))
+  function intervaleleCanalului(c: number): (Valoare & { hex?: string })[] {
+    const f = profil.functii.find((f) => f.canal === c)!
+    return c === profil.harta.culoare ? [...profil.culori, ...f.intervale] : f.intervale
+  }
+  const id = (c: number, v: Valoare) => `${c}:${v.interval.join('-')}`
+  const notate = (c: number) => intervaleleCanalului(c).filter((v) => note[id(c, v)]).length
+
+  async function testeaza(i: number) {
+    if (testat === i) return opreste()
+    const v = await pornesteTest(i)
+    if (v) { valori = v; testat = i; ultima = undefined }
+  }
+  function opreste() { testat = undefined; ultima = undefined; opresteTest() }
+  onDestroy(opresteTest)
+
+  function pune(valoare: number) {
+    valori[canal - 1] = valoare
+    ultima = intervale.find((v) => valoare >= v.interval[0] && valoare <= v.interval[1])
+    canalTest(canal, valoare)
+  }
+  function noteaza(n: Nota | undefined) {
+    if (!ultima) return
+    if (n) note[id(canal, ultima)] = n
+    else delete note[id(canal, ultima)]
+    localStorage.setItem(cheie, JSON.stringify(note))
+  }
+  const nota = $derived(ultima && note[id(canal, ultima)])
+  const raport = () => [
+    `Raport de test – ${profil.nume}`,
+    ...profil.functii.flatMap((f) => intervaleleCanalului(f.canal)
+      .filter((v) => note[id(f.canal, v)])
+      .map((v) => {
+        const n = note[id(f.canal, v)]
+        return `Canal ${f.canal} ${f.nume}, ${v.interval.join('–')} „${v.nume}”: ${n.ok ? 'corect' : `ALTCEVA: ${n.text || '(fără detalii)'}`}`
+      })),
+  ].join('\n')
+</script>
+
+<main>
+  <div class="coloana">
+    <section>
+      <h2>Cutia DMX</h2>
+      <p class="stare" class:bine={cutie.fel === 'conectata'} class:rau={cutie.fel !== 'conectata' && cutie.fel !== 'lipsa'}>{textCutie(cutie)}</p>
+      {#if cutie.fel === 'lipsa'}<p class="ajutor">Conecteaz-o la USB. Aplicația o caută singură.</p>{/if}
+      {#if cutie.fel === 'ocupata'}<p class="ajutor">Închide celălalt program de lumini (de exemplu LumiDMX). BeamDeck se conectează apoi singur.</p>{/if}
+      {#if cutie.fel === 'nesuportata'}<p class="ajutor">Cutia este de tip {cutie.detalii}, pe care aplicația încă nu îl poate folosi.</p>{/if}
+      {#if cutie.fel === 'eroare'}<p class="ajutor">Scoate cablul USB și pune-l la loc. Detalii: {cutie.detalii}</p>{/if}
+
+      <label>Unde e conectată
+        <select value={pref.port ?? ''} onchange={(e) => alege({ port: e.currentTarget.value || null })}>
+          <option value="">Caută singur</option>
+          {#each cutie.porturi as p (p.nume)}<option value={p.nume}>{p.nume}, {p.descriere}</option>{/each}
+          {#if pref.port && !cutie.porturi.some((p) => p.nume === pref.port)}<option value={pref.port}>{pref.port} (neconectat)</option>{/if}
+        </select>
+      </label>
+      <label>Tipul cutiei
+        <select value={pref.tip ?? ''} onchange={(e) => alege({ tip: (e.currentTarget.value || null) as Preferinta['tip'] })}>
+          <option value="">Recunoaște singur</option>
+          <option value="simpla">Simplă (Open DMX)</option>
+          <option value="pro">Pro (Enttec Pro)</option>
+        </select>
+      </label>
+      <p class="ajutor">Dacă e conectată, dar beam-urile nu reacționează, încearcă celălalt tip.</p>
+      <button class="buton" onclick={async () => copiaza('cutie', await detaliiCutie())}>{copiat === 'cutie' ? 'Copiat' : 'Copiază detaliile cutiei'}</button>
+    </section>
+
+    <section>
+      <h2>Lămpile beam-urilor</h2>
+      <p class="ajutor">Ține apăsat 2 secunde. După stingere, lasă beam-urile să se răcească înainte să le aprinzi din nou.</p>
+      <div class="rand">
+        <Tine nume="Aprinde lămpile" secunde={2} gata={() => trimiteLampa(true)} />
+        <Tine nume="Stinge lămpile" secunde={2} gata={() => trimiteLampa(false)} />
+      </div>
+      <p class="ajutor" role="status">{lampaTrimisa}</p>
+    </section>
+  </div>
+
+  <section class="test">
+    <h2>Testează un beam</h2>
+    <div class="rand">
+      {#each aparate as a, i (a.adresa)}
+        <button class="buton" aria-pressed={testat === i} onclick={() => testeaza(i)}>Beam {i + 1}</button>
+      {/each}
+      {#if testat !== undefined}<button class="buton" onclick={opreste}>Oprește testul</button>{/if}
+    </div>
+
+    {#if testat === undefined}
+      <p class="ajutor">Alege un beam. Apoi încerci pe rând culorile, gobo-urile și celelalte funcții și notezi dacă beam-ul face ce scrie pe buton.</p>
+    {:else}
+      <div class="lucru">
+        <div class="canale" role="group" aria-label="Canalul testat">
+          {#each profil.functii as f (f.canal)}
+            <button aria-pressed={canal === f.canal} onclick={() => { canal = f.canal; ultima = undefined }}>
+              <b>{f.canal}</b><span>{f.nume}</span>
+              {#if notate(f.canal)}<small>{notate(f.canal)}/{intervaleleCanalului(f.canal).length}</small>{/if}
+            </button>
+          {/each}
+        </div>
+        <div class="detaliu">
+          <h3>{functie.nume}</h3>
+          <Reglaj nume="Valoarea trimisă" valoare={valori[canal - 1]} max={255} arata={String} schimba={pune} />
+          <div class="valori">
+            {#each intervale as v (v.interval[0])}
+              {@const n = note[id(canal, v)]}
+              <button class="buton" aria-pressed={ultima === v} class:corect={n?.ok} class:gresit={n && !n.ok}
+                onclick={() => pune(Math.floor((v.interval[0] + v.interval[1]) / 2))}>
+                {#if v.hex}<i style:background={v.hex}></i>{/if}{v.nume}
+              </button>
+            {/each}
+          </div>
+          {#if ultima}
+            <div class="intrebare">
+              <p>Beam-ul arată „{ultima.nume}”?</p>
+              <div class="rand">
+                <button class="buton" aria-pressed={nota?.ok === true} onclick={() => noteaza(nota?.ok ? undefined : { ok: true, text: '' })}>Da</button>
+                <button class="buton" aria-pressed={nota?.ok === false} onclick={() => noteaza(nota?.ok === false ? undefined : { ok: false, text: '' })}>Nu, altceva</button>
+                {#if nota && !nota.ok}
+                  <input placeholder="Ce vezi? De exemplu: verde, tremură" value={nota.text} oninput={(e) => noteaza({ ok: false, text: e.currentTarget.value })} />
+                {/if}
+              </div>
+            </div>
+          {/if}
+        </div>
+      </div>
+      <div class="rand jos">
+        <button class="buton" disabled={!Object.keys(note).length} onclick={() => copiaza('raport', raport())}>{copiat === 'raport' ? 'Copiat' : 'Copiază raportul'}</button>
+        <p class="ajutor">Notele se păstrează. Raportul îl trimiți ca să corectăm configurația beam-ului.</p>
+      </div>
+    {/if}
+  </section>
+</main>
+
+<style>
+  main { flex: 1; min-height: 0; display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 12px; padding: 0 12px 12px; }
+  .coloana { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+  section { padding: 16px; border-radius: 12px; background: var(--panou); }
+  .coloana section:last-child { flex: 1; }
+  h2 { margin-bottom: 8px; font-size: 16px; font-weight: 650; }
+  h3 { margin-bottom: 8px; font-size: 15px; font-weight: 650; }
+  .ajutor { margin: 6px 0; color: var(--text-2); }
+  .stare { font-weight: 600; }
+  .bine { color: var(--bine); }
+  .rau { color: var(--rau); }
+  label { display: block; margin-top: 12px; color: var(--text-2); }
+  select, input { width: 100%; margin-top: 4px; padding: 8px; border: 1px solid var(--linie); border-radius: 8px; background: var(--fund); color: var(--text); font: inherit; }
+  .rand { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .buton { padding: 8px 12px; border-radius: 8px; background: var(--panou-2); font-weight: 600; }
+  .buton:hover:not(:disabled) { background: var(--linie); }
+  .buton:disabled { opacity: 0.5; cursor: default; }
+  .buton[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--accent); }
+
+  .test { display: flex; flex-direction: column; min-height: 0; }
+  .lucru { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 20px; margin-top: 12px; }
+  .canale { overflow-y: auto; scrollbar-width: thin; }
+  .canale button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border-radius: 8px; text-align: left; }
+  .canale button:hover { background: var(--panou-2); }
+  .canale button[aria-pressed='true'] { background: var(--panou-2); box-shadow: inset 0 0 0 2px var(--accent); }
+  .canale b { width: 20px; text-align: right; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .canale span { flex: 1; }
+  .canale small { color: var(--text-2); }
+  .detaliu { overflow-y: auto; padding: 2px 8px 2px 2px; scrollbar-width: thin; }
+  .valori { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .valori .buton { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+  .valori i { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px #0004; }
+  .corect::after { content: '✓'; color: var(--bine); font-weight: 700; }
+  .gresit::after { content: '✗'; color: var(--rau); font-weight: 700; }
+  .intrebare { margin-top: 16px; }
+  .intrebare p { margin-bottom: 8px; font-weight: 600; }
+  .intrebare input { flex: 1; min-width: 220px; margin: 0; }
+  .jos { margin-top: 12px; }
+</style>

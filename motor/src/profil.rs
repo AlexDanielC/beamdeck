@@ -40,6 +40,29 @@ pub struct Shutter {
     pub deschis: Interval,
 }
 
+/// Ce știm despre un canal; folosit de ecranul de test.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Functie {
+    pub canal: usize,
+    pub nume: String,
+    pub intervale: Vec<Valoare>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Valoare {
+    pub nume: String,
+    pub interval: Interval,
+}
+
+/// Comanda lămpii: valoarea se ține câteva secunde, apoi canalul revine la 0.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Lampa {
+    pub canal: usize,
+    pub aprinde: u8,
+    pub stinge: u8,
+    pub secunde: f64,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Profil {
     pub id: String,
@@ -52,6 +75,9 @@ pub struct Profil {
     pub harta: Harta,
     pub shutter: Shutter,
     pub culori: Vec<Culoare>,
+    pub lampa: Lampa,
+    /// Doar canalele care pot fi testate; lampa și resetul lipsesc intenționat.
+    pub functii: Vec<Functie>,
 }
 
 impl Profil {
@@ -69,6 +95,12 @@ impl Profil {
             if canale[..i].contains(c) {
                 return Err(format!("{}: canalul {c} e folosit de două ori", p.nume));
             }
+        }
+        if p.lampa.canal == 0 || p.lampa.canal > p.canale || canale.contains(&p.lampa.canal) {
+            return Err(format!("{}: canalul lămpii e greșit", p.nume));
+        }
+        if p.functii.iter().any(|f| f.canal == 0 || f.canal > p.canale || f.canal == p.lampa.canal) {
+            return Err(format!("{}: o funcție de test folosește un canal greșit", p.nume));
         }
         if p.culori.is_empty() {
             return Err(format!("{}: nu are nicio culoare", p.nume));

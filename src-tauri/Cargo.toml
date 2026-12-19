@@ -1,6 +1,6 @@
 [package]
 name = "beamdeck"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 publish = false
 
@@ -9,8 +9,11 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 motor = { path = "../motor" }
+nusb = "0.2.9"
 serde = { version = "1", features = ["derive"] }
+serialport = { version = "4.10.1", default-features = false }
 tauri = { version = "2", features = [] }
+tauri-plugin-single-instance = "2.5.5"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging"] }

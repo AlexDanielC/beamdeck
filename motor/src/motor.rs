@@ -61,6 +61,10 @@ pub struct Motor {
     /// Valorile curente, care alunecă spre cele cerute.
     marime: f64,
     decalaj: f64,
+    /// Aparatul testat și valorile brute ale canalelor lui.
+    test: Option<(usize, Vec<u8>)>,
+    /// Pentru fiecare aparat: valoarea trimisă lămpii și câte secunde mai rămân.
+    lampi: Vec<(u8, f64)>,
 }
 
 fn limita(v: f64, min: f64, max: f64) -> f64 {
@@ -89,6 +93,8 @@ impl Motor {
             .collect();
         Ok(Self {
             pozitii: vec![(pan, tilt); aparate.len()],
+            lampi: vec![(0, 0.0); aparate.len()],
+            test: None,
             stare: Stare {
                 aparate,
                 miscare: Miscare { pornita: false, viteza: 10.0, marime: 20.0, decalaj: 0.25 },
@@ -146,6 +152,39 @@ impl Motor {
         self.stare.stins = stins;
     }
 
+    /// Pornește testul unui aparat, de la valorile pe care le are acum.
+    /// Întoarce valorile tuturor canalelor lui.
+    pub fn porneste_test(&mut self, care: usize) -> Option<Vec<u8>> {
+        self.test = None;
+        let baza = self.stare.aparate.get(care)?.adresa - 1;
+        let valori = self.cadru()[baza..baza + self.profil.canale].to_vec();
+        self.test = Some((care, valori.clone()));
+        Some(valori)
+    }
+
+    /// Schimbă un canal al aparatului testat. Lampa și resetul nu se pot atinge de aici.
+    pub fn canal_test(&mut self, canal: usize, valoare: u8) {
+        if !self.profil.functii.iter().any(|f| f.canal == canal) {
+            return;
+        }
+        if let Some((_, v)) = &mut self.test {
+            v[canal - 1] = valoare;
+        }
+    }
+
+    pub fn opreste_test(&mut self) {
+        self.test = None;
+    }
+
+    pub fn lampa(&mut self, care: &[usize], aprinde: bool) {
+        let l = &self.profil.lampa;
+        for &i in care {
+            if let Some(x) = self.lampi.get_mut(i) {
+                *x = (if aprinde { l.aprinde } else { l.stinge }, l.secunde);
+            }
+        }
+    }
+
     /// Avansează timpul cu `dt` secunde.
     pub fn pas(&mut self, dt: f64) {
         let m = &self.stare.miscare;
@@ -154,6 +193,9 @@ impl Motor {
         let tinta = if m.pornita { m.marime } else { 0.0 };
         self.marime += (tinta - self.marime) * k;
         self.decalaj += (m.decalaj - self.decalaj) * k;
+        for l in &mut self.lampi {
+            l.1 = (l.1 - dt).max(0.0);
+        }
         for (poz, a) in self.pozitii.iter_mut().zip(&self.stare.aparate) {
             poz.0 = apropie(poz.0, a.pan, VITEZA_PAN * dt);
             poz.1 = apropie(poz.1, a.tilt, VITEZA_TILT * dt);
@@ -177,7 +219,22 @@ impl Motor {
         let h = &p.harta;
         for (i, a) in self.stare.aparate.iter().enumerate() {
             let baza = a.adresa - 1;
+            let test = self.test.as_ref().filter(|t| t.0 == i);
+            if let Some((_, valori)) = test {
+                c[baza..baza + p.canale].copy_from_slice(valori);
+            }
             let mut pune = |canal: usize, v: u8| c[baza + canal - 1] = v;
+            if self.lampi[i].1 > 0.0 {
+                pune(p.lampa.canal, self.lampi[i].0);
+            }
+            if test.is_some() {
+                // „Stinge tot” are prioritate și în timpul testului.
+                if self.stare.stins {
+                    pune(h.dimmer, 0);
+                    pune(h.shutter, p.shutter.inchis[0]);
+                }
+                continue;
+            }
             let (pan, tilt) = self.pozitie(i);
             // Poziția se împarte abia la final în canalul principal și cel fin,
             // ca ambele să facă parte din același număr pe 16 biți.
@@ -275,6 +332,37 @@ mod tests {
         assert_eq!((c[16], c[18]), (12, 128));
         assert_eq!((c[0], c[2]), (2, 255));
         assert!(c[64..].iter().all(|&v| v == 0), "nimic în afara beam-urilor");
+    }
+
+    #[test]
+    fn testul_schimba_doar_aparatul_lui() {
+        let mut m = motor();
+        let valori = m.porneste_test(1).unwrap();
+        assert_eq!((valori.len(), valori[2]), (16, 255));
+        m.canal_test(4, 37);
+        m.canal_test(16, 200); // lampa
+        m.canal_test(15, 200); // resetul
+        m.canal_test(99, 1);
+        let c = m.cadru();
+        assert_eq!((c[19], c[30], c[31], c[3]), (37, 0, 0, 0));
+        m.stinge(true);
+        assert_eq!((m.cadru()[17], m.cadru()[18], m.cadru()[19]), (0, 0, 37));
+        m.stinge(false);
+        m.opreste_test();
+        assert_eq!(m.cadru()[19], 0);
+        assert!(m.porneste_test(9).is_none());
+    }
+
+    #[test]
+    fn lampa_primeste_comanda_doar_cateva_secunde() {
+        let mut m = motor();
+        assert_eq!(m.cadru()[15], 0);
+        m.lampa(&[0], true);
+        assert_eq!((m.cadru()[15], m.cadru()[31]), (200, 0));
+        for _ in 0..(6.5 / DT) as usize {
+            m.pas(DT);
+        }
+        assert_eq!(m.cadru()[15], 0);
     }
 
     #[test]

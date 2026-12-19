@@ -6,25 +6,137 @@
   "pan_grade": 540,
   "tilt_grade": 270,
   "harta": {
-    "culoare": 1, "shutter": 2, "dimmer": 3, "gobo": 4, "prisma": 5, "prisma_rotire": 6,
-    "frost": 8, "focus": 9, "pan": 10, "pan_fin": 11, "tilt": 12, "tilt_fin": 13
+    "culoare": 1,
+    "shutter": 2,
+    "dimmer": 3,
+    "gobo": 4,
+    "prisma": 5,
+    "prisma_rotire": 6,
+    "frost": 8,
+    "focus": 9,
+    "pan": 10,
+    "pan_fin": 11,
+    "tilt": 12,
+    "tilt_fin": 13
   },
-  "shutter": { "inchis": [0, 3], "strobo": [4, 207], "deschis": [252, 255] },
+  "shutter": {"inchis": [0, 3], "strobo": [4, 207], "deschis": [252, 255]},
   "culori": [
-    { "nume": "Alb", "hex": "#ffffff", "interval": [0, 4] },
-    { "nume": "Roșu", "hex": "#ff1a1a", "interval": [10, 14] },
-    { "nume": "Galben", "hex": "#ffe21a", "interval": [20, 24] },
-    { "nume": "Magenta", "hex": "#ff1ad9", "interval": [30, 34] },
-    { "nume": "Verde", "hex": "#12c93a", "interval": [40, 44] },
-    { "nume": "Albastru", "hex": "#2f7bff", "interval": [50, 54] },
-    { "nume": "Alb rece", "hex": "#d3ecff", "interval": [60, 64] },
-    { "nume": "Cyan", "hex": "#1ae8ff", "interval": [70, 74] },
-    { "nume": "Alb cald", "hex": "#ffe3b0", "interval": [80, 84] },
-    { "nume": "Portocaliu", "hex": "#ff8a1a", "interval": [90, 94] },
-    { "nume": "Albastru închis", "hex": "#2a20ff", "interval": [100, 104] },
-    { "nume": "Lavandă", "hex": "#b48cff", "interval": [110, 114] },
-    { "nume": "Lime", "hex": "#b9ff1a", "interval": [120, 124] },
-    { "nume": "Verde deschis", "hex": "#7dff8a", "interval": [130, 134] },
-    { "nume": "Roz", "hex": "#ff6fb5", "interval": [140, 144] }
+    {"nume": "Alb", "hex": "#ffffff", "interval": [0, 4]},
+    {"nume": "Roșu", "hex": "#ff1a1a", "interval": [10, 14]},
+    {"nume": "Galben", "hex": "#ffe21a", "interval": [20, 24]},
+    {"nume": "Magenta", "hex": "#ff1ad9", "interval": [30, 34]},
+    {"nume": "Verde", "hex": "#12c93a", "interval": [40, 44]},
+    {"nume": "Albastru", "hex": "#2f7bff", "interval": [50, 54]},
+    {"nume": "Alb rece", "hex": "#d3ecff", "interval": [60, 64]},
+    {"nume": "Cyan", "hex": "#1ae8ff", "interval": [70, 74]},
+    {"nume": "Alb cald", "hex": "#ffe3b0", "interval": [80, 84]},
+    {"nume": "Portocaliu", "hex": "#ff8a1a", "interval": [90, 94]},
+    {"nume": "Albastru închis", "hex": "#2a20ff", "interval": [100, 104]},
+    {"nume": "Lavandă", "hex": "#b48cff", "interval": [110, 114]},
+    {"nume": "Lime", "hex": "#b9ff1a", "interval": [120, 124]},
+    {"nume": "Verde deschis", "hex": "#7dff8a", "interval": [130, 134]},
+    {"nume": "Roz", "hex": "#ff6fb5", "interval": [140, 144]}
+  ],
+  "lampa": {"canal": 16, "aprinde": 200, "stinge": 60, "secunde": 6},
+  "functii": [
+    {
+      "canal": 1,
+      "nume": "Culoare",
+      "intervale": [
+        {"nume": "Rotire culori, rapid spre lent", "interval": [150, 199]},
+        {"nume": "Rotire culori, lent spre rapid", "interval": [200, 255]}
+      ]
+    },
+    {
+      "canal": 2,
+      "nume": "Obturator și strobo",
+      "intervale": [
+        {"nume": "Închis", "interval": [0, 3]},
+        {"nume": "Strobo lent", "interval": [4, 40]},
+        {"nume": "Strobo rapid", "interval": [180, 207]},
+        {"nume": "Deschis (prima poziție)", "interval": [208, 212]},
+        {"nume": "Strobo la întâmplare", "interval": [213, 251]},
+        {"nume": "Deschis", "interval": [252, 255]}
+      ]
+    },
+    {
+      "canal": 3,
+      "nume": "Intensitate",
+      "intervale": [
+        {"nume": "Stins", "interval": [0, 0]},
+        {"nume": "Jumătate", "interval": [128, 128]},
+        {"nume": "Maxim", "interval": [255, 255]}
+      ]
+    },
+    {
+      "canal": 4,
+      "nume": "Gobo",
+      "intervale": [
+        {"nume": "Fără gobo", "interval": [0, 4]},
+        {"nume": "Gobo 1", "interval": [5, 9]},
+        {"nume": "Gobo 2", "interval": [10, 14]},
+        {"nume": "Gobo 3", "interval": [15, 19]},
+        {"nume": "Gobo 4", "interval": [20, 24]},
+        {"nume": "Gobo 5", "interval": [25, 29]},
+        {"nume": "Gobo 6", "interval": [30, 34]},
+        {"nume": "Gobo 7", "interval": [35, 39]},
+        {"nume": "Gobo 8", "interval": [40, 44]},
+        {"nume": "Gobo 9", "interval": [45, 49]},
+        {"nume": "Gobo 10", "interval": [50, 54]},
+        {"nume": "Gobo 11", "interval": [55, 59]},
+        {"nume": "Gobo 12", "interval": [60, 64]},
+        {"nume": "Gobo 13", "interval": [65, 69]},
+        {"nume": "Gobo 14", "interval": [70, 74]},
+        {"nume": "Gobo 15", "interval": [75, 79]},
+        {"nume": "Gobo 16", "interval": [80, 84]},
+        {"nume": "Gobo 17", "interval": [85, 89]},
+        {"nume": "Rotire, rapid spre lent", "interval": [90, 129]},
+        {"nume": "Rotire, lent spre rapid", "interval": [135, 170]},
+        {"nume": "Gobo 1 tremurat", "interval": [171, 175]},
+        {"nume": "Gobo 2 tremurat", "interval": [176, 180]},
+        {"nume": "Gobo 3 tremurat", "interval": [181, 185]},
+        {"nume": "Gobo 4 tremurat", "interval": [186, 190]},
+        {"nume": "Gobo 5 tremurat", "interval": [191, 195]},
+        {"nume": "Gobo 6 tremurat", "interval": [196, 200]},
+        {"nume": "Gobo 7 tremurat", "interval": [201, 205]},
+        {"nume": "Gobo 8 tremurat", "interval": [206, 210]},
+        {"nume": "Gobo 9 tremurat", "interval": [211, 215]},
+        {"nume": "Gobo 10 tremurat", "interval": [216, 220]},
+        {"nume": "Gobo 11 tremurat", "interval": [221, 225]},
+        {"nume": "Gobo 12 tremurat", "interval": [226, 230]},
+        {"nume": "Gobo 13 tremurat", "interval": [231, 235]},
+        {"nume": "Gobo 14 tremurat", "interval": [236, 240]},
+        {"nume": "Gobo 15 tremurat", "interval": [241, 245]},
+        {"nume": "Gobo 16 tremurat", "interval": [246, 250]},
+        {"nume": "Gobo 17 tremurat", "interval": [251, 255]}
+      ]
+    },
+    {
+      "canal": 5,
+      "nume": "Prismă",
+      "intervale": [{"nume": "Fără prismă", "interval": [0, 127]}, {"nume": "Cu prismă", "interval": [128, 255]}]
+    },
+    {
+      "canal": 6,
+      "nume": "Rotire prismă",
+      "intervale": [
+        {"nume": "Fixă", "interval": [0, 63]},
+        {"nume": "Înainte și înapoi", "interval": [64, 127]},
+        {"nume": "Rotire, rapid spre lent", "interval": [128, 191]},
+        {"nume": "Rotire, lent spre rapid", "interval": [192, 255]}
+      ]
+    },
+    {"canal": 7, "nume": "Nefolosit (după tabelul vechi)", "intervale": []},
+    {
+      "canal": 8,
+      "nume": "Frost (lumină difuză)",
+      "intervale": [{"nume": "Fără", "interval": [0, 127]}, {"nume": "Cu frost", "interval": [128, 255]}]
+    },
+    {"canal": 9, "nume": "Focus (claritate)", "intervale": []},
+    {"canal": 10, "nume": "Stânga–dreapta", "intervale": []},
+    {"canal": 11, "nume": "Stânga–dreapta, fin", "intervale": []},
+    {"canal": 12, "nume": "Sus–jos", "intervale": []},
+    {"canal": 13, "nume": "Sus–jos, fin", "intervale": []},
+    {"canal": 14, "nume": "Programe interne", "intervale": []}
   ]
 }

@@ -1,12 +1,18 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
+  import Aparate from './Aparate.svelte'
   import Directie from './Directie.svelte'
   import Reglaj from './Reglaj.svelte'
-  import { aplica, citeste, misca, porneste, stinge, type Aparat, type Miscare, type Profil, type Stare } from './motor'
+  import {
+    alegeCutia, aplica, ascultaCutia, citeste, misca, porneste, stinge, textCutie,
+    type Aparat, type Miscare, type Profil, type Stare, type StareCutie,
+  } from './motor'
   import { Scena } from './scena'
 
   let profil = $state.raw<Profil>()
   let stare = $state.raw<Stare>()
+  let cutie = $state.raw<StareCutie>({ fel: '', port: null, tip: null, detalii: '', porturi: [] })
+  let pagina = $state<'lumini' | 'aparate'>('lumini')
   let alese = $state<number[]>([])
   let eroare = $state('')
   let tema = $state(localStorage.getItem('tema') ?? 'intunecata')
@@ -32,7 +38,8 @@
     if (!gazda || !profil) return
     const cate = untrack(() => stare!.aparate.length)
     try {
-      scena = new Scena(gazda, profil, cate)
+      scena = new Scena(gazda, profil, cate, dinSimulator)
+      untrack(() => scena!.marcheaza(alese))
       deseneaza()
     } catch {
       simulator = false
@@ -41,6 +48,8 @@
     return () => { scena?.opreste(); scena = undefined }
   })
 
+  $effect(() => { const a = [...alese]; scena?.marcheaza(a) })
+
   function deseneaza() {
     if (!scena || !ultimulCadru || !profil || !stare) return
     scena.deseneaza(stare.aparate.map((a) => citeste(ultimulCadru!, profil!, a.adresa)))
@@ -48,9 +57,13 @@
 
   onMount(async () => {
     try {
+      await ascultaCutia((c) => (cutie = c))
+      const salvat = localStorage.getItem('cutie')
+      if (salvat) await alegeCutia(JSON.parse(salvat))
       const p = await porneste((c) => { ultimulCadru = c; deseneaza() })
       alese = p.stare.aparate.map((_, i) => i)
       stare = p.stare
+      cutie = p.cutie
       profil = p.profil
     } catch (e) { eroare = `Motorul de lumini nu răspunde: ${e}` }
   })
@@ -60,6 +73,11 @@
   }
   const schimba = (s: Partial<Aparat>) => cere(aplica([...alese], s))
   const schimbaMiscarea = (m: Partial<Miscare>) => cere(misca({ ...stare!.miscare, ...m }))
+  /** Clic pe un beam sau pe lumina lui: doar acela. Cu Ctrl sau Shift: se adaugă la cele alese. */
+  function dinSimulator(i: number, adauga: boolean) {
+    if (adauga) alege(i)
+    else alese = [i]
+  }
   function alege(i: number) {
     // Rămâne mereu cel puțin un beam ales.
     if (toate) alese = [i]
@@ -71,16 +89,24 @@
 {#if stare && profil && primul && limite}
   <header>
     <h1>BeamDeck</h1>
-    <p class="cutie">Fără cutie DMX: luminile merg doar în simulator</p>
+    <p class="cutie" class:rau={cutie.fel !== 'conectata' && cutie.fel !== 'lipsa' && cutie.fel !== ''} role="status">
+      {textCutie(cutie)}{cutie.fel === 'lipsa' ? ': luminile merg doar în simulator' : ''}
+    </p>
     <button class="stinge" aria-pressed={stare.stins} onclick={() => cere(stinge(!stare!.stins))}>
       {stare.stins ? 'Aprinde la loc' : 'Stinge tot'}
     </button>
-    <button class="simplu" onclick={() => (simulator = !simulator)}>{simulator ? 'Ascunde simulatorul' : 'Arată simulatorul'}</button>
+    <button class="simplu" onclick={() => (pagina = pagina === 'lumini' ? 'aparate' : 'lumini')}>
+      {pagina === 'lumini' ? 'Cutie și test' : 'Înapoi la lumini'}
+    </button>
+    {#if pagina === 'lumini'}
+      <button class="simplu" onclick={() => (simulator = !simulator)}>{simulator ? 'Ascunde simulatorul' : 'Arată simulatorul'}</button>
+    {/if}
     <button class="simplu" onclick={() => (tema = tema === 'intunecata' ? 'deschisa' : 'intunecata')}>
       {tema === 'intunecata' ? 'Temă deschisă' : 'Temă întunecată'}
     </button>
   </header>
 
+  {#if pagina === 'aparate'}<Aparate {profil} aparate={stare.aparate} {cutie} />{:else}
   <main class:fara={!simulator}>
     <section class="stanga">
       {#if simulator}<div class="simulator" bind:this={gazda}></div>{/if}
@@ -128,6 +154,7 @@
       </section>
     </aside>
   </main>
+  {/if}
 {/if}
 {#if eroare}<p class="eroare" role="alert">{eroare}</p>{/if}
 
@@ -135,6 +162,7 @@
   header { display: flex; align-items: center; gap: 8px; padding: 10px 16px; }
   h1 { font-size: 19px; font-weight: 750; letter-spacing: -0.01em; }
   .cutie { margin: 0 auto 0 12px; color: var(--text-2); }
+  .rau { color: var(--rau); }
   .simplu { padding: 7px 12px; border-radius: 8px; color: var(--text-2); }
   .simplu:hover { background: var(--panou); color: var(--text); }
 

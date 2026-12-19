@@ -1,7 +1,10 @@
 // Legătura cu motorul din Rust. Tipurile corespund celor din motor/src.
 import { Channel, invoke } from '@tauri-apps/api/core'
+import { listen } from '@tauri-apps/api/event'
 
+export interface Valoare { nume: string; interval: [number, number] }
 export interface Profil {
+  id: string
   nume: string
   confirmat: boolean
   canale: number
@@ -9,11 +12,25 @@ export interface Profil {
   tilt_grade: number
   harta: Record<'culoare' | 'shutter' | 'dimmer' | 'pan' | 'pan_fin' | 'tilt' | 'tilt_fin', number>
   shutter: Record<'inchis' | 'strobo' | 'deschis', [number, number]>
-  culori: { nume: string; hex: string; interval: [number, number] }[]
+  culori: (Valoare & { hex: string })[]
+  functii: { canal: number; nume: string; intervale: Valoare[] }[]
 }
 export interface Aparat { adresa: number; culoare: number; intensitate: number; pan: number; tilt: number }
 export interface Miscare { pornita: boolean; viteza: number; marime: number; decalaj: number }
 export interface Stare { aparate: Aparat[]; miscare: Miscare; stins: boolean }
+
+export interface Preferinta { port: string | null; tip: 'simpla' | 'pro' | null }
+export interface StareCutie {
+  fel: '' | 'lipsa' | 'conectata' | 'ocupata' | 'eroare' | 'nesuportata'
+  port: string | null
+  tip: Preferinta['tip']
+  detalii: string
+  porturi: { nume: string; descriere: string; probabil: boolean }[]
+}
+export const textCutie = (c: StareCutie) => ({
+  '': 'Caut cutia DMX', lipsa: 'Cutia DMX nu e conectată', conectata: 'Cutia DMX e conectată',
+  ocupata: 'Cutia DMX e folosită de alt program', eroare: 'Cutia DMX nu răspunde', nesuportata: 'Cutie DMX necunoscută',
+})[c.fel]
 
 /** Ce face un beam, citit din semnalul DMX real, nu din butoane. */
 export interface Lumina { pan: number; tilt: number; hex: string; intensitate: number }
@@ -21,12 +38,20 @@ export interface Lumina { pan: number; tilt: number; hex: string; intensitate: n
 export async function porneste(laCadru: (cadru: Uint8Array) => void) {
   const canal = new Channel<ArrayBuffer | number[]>()
   canal.onmessage = (m) => laCadru(m instanceof ArrayBuffer ? new Uint8Array(m) : Uint8Array.from(m))
-  return invoke<{ profil: Profil; stare: Stare }>('porneste', { canal })
+  return invoke<{ profil: Profil; stare: Stare; cutie: StareCutie }>('porneste', { canal })
 }
 export const aplica = (care: number[], schimbare: Partial<Omit<Aparat, 'adresa'>>) =>
   invoke<Stare>('aplica', { care, schimbare })
 export const misca = (miscare: Miscare) => invoke<Stare>('misca', { miscare })
 export const stinge = (stins: boolean) => invoke<Stare>('stinge', { stins })
+
+export const ascultaCutia = (f: (c: StareCutie) => void) => listen<StareCutie>('cutie', (e) => f(e.payload))
+export const alegeCutia = (preferinta: Preferinta) => invoke('alege_cutia', { preferinta })
+export const listaUsb = () => invoke<string[]>('lista_usb')
+export const pornesteTest = (care: number) => invoke<number[] | null>('porneste_test', { care })
+export const canalTest = (canal: number, valoare: number) => invoke('canal_test', { canal, valoare })
+export const opresteTest = () => invoke('opreste_test')
+export const lampa = (care: number[], aprinde: boolean) => invoke('lampa', { care, aprinde })
 
 export function citeste(cadru: Uint8Array, p: Profil, adresa: number): Lumina {
   const v = (canal: number) => cadru[adresa - 1 + canal - 1] ?? 0

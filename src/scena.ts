@@ -37,7 +37,7 @@ const punctPata = /* glsl */ `
     #include <colorspace_fragment>
   }`
 
-interface Cap { pan: T.Group; cap: T.Group; con: T.Mesh; lentila: T.Mesh; pata: T.Mesh; mat: T.ShaderMaterial }
+interface Cap { x: number; baza: T.MeshLambertMaterial; pan: T.Group; cap: T.Group; con: T.Mesh; lentila: T.Mesh; pata: T.Mesh; mat: T.ShaderMaterial }
 
 export class Scena {
   private randare: T.WebGLRenderer
@@ -47,7 +47,7 @@ export class Scena {
   private cerere = 0
   private observator: ResizeObserver
 
-  constructor(private gazda: HTMLElement, private profil: Profil, cate: number) {
+  constructor(private gazda: HTMLElement, private profil: Profil, cate: number, alege: (i: number, adauga: boolean) => void) {
     this.randare = new T.WebGLRenderer({ antialias: true, powerPreference: 'low-power' })
     this.randare.setPixelRatio(1)
     gazda.appendChild(this.randare.domElement)
@@ -55,6 +55,12 @@ export class Scena {
     this.camera.lookAt(0, 2.5, 0)
     this.decor()
     for (let i = 0; i < cate; i++) this.capete.push(this.beam((i - (cate - 1) / 2) * 1.9))
+    const panza = this.randare.domElement
+    panza.addEventListener('pointermove', (e) => { panza.style.cursor = this.laPunct(e) < 0 ? '' : 'pointer' })
+    panza.addEventListener('pointerdown', (e) => {
+      const i = this.laPunct(e)
+      if (i >= 0 && e.button === 0) alege(i, e.ctrlKey || e.shiftKey)
+    })
     this.observator = new ResizeObserver(() => this.dimensiune())
     this.observator.observe(gazda)
     this.dimensiune()
@@ -91,7 +97,8 @@ export class Scena {
 
   private beam(x: number): Cap {
     const corp = new T.MeshLambertMaterial({ color: '#2c323a' })
-    const baza = new T.Mesh(new T.BoxGeometry(0.42, 0.16, 0.36), corp)
+    const matBaza = corp.clone()
+    const baza = new T.Mesh(new T.BoxGeometry(0.42, 0.16, 0.36), matBaza)
     baza.position.set(x, INALTIME, 0)
     this.scena.add(baza)
 
@@ -128,7 +135,55 @@ export class Scena {
       lumina(varfPata, punctPata, T.FrontSide),
     )
     this.scena.add(pan, pata)
-    return { pan, cap, con, lentila, pata, mat }
+    return { x, baza: matBaza, pan, cap, con, lentila, pata, mat }
+  }
+
+  /** Beam-ul de sub mouse: întâi corpurile, apoi fasciculele. -1 dacă nu e niciunul. */
+  private laPunct(e: PointerEvent) {
+    const { clientWidth: w, clientHeight: h } = this.randare.domElement
+    const ecran = (v: T.Vector3) => {
+      v.project(this.camera)
+      return new T.Vector2((v.x + 1) * 0.5 * w, (1 - v.y) * 0.5 * h)
+    }
+    const m = new T.Vector2(e.offsetX, e.offsetY)
+    const metru = h / (2 * Math.tan((this.camera.fov / 2) * RAD))
+    let ales = -1
+    let celMaiAproape = Math.max(18, (0.42 * metru) / this.camera.position.z)
+    this.capete.forEach((c, i) => {
+      const d = ecran(new T.Vector3(c.x, INALTIME - 0.3, 0)).distanceTo(m)
+      if (d < celMaiAproape) { celMaiAproape = d; ales = i }
+    })
+    if (ales >= 0) return ales
+    celMaiAproape = 1
+    this.capete.forEach((c, i) => {
+      if (!c.con.visible) return
+      // Fasciculul e luat pe bucăți, ca perspectiva să nu-l deformeze.
+      let inainte: { p: T.Vector2; raza: number } | undefined
+      for (let k = 0; k <= 12; k++) {
+        const loc = new T.Vector3(0, -k / 12, 0).applyMatrix4(c.con.matrixWorld)
+        const departe = -loc.clone().applyMatrix4(this.camera.matrixWorldInverse).z
+        if (departe < 0.3) break
+        const acum = { raza: Math.max(9, (0.15 * metru) / departe), p: ecran(loc) }
+        if (inainte) {
+          const ab = acum.p.clone().sub(inainte.p)
+          const t = Math.min(1, Math.max(0, m.clone().sub(inainte.p).dot(ab) / (ab.lengthSq() || 1)))
+          const d = inainte.p.clone().addScaledVector(ab, t).distanceTo(m) / Math.max(acum.raza, inainte.raza)
+          if (d < celMaiAproape) { celMaiAproape = d; ales = i }
+        }
+        inainte = acum
+      }
+    })
+    return ales
+  }
+
+  /** Marchează pe schelă beam-urile comandate acum. */
+  marcheaza(alese: number[]) {
+    this.capete.forEach((c, i) => {
+      const da = alese.includes(i)
+      c.baza.color.set(da ? '#ffe7bd' : '#2c323a')
+      c.baza.emissive.set(da ? '#6b5c3f' : '#000000')
+    })
+    this.cere()
   }
 
   /** Unde lovește raza podeaua, tavanul sau pereții. */

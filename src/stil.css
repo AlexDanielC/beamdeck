@@ -1,12 +1,12 @@
 /* Singurele culori vii din interfață sunt cele ale luminilor; restul rămâne neutru. */
 :root {
   --fund: #0f1114; --panou: #1a1d22; --panou-2: #262b32; --linie: #363d46; --sant: #414954;
-  --text: #f3f1ec; --text-2: #a6adb7; --accent: #ffe7bd; --alarma: #c8372d;
+  --text: #f3f1ec; --text-2: #a6adb7; --accent: #ffe7bd; --alarma: #c8372d; --bine: #6fd59a; --rau: #ff8d7e;
   color-scheme: dark;
 }
 :root[data-tema='deschisa'] {
   --fund: #e6e8eb; --panou: #ffffff; --panou-2: #eceef1; --linie: #cfd4da; --sant: #b9c0c9;
-  --text: #14171b; --text-2: #535b65; --accent: #2b3138; --alarma: #c8372d;
+  --text: #14171b; --text-2: #535b65; --accent: #2b3138; --alarma: #c8372d; --bine: #137a43; --rau: #b92c20;
   color-scheme: light;
 }
 *, ::before, ::after { box-sizing: border-box; margin: 0; }
