@@ -71,6 +71,8 @@ pub struct Profil {
     pub confirmat: bool,
     pub canale: usize,
     pub pan_grade: f64,
+    /// Unghiul la care capul bate spre partea cu meniul.
+    pub pan_fata: f64,
     pub tilt_grade: f64,
     pub harta: Harta,
     pub shutter: Shutter,

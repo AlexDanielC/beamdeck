@@ -1,10 +1,11 @@
 // Simulatorul: 4 beam-uri pe schelă, desenate din semnalul DMX.
 // Ținut intenționat ușor: fără umbre, fără texturi, desenează doar când se schimbă ceva.
 import * as T from 'three'
-import type { Lumina, Profil } from './motor'
+import type { Lumina, Montaj } from './motor'
 
 const RAD = Math.PI / 180
 const INALTIME = 4
+const CASE = { sus: 0.75, z: 1.9 }
 const SALA = { x: 9, fata: 11, spate: -4, sus: 7 }
 
 const varf = /* glsl */ `
@@ -37,24 +38,27 @@ const punctPata = /* glsl */ `
     #include <colorspace_fragment>
   }`
 
-interface Cap { x: number; baza: T.MeshLambertMaterial; pan: T.Group; cap: T.Group; con: T.Mesh; lentila: T.Mesh; pata: T.Mesh; mat: T.ShaderMaterial }
+interface Cap { peCase: boolean; baza: T.MeshLambertMaterial; pan: T.Group; cap: T.Group; con: T.Mesh; lentila: T.Mesh; pata: T.Mesh; mat: T.ShaderMaterial }
 
 export class Scena {
   private randare: T.WebGLRenderer
   private scena = new T.Scene()
   private camera = new T.PerspectiveCamera(46, 1, 0.1, 60)
   private capete: Cap[] = []
+  /** Tot ce ține de montaj: schela, case-urile și beam-urile. */
+  private montaj = new T.Group()
+  private asezare = ''
   private cerere = 0
   private observator: ResizeObserver
 
-  constructor(private gazda: HTMLElement, private profil: Profil, cate: number, alege: (i: number, adauga: boolean) => void) {
+  constructor(private gazda: HTMLElement, alege: (i: number, adauga: boolean) => void) {
     this.randare = new T.WebGLRenderer({ antialias: true, powerPreference: 'low-power' })
     this.randare.setPixelRatio(1)
     gazda.appendChild(this.randare.domElement)
     this.camera.position.set(0, 2.1, 12.5)
     this.camera.lookAt(0, 2.5, 0)
     this.decor()
-    for (let i = 0; i < cate; i++) this.capete.push(this.beam((i - (cate - 1) / 2) * 1.9))
+    this.scena.add(this.montaj)
     const panza = this.randare.domElement
     panza.addEventListener('pointermove', (e) => { panza.style.cursor = this.laPunct(e) < 0 ? '' : 'pointer' })
     panza.addEventListener('pointerdown', (e) => {
@@ -81,29 +85,55 @@ export class Scena {
     )
     scenaJoasa.position.set(0, 0.2, -0.6)
     this.scena.add(podea, scenaJoasa)
+  }
 
-    // Schela: două picioare și grinda pe care sunt prinse beam-urile.
+  /** Pune beam-urile pe schelă sau pe case. Reface desenul doar dacă s-a schimbat așezarea. */
+  aranjeaza(montaje: Montaj[]) {
+    const asezare = montaje.map((m) => (m.pe_case ? 'c' : 's')).join('')
+    if (asezare === this.asezare) return
+    this.asezare = asezare
+    this.montaj.traverse((o) => {
+      if (o instanceof T.Mesh) { o.geometry.dispose(); (o.material as T.Material).dispose() }
+    })
+    this.montaj.clear()
+    if (asezare.includes('s')) this.schela(montaje.length > 2 ? 3.9 : 2.2)
+    this.capete = montaje.map((m, i) => this.beam((i - (montaje.length - 1) / 2) * 1.9, m.pe_case))
+  }
+
+  /** Schela: două picioare și grinda pe care sunt prinse beam-urile. */
+  private schela(jumatate: number) {
     const metal = new T.MeshLambertMaterial({ color: '#6b7480' })
     const bara = (lungime: number, x: number, y: number, z: number, orizontal: boolean) => {
       const b = new T.Mesh(new T.CylinderGeometry(0.028, 0.028, lungime, 8), metal)
       if (orizontal) b.rotation.z = Math.PI / 2
       b.position.set(x, y, z)
-      this.scena.add(b)
+      this.montaj.add(b)
     }
-    for (const dy of [0, 0.26]) for (const dz of [-0.13, 0.13]) bara(7.8, 0, INALTIME + 0.12 + dy, dz, true)
-    for (const x of [-3.9, 3.9])
+    for (const dy of [0, 0.26]) for (const dz of [-0.13, 0.13]) bara(jumatate * 2, 0, INALTIME + 0.12 + dy, dz, true)
+    for (const x of [-jumatate, jumatate])
       for (const dx of [-0.13, 0.13]) for (const dz of [-0.13, 0.13]) bara(INALTIME + 0.4, x + dx, INALTIME / 2 + 0.2, dz, false)
   }
 
-  private beam(x: number): Cap {
+  private beam(x: number, peCase: boolean): Cap {
+    // Totul e construit atârnat; pe case, ansamblul se răstoarnă cu meniul tot spre public.
+    const aparat = new T.Group()
+    aparat.position.set(x, peCase ? CASE.sus + 0.08 : INALTIME, peCase ? CASE.z : 0)
+    if (peCase) aparat.rotation.z = Math.PI
+
     const corp = new T.MeshLambertMaterial({ color: '#2c323a' })
     const matBaza = corp.clone()
     const baza = new T.Mesh(new T.BoxGeometry(0.42, 0.16, 0.36), matBaza)
-    baza.position.set(x, INALTIME, 0)
-    this.scena.add(baza)
+    const meniu = new T.Mesh(new T.PlaneGeometry(0.16, 0.07), new T.MeshBasicMaterial({ color: '#5f86a8' }))
+    meniu.position.z = 0.185
+    aparat.add(baza, meniu)
+    if (peCase) {
+      const lada = new T.Mesh(new T.BoxGeometry(0.75, CASE.sus, 0.6), new T.MeshLambertMaterial({ color: '#3a4049' }))
+      lada.position.set(x, CASE.sus / 2, CASE.z)
+      this.montaj.add(lada)
+    }
 
     const pan = new T.Group()
-    pan.position.set(x, INALTIME - 0.08, 0)
+    pan.position.y = -0.08
     const cap = new T.Group()
     cap.position.y = -0.36
     for (const dx of [-0.2, 0.2]) {
@@ -134,8 +164,9 @@ export class Scena {
       new T.PlaneGeometry(0.62, 0.62),
       lumina(varfPata, punctPata, T.FrontSide),
     )
-    this.scena.add(pan, pata)
-    return { x, baza: matBaza, pan, cap, con, lentila, pata, mat }
+    aparat.add(pan)
+    this.montaj.add(aparat, pata)
+    return { peCase, baza: matBaza, pan, cap, con, lentila, pata, mat }
   }
 
   /** Beam-ul de sub mouse: întâi corpurile, apoi fasciculele. -1 dacă nu e niciunul. */
@@ -150,7 +181,7 @@ export class Scena {
     let ales = -1
     let celMaiAproape = Math.max(18, (0.42 * metru) / this.camera.position.z)
     this.capete.forEach((c, i) => {
-      const d = ecran(new T.Vector3(c.x, INALTIME - 0.3, 0)).distanceTo(m)
+      const d = ecran(c.cap.getWorldPosition(new T.Vector3())).distanceTo(m)
       if (d < celMaiAproape) { celMaiAproape = d; ales = i }
     })
     if (ales >= 0) return ales
@@ -205,10 +236,9 @@ export class Scena {
     lumini.forEach((l, i) => {
       const c = this.capete[i]
       if (!c) return
-      // Pan mai mare = spre dreapta, văzut din sală (de confirmat pe aparat).
-      c.pan.rotation.y = l.pan * RAD - Math.PI
-      c.cap.rotation.x = -(l.tilt - this.profil.tilt_grade / 2) * RAD
-      c.pan.updateMatrixWorld(true)
+      c.pan.rotation.y = (c.peCase ? -l.lateral : l.lateral) * RAD
+      c.cap.rotation.x = -(c.peCase ? 180 - l.inaltime : l.inaltime) * RAD
+      c.pan.updateWorldMatrix(true, true)
       const o = c.con.getWorldPosition(new T.Vector3())
       const d = new T.Vector3(0, -1, 0).transformDirection(c.con.matrixWorld)
       const { t, n } = this.lovitura(o, d)

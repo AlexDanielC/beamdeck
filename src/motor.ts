@@ -9,15 +9,28 @@ export interface Profil {
   confirmat: boolean
   canale: number
   pan_grade: number
+  pan_fata: number
   tilt_grade: number
   harta: Record<'culoare' | 'shutter' | 'dimmer' | 'pan' | 'pan_fin' | 'tilt' | 'tilt_fin', number>
   shutter: Record<'inchis' | 'strobo' | 'deschis', [number, number]>
   culori: (Valoare & { hex: string })[]
   functii: { canal: number; nume: string; intervale: Valoare[] }[]
 }
-export interface Aparat { adresa: number; culoare: number; intensitate: number; pan: number; tilt: number }
+export interface Aparat { adresa: number; culoare: number; intensitate: number; lateral: number; inaltime: number }
 export interface Miscare { pornita: boolean; viteza: number; marime: number; decalaj: number }
-export interface Stare { aparate: Aparat[]; miscare: Miscare; stins: boolean }
+export interface Stare { aparate: Aparat[]; miscare: Miscare; stins: boolean; eveniment: Eveniment }
+
+/** Direcții din sală: lateral 0 = în față, plus = dreapta; înălțime 0 = jos, 90 = orizontal, 180 = sus. */
+export interface Zona { stanga: number; dreapta: number; jos: number; sus: number }
+export interface Montaj { pe_case: boolean; intoarce: boolean; corectie: [number, number]; zona: Zona | null }
+export interface Eveniment { active: number; montaje: Montaj[] }
+export const evenimentNou = (cate: number): Eveniment => ({
+  active: cate,
+  montaje: Array.from({ length: cate }, () => ({ pe_case: false, intoarce: false, corectie: [0, 0], zona: null })),
+})
+/** Înălțimile la care ajunge un beam, după cum e montat. */
+export const inaltimi = (p: Profil, peCase: boolean): [number, number] =>
+  peCase ? [180 - p.tilt_grade / 2, 180] : [0, p.tilt_grade / 2]
 
 export interface Preferinta { port: string | null; tip: 'simpla' | 'pro' | null }
 export interface StareCutie {
@@ -33,7 +46,7 @@ export const textCutie = (c: StareCutie) => ({
 })[c.fel]
 
 /** Ce face un beam, citit din semnalul DMX real, nu din butoane. */
-export interface Lumina { pan: number; tilt: number; hex: string; intensitate: number }
+export interface Lumina { lateral: number; inaltime: number; hex: string; intensitate: number }
 
 export async function porneste(laCadru: (cadru: Uint8Array) => void) {
   const canal = new Channel<ArrayBuffer | number[]>()
@@ -45,6 +58,8 @@ export const aplica = (care: number[], schimbare: Partial<Omit<Aparat, 'adresa'>
 export const misca = (miscare: Miscare) => invoke<Stare>('misca', { miscare })
 export const stinge = (stins: boolean) => invoke<Stare>('stinge', { stins })
 
+export const puneEveniment = (eveniment: Eveniment) => invoke<Stare>('pune_eveniment', { eveniment })
+export const arata = (care: number[], punct: [number, number] | null) => invoke('arata', { care, punct })
 export const ascultaCutia = (f: (c: StareCutie) => void) => listen<StareCutie>('cutie', (e) => f(e.payload))
 export const alegeCutia = (preferinta: Preferinta) => invoke('alege_cutia', { preferinta })
 export const listaUsb = () => invoke<string[]>('lista_usb')
@@ -53,14 +68,19 @@ export const canalTest = (canal: number, valoare: number) => invoke('canal_test'
 export const opresteTest = () => invoke('opreste_test')
 export const lampa = (care: number[], aprinde: boolean) => invoke('lampa', { care, aprinde })
 
-export function citeste(cadru: Uint8Array, p: Profil, adresa: number): Lumina {
+export function citeste(cadru: Uint8Array, p: Profil, adresa: number, m: Montaj): Lumina {
   const v = (canal: number) => cadru[adresa - 1 + canal - 1] ?? 0
   const h = p.harta
   const deschis = v(h.shutter) >= p.shutter.deschis[0]
   const culoare = p.culori.find((c) => v(h.culoare) >= c.interval[0] && v(h.culoare) <= c.interval[1])
+  // Drumul invers față de motor: din unghiurile aparatului în direcția din sală.
+  let pan = ((v(h.pan) * 256 + v(h.pan_fin)) / 65535) * p.pan_grade - p.pan_fata
+  let tilt = ((v(h.tilt) * 256 + v(h.tilt_fin)) / 65535) * p.tilt_grade - p.tilt_grade / 2
+  if (m.intoarce) pan = -pan
+  if (m.pe_case) { pan = -pan; tilt = 180 - tilt }
   return {
-    pan: ((v(h.pan) * 256 + v(h.pan_fin)) / 65535) * p.pan_grade,
-    tilt: ((v(h.tilt) * 256 + v(h.tilt_fin)) / 65535) * p.tilt_grade,
+    lateral: pan - m.corectie[0],
+    inaltime: tilt - m.corectie[1],
     hex: culoare?.hex ?? '#ffffff',
     intensitate: deschis ? v(h.dimmer) / 255 : 0,
   }

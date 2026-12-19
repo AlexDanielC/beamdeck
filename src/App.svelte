@@ -1,32 +1,34 @@
 <script lang="ts">
-  import { onMount, untrack } from 'svelte'
+  import { onMount } from 'svelte'
   import Aparate from './Aparate.svelte'
   import Directie from './Directie.svelte'
+  import Eveniment from './Eveniment.svelte'
   import Reglaj from './Reglaj.svelte'
   import {
-    alegeCutia, aplica, ascultaCutia, citeste, misca, porneste, stinge, textCutie,
-    type Aparat, type Miscare, type Profil, type Stare, type StareCutie,
+    alegeCutia, aplica, ascultaCutia, citeste, inaltimi, misca, porneste, puneEveniment, stinge, textCutie,
+    type Aparat, type Eveniment as DateEveniment, type Miscare, type Profil, type Stare, type StareCutie,
   } from './motor'
   import { Scena } from './scena'
 
   let profil = $state.raw<Profil>()
   let stare = $state.raw<Stare>()
   let cutie = $state.raw<StareCutie>({ fel: '', port: null, tip: null, detalii: '', porturi: [] })
-  let pagina = $state<'lumini' | 'aparate'>('lumini')
+  let pagina = $state<'lumini' | 'eveniment' | 'aparate'>('lumini')
   let alese = $state<number[]>([])
   let eroare = $state('')
   let tema = $state(localStorage.getItem('tema') ?? 'intunecata')
   let simulator = $state(localStorage.getItem('simulator') !== 'oprit')
   let gazda = $state<HTMLElement>()
-  let scena: Scena | undefined
+  let scena = $state.raw<Scena>()
   let ultimulCadru: Uint8Array | undefined
 
+  const active = $derived(stare?.eveniment.active ?? 0)
   const primul = $derived(stare?.aparate[alese[0] ?? 0])
-  const toate = $derived(!!stare && alese.length === stare.aparate.length)
-  // Mișcările obișnuite: spre sală, 90° în stânga și în dreapta, de la podea până peste cap.
-  const limite = $derived(profil && {
-    panMin: profil.pan_grade / 3 - 90, panMax: profil.pan_grade / 3 + 90,
-    tiltMin: profil.tilt_grade / 2, tiltMax: profil.tilt_grade,
+  const toate = $derived(!!stare && alese.length === active)
+  const limite = $derived.by(() => {
+    if (!profil || !stare) return
+    const toateInaltimile = alese.map((i) => inaltimi(profil!, stare!.eveniment.montaje[i].pe_case))
+    return { jos: Math.min(...toateInaltimile.map((x) => x[0])), sus: Math.max(...toateInaltimile.map((x) => x[1])) }
   })
 
   $effect(() => {
@@ -36,11 +38,8 @@
   $effect(() => localStorage.setItem('simulator', simulator ? 'pornit' : 'oprit'))
   $effect(() => {
     if (!gazda || !profil) return
-    const cate = untrack(() => stare!.aparate.length)
     try {
-      scena = new Scena(gazda, profil, cate, dinSimulator)
-      untrack(() => scena!.marcheaza(alese))
-      deseneaza()
+      scena = new Scena(gazda, dinSimulator)
     } catch {
       simulator = false
       eroare = 'Simulatorul nu merge pe acest laptop. Luminile funcționează normal.'
@@ -48,11 +47,16 @@
     return () => { scena?.opreste(); scena = undefined }
   })
 
-  $effect(() => { const a = [...alese]; scena?.marcheaza(a) })
+  $effect(() => {
+    if (!scena || !stare) return
+    scena.aranjeaza(stare.eveniment.montaje.slice(0, active))
+    scena.marcheaza([...alese])
+    deseneaza()
+  })
 
   function deseneaza() {
     if (!scena || !ultimulCadru || !profil || !stare) return
-    scena.deseneaza(stare.aparate.map((a) => citeste(ultimulCadru!, profil!, a.adresa)))
+    scena.deseneaza(stare.aparate.slice(0, active).map((a, i) => citeste(ultimulCadru!, profil!, a.adresa, stare!.eveniment.montaje[i])))
   }
 
   onMount(async () => {
@@ -61,7 +65,7 @@
       const salvat = localStorage.getItem('cutie')
       if (salvat) await alegeCutia(JSON.parse(salvat))
       const p = await porneste((c) => { ultimulCadru = c; deseneaza() })
-      alese = p.stare.aparate.map((_, i) => i)
+      alese = [...Array(p.stare.eveniment.active).keys()]
       stare = p.stare
       cutie = p.cutie
       profil = p.profil
@@ -70,6 +74,12 @@
 
   async function cere(c: Promise<Stare>) {
     try { stare = await c; eroare = '' } catch (e) { eroare = `Comanda nu a ajuns la motor: ${e}` }
+  }
+  function schimbaEvenimentul(e: DateEveniment) {
+    // Când se schimbă numărul, alegerea rămâne valabilă: toate, dacă erau toate.
+    if (e.active !== active) alese = toate ? [...Array(e.active).keys()] : alese.filter((i) => i < e.active)
+    if (!alese.length) alese = [0]
+    cere(puneEveniment(e))
   }
   const schimba = (s: Partial<Aparat>) => cere(aplica([...alese], s))
   const schimbaMiscarea = (m: Partial<Miscare>) => cere(misca({ ...stare!.miscare, ...m }))
@@ -95,10 +105,12 @@
     <button class="stinge" aria-pressed={stare.stins} onclick={() => cere(stinge(!stare!.stins))}>
       {stare.stins ? 'Aprinde la loc' : 'Stinge tot'}
     </button>
-    <button class="simplu" onclick={() => (pagina = pagina === 'lumini' ? 'aparate' : 'lumini')}>
-      {pagina === 'lumini' ? 'Cutie și test' : 'Înapoi la lumini'}
-    </button>
-    {#if pagina === 'lumini'}
+    <nav>
+      {#each [['lumini', 'Lumini'], ['eveniment', 'Evenimentul de azi'], ['aparate', 'Cutie și test']] as const as [p, nume] (p)}
+        <button class="simplu" aria-current={pagina === p ? 'page' : undefined} onclick={() => (pagina = p)}>{nume}</button>
+      {/each}
+    </nav>
+    {#if pagina !== 'aparate'}
       <button class="simplu" onclick={() => (simulator = !simulator)}>{simulator ? 'Ascunde simulatorul' : 'Arată simulatorul'}</button>
     {/if}
     <button class="simplu" onclick={() => (tema = tema === 'intunecata' ? 'deschisa' : 'intunecata')}>
@@ -106,22 +118,25 @@
     </button>
   </header>
 
-  {#if pagina === 'aparate'}<Aparate {profil} aparate={stare.aparate} {cutie} />{:else}
+  {#if pagina === 'aparate'}<Aparate {profil} aparate={stare.aparate.slice(0, active)} {cutie} />{:else}
   <main class:fara={!simulator}>
     <section class="stanga">
       {#if simulator}<div class="simulator" bind:this={gazda}></div>{/if}
       <div class="beamuri" role="group" aria-label="Ce beam-uri comanzi">
-        {#each stare.aparate as a, i (a.adresa)}
+        {#each stare.aparate.slice(0, active) as a, i (a.adresa)}
           <button class="beam" aria-pressed={alese.includes(i)} onclick={() => alege(i)}>
             <b style:--c={profil.culori[a.culoare].hex} class:stins={stare.stins || a.intensitate === 0}></b>
-            <span>Beam {i + 1}<small>adresa {a.adresa}</small></span>
+            <span>Beam {i + 1}<small>{pagina === 'eveniment' ? (stare.eveniment.montaje[i].pe_case ? 'pe case' : 'pe schelă') : `adresa ${a.adresa}`}</small></span>
           </button>
         {/each}
-        <button class="beam toate" aria-pressed={toate} onclick={() => (alese = stare!.aparate.map((_, i) => i))}>Toate</button>
+        <button class="beam toate" aria-pressed={toate} onclick={() => (alese = [...Array(active).keys()])}>Toate</button>
       </div>
     </section>
 
     <aside>
+      {#if pagina === 'eveniment'}
+        <Eveniment {profil} eveniment={stare.eveniment} {alese} pune={schimbaEvenimentul} />
+      {:else}
       <section>
         <h2>Culoare <span>{profil.culori[primul.culoare].nume}</span></h2>
         <div class="culori">
@@ -136,7 +151,8 @@
 
       <section>
         <h2>Direcție</h2>
-        <Directie pan={primul.pan} tilt={primul.tilt} {...limite} schimba={(pan, tilt) => schimba({ pan, tilt })} />
+        <Directie lateral={primul.lateral} inaltime={primul.inaltime} {...limite} zona={stare.eveniment.montaje[alese[0]].zona}
+          schimba={(lateral, inaltime) => schimba({ lateral, inaltime })} />
       </section>
 
       <section>
@@ -152,6 +168,7 @@
         <Reglaj nume="Diferență între beam-uri" valoare={Math.round(stare.miscare.decalaj * 100)}
           arata={(v) => (v === 0 || v === 100 ? 'deloc' : `${v}%`)} schimba={(v) => schimbaMiscarea({ decalaj: v / 100 })} />
       </section>
+      {/if}
     </aside>
   </main>
   {/if}
@@ -164,6 +181,8 @@
   .cutie { margin: 0 auto 0 12px; color: var(--text-2); }
   .rau { color: var(--rau); }
   .simplu { padding: 7px 12px; border-radius: 8px; color: var(--text-2); }
+  .simplu[aria-current] { background: var(--panou); color: var(--text); font-weight: 600; }
+  nav { display: flex; gap: 4px; }
   .simplu:hover { background: var(--panou); color: var(--text); }
 
   main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 12px; padding: 0 12px 12px; }
@@ -171,7 +190,7 @@
   .simulator { flex: 1; min-height: 0; overflow: hidden; border-radius: 12px; background: #07080a; }
   .simulator :global(canvas) { display: block; }
 
-  .beamuri { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .beamuri { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
   /* Fără simulator, reglajele primesc tot ecranul. */
   main.fara { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .fara aside { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 32px; align-content: start; }
@@ -183,11 +202,6 @@
   .beam[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--accent); }
 
   aside { overflow-y: auto; border-radius: 12px; background: var(--panou); padding: 12px 16px; scrollbar-width: thin; scrollbar-color: var(--linie) transparent; }
-  aside section + section { padding-top: 14px; }
-  .fara aside section { padding-top: 0; }
-  h2 { display: flex; align-items: center; justify-content: space-between; min-height: 26px; margin-bottom: 6px; font-size: 16px; font-weight: 650; }
-  h2 span { font-size: 14px; font-weight: 400; color: var(--text-2); }
-  .ajutor { margin-bottom: 8px; color: var(--text-2); }
 
   .stinge { min-width: 170px; padding: 10px 16px; border-radius: 8px; background: var(--panou-2); font-weight: 650; font-size: 16px; }
   .stinge:not([aria-pressed='true']):hover { background: var(--linie); }
@@ -197,10 +211,6 @@
   .culori button { height: 32px; border-radius: 8px; background: var(--c); box-shadow: inset 0 0 0 1px #0003; }
   .culori button[aria-pressed='true'] { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-  .comutator { width: 46px; height: 26px; border-radius: 13px; background: var(--sant); position: relative; }
-  .comutator::after { content: ''; position: absolute; top: 4px; left: 4px; width: 18px; height: 18px; border-radius: 50%; background: var(--panou); transition: translate 0.12s; }
-  .comutator[aria-checked='true'] { background: var(--accent); }
-  .comutator[aria-checked='true']::after { translate: 20px; }
 
   .eroare { position: fixed; left: 24px; bottom: 100px; padding: 10px 14px; border-radius: 8px; background: var(--alarma); color: #fff; }
 </style>

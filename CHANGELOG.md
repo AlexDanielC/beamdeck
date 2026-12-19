@@ -1,5 +1,15 @@
 # Istoricul versiunilor
 
+## 0.3.0 – 19.12.2026
+„Evenimentul de azi”. **Încă neverificat pe beam-uri adevărate.**
+- Câte beam-uri folosești (1–4). Cele nefolosite rămân stinse și dispar din ecran.
+- Montaj pentru fiecare beam: pe schelă sau pe case, plus „Întoarce stânga–dreapta”. Simulatorul le arată așa cum sunt puse.
+- Direcțiile sunt cele din sală: „dreapta” și „sus” înseamnă același lucru și pe schelă, și pe case.
+- Limite: tragi colțurile zonei, iar beam-urile arată pe loc unde ajunge. Nicio mișcare nu iese din ea.
+- Aliniere: toate beam-urile bat drept înainte, iar cel strâmb se corectează din două reglaje.
+- Reglajele se păstrează la repornire, până apeși „Eveniment nou” (cu „Anulează”).
+- La direcție, punctul se agață ușor de liniile din mijloc. Cu Shift se mută liber.
+
 ## 0.2.0 – 19.12.2026
 Cutia DMX și testul pe beam-ul real. **Încă neverificat cu o cutie și un beam adevărat.**
 - Cutia DMX e găsită și conectată singură; dacă e scoasă din USB, se reconectează. Merg tipurile „simplă” (Open DMX, cip FTDI sau CH340) și „Pro” (Enttec Pro).

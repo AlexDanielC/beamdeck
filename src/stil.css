@@ -1,12 +1,12 @@
 /* Singurele culori vii din interfață sunt cele ale luminilor; restul rămâne neutru. */
 :root {
   --fund: #0f1114; --panou: #1a1d22; --panou-2: #262b32; --linie: #363d46; --sant: #414954;
-  --text: #f3f1ec; --text-2: #a6adb7; --accent: #ffe7bd; --alarma: #c8372d; --bine: #6fd59a; --rau: #ff8d7e;
+  --text: #f3f1ec; --text-2: #a6adb7; --accent: #ffe7bd; --pe-accent: #14171b; --alarma: #c8372d; --bine: #6fd59a; --rau: #ff8d7e;
   color-scheme: dark;
 }
 :root[data-tema='deschisa'] {
   --fund: #e6e8eb; --panou: #ffffff; --panou-2: #eceef1; --linie: #cfd4da; --sant: #b9c0c9;
-  --text: #14171b; --text-2: #535b65; --accent: #2b3138; --alarma: #c8372d; --bine: #137a43; --rau: #b92c20;
+  --text: #14171b; --text-2: #535b65; --accent: #2b3138; --pe-accent: #ffffff; --alarma: #c8372d; --bine: #137a43; --rau: #b92c20;
   color-scheme: light;
 }
 *, ::before, ::after { box-sizing: border-box; margin: 0; }
@@ -16,3 +16,24 @@ body {
 }
 button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Panoul din dreapta, același pe paginile „Lumini” și „Evenimentul de azi”. */
+aside section + section { padding-top: 14px; }
+.fara aside section { padding-top: 0; }
+aside h2 { display: flex; align-items: center; justify-content: space-between; min-height: 26px; margin-bottom: 6px; font-size: 16px; font-weight: 650; }
+aside h2 span { font-size: 14px; font-weight: 400; color: var(--text-2); }
+aside .ajutor { margin-bottom: 8px; color: var(--text-2); }
+aside .comutator { width: 46px; height: 26px; border-radius: 13px; background: var(--sant); position: relative; }
+aside .comutator::after { content: ''; position: absolute; top: 4px; left: 4px; width: 18px; height: 18px; border-radius: 50%; background: var(--panou); transition: translate 0.12s; }
+aside .comutator[aria-checked='true'] { background: var(--accent); }
+aside .comutator[aria-checked='true']::after { translate: 20px; }
+aside h2 { gap: 8px; }
+aside h2 span { margin-right: auto; }
+aside h3 { margin: 4px 0 6px; font-size: 14px; font-weight: 500; color: var(--text-2); }
+aside .buton { padding: 6px 12px; border-radius: 8px; background: var(--panou-2); font-size: 14px; font-weight: 600; }
+aside .buton:hover { background: var(--linie); }
+aside .alegere { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 10px; background: var(--fund); }
+aside .alegere button { padding: 7px; border-radius: 7px; font-weight: 600; color: var(--text-2); }
+aside .alegere button[aria-pressed='true'] { background: var(--accent); color: var(--pe-accent); }
+aside .bifa { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+aside .bifa input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }

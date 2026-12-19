@@ -1,9 +1,11 @@
 //! Motorul BeamDeck: ține starea luminilor și calculează semnalul DMX.
 //! Nu știe nimic despre fereastră, deci poate fi testat singur.
 
+mod eveniment;
 mod motor;
 mod profil;
 
+pub use eveniment::{Eveniment, Montaj, Zona};
 pub use motor::{Miscare, Motor, Schimbare, Stare, StareAparat, CADRE_PE_SECUNDA};
 pub use profil::{Culoare, Harta, Profil};
 

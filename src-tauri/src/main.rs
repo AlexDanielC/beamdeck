@@ -3,8 +3,9 @@
 mod cutie;
 
 use cutie::{Preferinta, StareCutie};
-use motor::{Cadru, Miscare, Motor, Profil, Schimbare, Stare, CADRE_PE_SECUNDA};
+use motor::{Cadru, Eveniment, Miscare, Motor, Profil, Schimbare, Stare, CADRE_PE_SECUNDA};
 use serde::Serialize;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 use tauri::ipc::{Channel, InvokeResponseBody};
@@ -43,6 +44,7 @@ fn porneste(comun: State<Comun>, canal: Channel<InvokeResponseBody>) -> Pornire 
         let mut m = blocheaza(&comun.motor);
         // O fereastră reîncărcată nu știe de un test rămas pornit.
         m.opreste_test();
+        m.arata(vec![], None);
         // Primul cadru pleacă imediat; apoi bucla trimite doar când se schimbă ceva.
         let _ = canal.send(InvokeResponseBody::Raw(m.cadru()[..m.canale_folosite()].to_vec()));
         Pornire { profil: m.profil().clone(), stare: m.stare().clone(), cutie: blocheaza(&comun.cutie).clone() }
@@ -73,6 +75,18 @@ fn stinge(comun: State<Comun>, stins: bool) -> Stare {
 }
 
 #[tauri::command]
+fn pune_eveniment(comun: State<Comun>, eveniment: Eveniment) -> Stare {
+    let mut m = blocheaza(&comun.motor);
+    m.pune_eveniment(eveniment);
+    m.stare().clone()
+}
+
+#[tauri::command]
+fn arata(comun: State<Comun>, care: Vec<usize>, punct: Option<[f64; 2]>) {
+    blocheaza(&comun.motor).arata(care, punct);
+}
+
+#[tauri::command]
 fn porneste_test(comun: State<Comun>, care: usize) -> Option<Vec<u8>> {
     blocheaza(&comun.motor).porneste_test(care)
 }
@@ -100,6 +114,32 @@ fn alege_cutia(comun: State<Comun>, preferinta: Preferinta) {
 #[tauri::command(async)]
 fn lista_usb() -> Vec<String> {
     cutie::lista_usb()
+}
+
+fn citeste_evenimentul(cale: &Path) -> Option<Eveniment> {
+    serde_json::from_str(&std::fs::read_to_string(cale).ok()?).ok()
+}
+
+/// Scrie întâi alături și abia apoi înlocuiește, ca o pană de curent să nu strice fișierul.
+fn scrie_evenimentul(cale: &Path, e: &Eveniment) -> std::io::Result<()> {
+    if let Some(folder) = cale.parent() {
+        std::fs::create_dir_all(folder)?;
+    }
+    let alaturi = cale.with_extension("tmp");
+    std::fs::write(&alaturi, serde_json::to_string_pretty(e)?)?;
+    std::fs::rename(alaturi, cale)
+}
+
+/// Salvează singur evenimentul curent, la scurt timp după fiecare schimbare.
+fn bucla_salvare(comun: Comun, cale: PathBuf) {
+    let mut salvat = blocheaza(&comun.motor).stare().eveniment.clone();
+    loop {
+        std::thread::sleep(Duration::from_millis(400));
+        let acum = blocheaza(&comun.motor).stare().eveniment.clone();
+        if acum != salvat && scrie_evenimentul(&cale, &acum).is_ok() {
+            salvat = acum;
+        }
+    }
 }
 
 /// Bucla motorului, pe firul ei: 40 de cadre pe secundă, indiferent ce face fereastra.
@@ -169,6 +209,14 @@ fn main() {
         .setup({
             let comun = comun.clone();
             move |app| {
+                let cale = app.path().app_config_dir()?.join("eveniment.json");
+                if let Some(e) = citeste_evenimentul(&cale) {
+                    blocheaza(&comun.motor).pune_eveniment(e);
+                }
+                let pentru_salvare = comun.clone();
+                std::thread::Builder::new()
+                    .name("salvare".into())
+                    .spawn(move || bucla_salvare(pentru_salvare, cale))?;
                 let app = app.handle().clone();
                 std::thread::Builder::new().name("cutie-dmx".into()).spawn(move || {
                     cutie::bucla(comun.cadru.clone(), comun.preferinta.clone(), |s| {
@@ -184,7 +232,8 @@ fn main() {
         })
         .manage(comun)
         .invoke_handler(tauri::generate_handler![
-            porneste, aplica, misca, stinge, porneste_test, canal_test, opreste_test, lampa, alege_cutia, lista_usb
+            porneste, aplica, misca, stinge, porneste_test, canal_test, opreste_test, lampa, alege_cutia, lista_usb,
+            pune_eveniment, arata
         ])
         .run(tauri::generate_context!())
         .expect("pornirea ferestrei");

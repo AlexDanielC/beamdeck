@@ -1,3 +1,4 @@
+use crate::eveniment::Eveniment;
 use crate::profil::{mijloc, Profil};
 use crate::Cadru;
 use serde::{Deserialize, Serialize};
@@ -6,8 +7,7 @@ use std::f64::consts::TAU;
 pub const CADRE_PE_SECUNDA: u32 = 40;
 
 /// Cât de repede se deplasează capul spre o poziție nouă (grade pe secundă).
-const VITEZA_PAN: f64 = 200.0;
-const VITEZA_TILT: f64 = 140.0;
+const VITEZA: [f64; 2] = [200.0, 140.0];
 /// În cât timp (secunde, aproximativ) intră sau iese o mișcare.
 const INTRARE: f64 = 0.6;
 
@@ -19,9 +19,9 @@ pub struct StareAparat {
     pub culoare: usize,
     /// 0–1
     pub intensitate: f64,
-    /// Grade, din capătul cursei.
-    pub pan: f64,
-    pub tilt: f64,
+    /// Direcția din sală, în grade (vezi `eveniment.rs`).
+    pub lateral: f64,
+    pub inaltime: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -40,6 +40,7 @@ pub struct Stare {
     pub aparate: Vec<StareAparat>,
     pub miscare: Miscare,
     pub stins: bool,
+    pub eveniment: Eveniment,
 }
 
 /// O modificare cerută din interfață; ce lipsește rămâne neschimbat.
@@ -47,19 +48,22 @@ pub struct Stare {
 pub struct Schimbare {
     pub culoare: Option<usize>,
     pub intensitate: Option<f64>,
-    pub pan: Option<f64>,
-    pub tilt: Option<f64>,
+    pub lateral: Option<f64>,
+    pub inaltime: Option<f64>,
 }
 
 pub struct Motor {
     profil: Profil,
     stare: Stare,
-    /// Unde a ajuns fiecare cap, fără mișcarea adăugată.
-    pozitii: Vec<(f64, f64)>,
+    /// Unde a ajuns fiecare beam, fără mișcarea adăugată: [lateral, înălțime].
+    centre: Vec<[f64; 2]>,
+    /// Cât de amplă e acum mișcarea fiecăruia, pe cele două direcții.
+    raze: Vec<[f64; 2]>,
+    /// Beam-urile ținute pe loc într-un punct, cât se reglează limitele sau alinierea.
+    arata: Option<(Vec<usize>, [f64; 2])>,
     /// Faza mișcării, în ture. Se adună, deci schimbarea vitezei nu produce salturi.
     faza: f64,
-    /// Valorile curente, care alunecă spre cele cerute.
-    marime: f64,
+    /// Alunecă spre decalajul cerut.
     decalaj: f64,
     /// Aparatul testat și valorile brute ale canalelor lui.
     test: Option<(usize, Vec<u8>)>,
@@ -69,6 +73,13 @@ pub struct Motor {
 
 fn limita(v: f64, min: f64, max: f64) -> f64 {
     if v.is_finite() { v.clamp(min, max) } else { min }
+}
+
+/// Așază o mișcare între două limite: dacă nu încape, se mută și, la nevoie, se micșorează.
+/// Așa nu se oprește brusc la margine.
+fn incape(centru: f64, raza: f64, (min, max): (f64, f64)) -> (f64, f64) {
+    let r = raza.min((max - min) / 2.0);
+    (limita(centru, min + r, max - r), r)
 }
 
 fn apropie(acum: f64, tinta: f64, pas: f64) -> f64 {
@@ -85,24 +96,26 @@ impl Motor {
                 return Err(format!("Adresa {a} se suprapune cu alt aparat"));
             }
         }
-        // Poziția de pornire: capul spre sală, ușor în jos.
-        let (pan, tilt) = (profil.pan_grade / 3.0, profil.tilt_grade / 2.0 + 45.0);
+        // Direcția de pornire: spre sală, pe ringul de dans.
+        let (lateral, inaltime) = (0.0, 45.0);
         let aparate: Vec<_> = adrese
             .iter()
-            .map(|&adresa| StareAparat { adresa, culoare: 0, intensitate: 1.0, pan, tilt })
+            .map(|&adresa| StareAparat { adresa, culoare: 0, intensitate: 1.0, lateral, inaltime })
             .collect();
         Ok(Self {
-            pozitii: vec![(pan, tilt); aparate.len()],
+            centre: vec![[lateral, inaltime]; aparate.len()],
+            raze: vec![[0.0; 2]; aparate.len()],
+            arata: None,
             lampi: vec![(0, 0.0); aparate.len()],
             test: None,
             stare: Stare {
                 aparate,
                 miscare: Miscare { pornita: false, viteza: 10.0, marime: 20.0, decalaj: 0.25 },
                 stins: false,
+                eveniment: Eveniment::nou(adrese.len()),
             },
             profil,
             faza: 0.0,
-            marime: 0.0,
             decalaj: 0.25,
         })
     }
@@ -130,11 +143,11 @@ impl Motor {
             if let Some(v) = s.intensitate {
                 a.intensitate = limita(v, 0.0, 1.0);
             }
-            if let Some(v) = s.pan {
-                a.pan = limita(v, 0.0, p.pan_grade);
+            if let Some(v) = s.lateral {
+                a.lateral = limita(v, -180.0, 180.0);
             }
-            if let Some(v) = s.tilt {
-                a.tilt = limita(v, 0.0, p.tilt_grade);
+            if let Some(v) = s.inaltime {
+                a.inaltime = limita(v, 0.0, 180.0);
             }
         }
     }
@@ -146,6 +159,17 @@ impl Motor {
             marime: limita(m.marime, 0.0, 60.0),
             decalaj: limita(m.decalaj, 0.0, 1.0),
         };
+    }
+
+    pub fn pune_eveniment(&mut self, e: Eveniment) {
+        self.stare.eveniment = e.corecteaza(self.stare.aparate.len());
+    }
+
+    /// Ține câteva beam-uri într-un punct; `None` le dă drumul la loc.
+    pub fn arata(&mut self, care: Vec<usize>, punct: Option<[f64; 2]>) {
+        self.arata = punct
+            .filter(|p| p.iter().all(|v| v.is_finite()))
+            .map(|p| (care, p));
     }
 
     pub fn stinge(&mut self, stins: bool) {
@@ -190,26 +214,32 @@ impl Motor {
         let m = &self.stare.miscare;
         self.faza = (self.faza + m.viteza / 60.0 * dt).fract();
         let k = 1.0 - (-dt / INTRARE).exp();
-        let tinta = if m.pornita { m.marime } else { 0.0 };
-        self.marime += (tinta - self.marime) * k;
         self.decalaj += (m.decalaj - self.decalaj) * k;
         for l in &mut self.lampi {
             l.1 = (l.1 - dt).max(0.0);
         }
-        for (poz, a) in self.pozitii.iter_mut().zip(&self.stare.aparate) {
-            poz.0 = apropie(poz.0, a.pan, VITEZA_PAN * dt);
-            poz.1 = apropie(poz.1, a.tilt, VITEZA_TILT * dt);
+        for (i, a) in self.stare.aparate.iter().enumerate() {
+            let tinut = self.arata.as_ref().filter(|x| x.0.contains(&i)).map(|x| x.1);
+            let tinta = tinut.unwrap_or([a.lateral, a.inaltime]);
+            let raza = if m.pornita && tinut.is_none() { m.marime } else { 0.0 };
+            let cursa = self.stare.eveniment.montaje[i].cursa(&self.profil);
+            for axa in 0..2 {
+                let (centru, raza) = incape(tinta[axa], raza, cursa[axa]);
+                self.centre[i][axa] = apropie(self.centre[i][axa], centru, VITEZA[axa] * dt);
+                self.raze[i][axa] += (raza - self.raze[i][axa]) * k;
+            }
         }
     }
 
-    /// Poziția finală a unui aparat, în grade.
-    pub fn pozitie(&self, i: usize) -> (f64, f64) {
-        let (pan, tilt) = self.pozitii[i];
+    /// Direcția din sală în care bate acum un beam: (lateral, înălțime).
+    pub fn directie(&self, i: usize) -> (f64, f64) {
         let unghi = (self.faza + self.decalaj * i as f64) * TAU;
-        (
-            limita(pan + self.marime * unghi.sin(), 0.0, self.profil.pan_grade),
-            limita(tilt + self.marime * unghi.cos(), 0.0, self.profil.tilt_grade),
-        )
+        let cursa = self.stare.eveniment.montaje[i].cursa(&self.profil);
+        let pe = |axa: usize, v: f64| {
+            // Limitele sunt respectate mereu, și cât mișcarea încă se așază.
+            limita(self.centre[i][axa] + self.raze[i][axa] * v, cursa[axa].0, cursa[axa].1)
+        };
+        (pe(0, unghi.sin()), pe(1, unghi.cos()))
     }
 
     /// Semnalul DMX pentru momentul curent.
@@ -218,6 +248,10 @@ impl Motor {
         let p = &self.profil;
         let h = &p.harta;
         for (i, a) in self.stare.aparate.iter().enumerate() {
+            // Beam-urile nefolosite azi rămân cu totul la 0.
+            if i >= self.stare.eveniment.active {
+                break;
+            }
             let baza = a.adresa - 1;
             let test = self.test.as_ref().filter(|t| t.0 == i);
             if let Some((_, valori)) = test {
@@ -235,7 +269,8 @@ impl Motor {
                 }
                 continue;
             }
-            let (pan, tilt) = self.pozitie(i);
+            let (lateral, inaltime) = self.directie(i);
+            let (pan, tilt) = self.stare.eveniment.montaje[i].fizic(p, lateral, inaltime);
             // Poziția se împarte abia la final în canalul principal și cel fin,
             // ca ambele să facă parte din același număr pe 16 biți.
             let [pan_h, pan_l] = pe_16_biti(pan / p.pan_grade);
@@ -300,16 +335,16 @@ mod tests {
         for _ in 0..400 {
             m.pas(DT);
         }
-        let inainte = m.pozitie(3);
+        let inainte = m.directie(3);
         m.misca(Miscare { pornita: true, viteza: 40.0, marime: 50.0, decalaj: 0.0 });
         m.pas(DT);
-        let acum = m.pozitie(3);
+        let acum = m.directie(3);
         assert!((acum.0 - inainte.0).abs() < 8.0 && (acum.1 - inainte.1).abs() < 8.0);
         m.misca(Miscare { pornita: false, viteza: 40.0, marime: 50.0, decalaj: 0.0 });
         for _ in 0..800 {
             m.pas(DT);
         }
-        assert!((m.pozitie(3).0 - 180.0).abs() < 0.01, "se întoarce în poziția aleasă");
+        assert!(m.directie(3).0.abs() < 0.01, "se întoarce în poziția aleasă");
     }
 
     #[test]
@@ -368,9 +403,9 @@ mod tests {
     #[test]
     fn valorile_imposibile_sunt_oprite() {
         let mut m = motor();
-        m.aplica(&[0], &Schimbare { culoare: Some(99), intensitate: Some(f64::NAN), pan: Some(9e9), tilt: Some(-5.0) });
+        m.aplica(&[0], &Schimbare { culoare: Some(99), intensitate: Some(f64::NAN), lateral: Some(9e9), inaltime: Some(-5.0) });
         let a = &m.stare().aparate[0];
-        assert_eq!((a.culoare, a.intensitate, a.pan, a.tilt), (0, 0.0, 540.0, 0.0));
+        assert_eq!((a.culoare, a.intensitate, a.lateral, a.inaltime), (0, 0.0, 180.0, 0.0));
     }
 
     #[test]
@@ -380,5 +415,115 @@ mod tests {
         assert!(Motor::nou(p.clone(), &[0]).is_err());
         assert!(Motor::nou(p.clone(), &[498]).is_err());
         assert!(Motor::nou(p, &[497]).is_ok());
+    }
+
+    fn cu_montaj(f: impl Fn(&mut Eveniment)) -> Motor {
+        let mut m = motor();
+        let mut e = m.stare().eveniment.clone();
+        f(&mut e);
+        m.pune_eveniment(e);
+        m
+    }
+
+    fn asteapta(m: &mut Motor, secunde: f64) {
+        for _ in 0..(secunde / DT) as usize {
+            m.pas(DT);
+        }
+    }
+
+    /// Încotro bate fizic un beam, ca vector din sală: (dreapta, sus, spre public).
+    fn raza(m: &Motor, i: usize) -> [f64; 3] {
+        let c = &m.cadru()[i * 16..];
+        let c: &Cadru = &{
+            let mut x = [0; 512];
+            x[..16].copy_from_slice(&c[..16]);
+            x
+        };
+        let pan = (grade(c, 10, 11, 540.0) - 180.0).to_radians();
+        let tilt = (grade(c, 12, 13, 270.0) - 135.0).to_radians();
+        let v = [tilt.sin() * pan.sin(), -tilt.cos(), tilt.sin() * pan.cos()];
+        // Pe case, aparatul e rotit cu 180° în jurul axei spre public.
+        if m.stare().eveniment.montaje[i].pe_case { [-v[0], -v[1], v[2]] } else { v }
+    }
+
+    #[test]
+    fn pe_case_si_pe_schela_bat_in_aceeasi_directie() {
+        let mut m = cu_montaj(|e| e.montaje[1].pe_case = true);
+        m.misca(Miscare { pornita: true, viteza: 12.0, marime: 25.0, decalaj: 0.0 });
+        m.aplica(&[0, 1], &Schimbare { lateral: Some(30.0), inaltime: Some(90.0), ..Default::default() });
+        asteapta(&mut m, 4.0);
+        for _ in 0..400 {
+            m.pas(DT);
+            let (a, b) = (raza(&m, 0), raza(&m, 1));
+            for k in 0..3 {
+                assert!((a[k] - b[k]).abs() < 0.001, "{a:?} / {b:?}");
+            }
+            assert!(a[0] > 0.0, "bate spre dreapta");
+        }
+    }
+
+    #[test]
+    fn limitele_nu_sunt_depasite_niciodata() {
+        use crate::Zona;
+        let zona = Zona { stanga: -20.0, dreapta: 35.0, jos: 30.0, sus: 70.0 };
+        let mut m = motor();
+        m.misca(Miscare { pornita: true, viteza: 30.0, marime: 60.0, decalaj: 0.25 });
+        m.aplica(&[0, 1, 2, 3], &Schimbare { lateral: Some(80.0), inaltime: Some(130.0), ..Default::default() });
+        asteapta(&mut m, 3.0);
+        // Limita apare în plină mișcare și se aplică din prima clipă.
+        let mut e = m.stare().eveniment.clone();
+        for x in &mut e.montaje {
+            x.zona = Some(zona.clone());
+        }
+        m.pune_eveniment(e);
+        let (mut st, mut dr) = (f64::MAX, f64::MIN);
+        for k in 0..1200 {
+            for i in 0..4 {
+                let (l, h) = m.directie(i);
+                assert!((-20.0..=35.0).contains(&l) && (30.0..=70.0).contains(&h), "{l} {h}");
+                if k > 600 {
+                    (st, dr) = (st.min(l), dr.max(l));
+                }
+            }
+            m.pas(DT);
+        }
+        assert!(st < -19.0 && dr > 34.0, "mișcarea folosește toată zona: {st}..{dr}");
+    }
+
+    #[test]
+    fn beamurile_nefolosite_raman_stinse() {
+        let m = cu_montaj(|e| e.active = 2);
+        let c = m.cadru();
+        assert!(c[18] == 255 && c[32..].iter().all(|&v| v == 0));
+    }
+
+    #[test]
+    fn arata_un_punct_si_apoi_continua() {
+        let mut m = motor();
+        m.misca(Miscare { pornita: true, viteza: 10.0, marime: 20.0, decalaj: 0.0 });
+        m.arata(vec![0], Some([-30.0, 60.0]));
+        asteapta(&mut m, 8.0);
+        let (l, h) = m.directie(0);
+        assert!((l + 30.0).abs() < 0.01 && (h - 60.0).abs() < 0.01);
+        m.arata(vec![], None);
+        asteapta(&mut m, 8.0);
+        assert!((m.centre[0][0]).abs() < 0.01 && m.raze[0][0] > 19.9);
+    }
+
+    #[test]
+    fn evenimentul_stricat_se_corecteaza() {
+        use crate::{Montaj, Zona};
+        let e = Eveniment {
+            active: 9,
+            montaje: vec![Montaj {
+                corectie: [f64::NAN, 99.0],
+                zona: Some(Zona { stanga: 50.0, dreapta: -50.0, jos: 170.0, sus: 10.0 }),
+                ..Default::default()
+            }],
+        }
+        .corecteaza(4);
+        let z = e.montaje[0].zona.clone().unwrap();
+        assert_eq!((e.active, e.montaje.len(), e.montaje[0].corectie), (4, 4, [0.0, 20.0]));
+        assert!(z.dreapta > z.stanga && z.sus > z.jos);
     }
 }
