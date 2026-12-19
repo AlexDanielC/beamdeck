@@ -1,0 +1,16 @@
+node_modules/
+dist/
+out/
+bin/
+target/
+*.log
+.env
+
+# Fișierele softului vechi și proiectele cumpărate NU intră în depozit
+*.x1
+*.lfi2
+*.lfi
+*.3dp
+*.rar
+LumiDMX/
+privat/
