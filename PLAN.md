@@ -69,3 +69,9 @@ Beam-urile „230 7R” sunt fabricate de mai multe firme, cu tabele DMX diferit
 
 ## 6. De stabilit
 Modelul cutiei DMX (probabil una generică, fără marcă).
+
+**Rămas deschis la 19.12.2026, după 0.5.0:**
+- **Mișcările:** Alex are modificări și sugestii. Se discută înainte de 0.6.0, pentru că momentele (Primul dans, Blues, Club, Manele) se construiesc din ele.
+- **Proba pe un beam real**, cu pagina „Cutie și test”. De confirmat: sensul stânga–dreapta pe schelă și pe case, canalele, culorile, ce face canalul de claritate, sensul de rotire a prismei.
+- **Desenele gobo-urilor** sunt inventate; se înlocuiesc cu cele adevărate.
+- **Schimbarea culorii pe întuneric:** dacă se văd culorile intermediare ale roții, lumina se stinge o clipă la fiecare schimbare.

@@ -10,7 +10,7 @@ Necesare: Node, Rust și Microsoft C++ Build Tools.
 npm install
 npm start        # pornește aplicația în lucru
 npm test         # testele motorului + verificarea interfeței
-npm run exe      # face BeamDeck.exe în folderul proiectului
+npm run exe      # face BeamDeck.exe, închide versiunea deschisă și o pornește pe cea nouă
 ```
 - `motor/` – starea luminilor și calculul semnalului DMX (Rust, testabil fără fereastră)
 - `src-tauri/` – fereastra și bucla motorului
