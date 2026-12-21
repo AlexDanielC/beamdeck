@@ -65,7 +65,7 @@
     puneViteze(v)
   }
   function tasta(e: KeyboardEvent) {
-    // Nu când se scrie un nume sau PIN-ul.
+    // Nu când se scrie numele unui moment.
     if (e.target instanceof HTMLInputElement && e.target.type !== 'range' && e.target.type !== 'checkbox') return
     if (e.key.toLowerCase() === 't' && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey) tap()
   }

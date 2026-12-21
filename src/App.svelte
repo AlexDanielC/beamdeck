@@ -30,7 +30,7 @@
   let ultimulCadru: Uint8Array | undefined
   /** Culoarea pe care o are acum fiecare beam, din semnalul real; gol = stins. */
   let buline = $state<string[]>([])
-  /** Modul Editare (cu PIN): doar atunci se schimbă lista de momente. Programul pornește mereu fără el. */
+  /** Modul Editare: doar atunci se schimbă lista de momente. Programul pornește mereu fără el. */
   let editare = $state(false)
   /** Fila panoului de jos; se ține minte. */
   let fila = $state<'momente' | 'straturi'>(localStorage.getItem('fila') === 'straturi' ? 'straturi' : 'momente')

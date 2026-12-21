@@ -16,12 +16,10 @@
 
 <script lang="ts">
   // Momentele: un clic (sau tasta 1–9) schimbă mișcarea și culorile.
-  // În Editare (cu PIN) se salvează, se redenumesc, se șterg, se mută și își aleg variantele.
+  // În Editare se salvează, se șterg, se mută și își aleg variantele. Numele se scrie doar la un moment nou.
   import { onDestroy, tick } from 'svelte'
   import { MISCARI, numeMiscare } from './miscari'
   import { IMPORT, type DespreImport, type Profil } from './motor'
-  import { arePin } from './pin'
-  import Pin from './Pin.svelte'
 
   let { profil, momente, activ, clasice, actiuni, editare = $bindable() }: {
     profil: Profil; momente: Moment[]; activ: number | null; clasice: DespreImport[]
@@ -38,8 +36,6 @@
   let text = $state('')
   /** Momentul ale cărui variante se aleg acum. */
   let variez = $state<number | null>(null)
-  /** PIN-ul cerut acum: pentru intrare sau unul nou. */
-  let pin = $state<'intra' | 'nou' | null>(null)
   /** Ultimul moment șters, cât încă se poate pune la loc. */
   let sters = $state.raw<{ m: Moment; i: number } | null>(null)
   let ceasSters: ReturnType<typeof setTimeout> | undefined
@@ -64,7 +60,8 @@
     if (!salvez) { if (i !== null) actiuni.alege(i); return }
     const unde = await actiuni.salveaza(i)
     salvez = false
-    if (unde !== null) await numeste(unde)
+    // Doar momentul nou primește un nume; cel existent și-l păstrează.
+    if (i === null && unde !== null) await numeste(unde)
   }
   async function numeste(i: number) {
     salvez = false
@@ -166,9 +163,6 @@
           </button>
           {#if editare && !salvez}
             <div class="unelte">
-              <button title="Schimbă numele" aria-label="Schimbă numele lui {m.nume}" onclick={() => numeste(i)}>
-                <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg>
-              </button>
               <button title="Variantele: prin ce mișcări trece lăsat singur" aria-label="Variantele lui {m.nume}" disabled={!m.miscare}
                 onclick={() => (variez = i)}>
                 <svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3" /></svg>
@@ -188,11 +182,9 @@
 {/if}
 
 <div class="jos">
-  {#if pin}
-    <Pin nou={pin === 'nou'} gata={() => { pin = null; editare = true }} renunta={() => (pin = null)} />
-  {:else if !editare}
+  {#if !editare}
     <span class="text">Tastele 1–9 pornesc momentele. Lăsat singur 10 minute, variază încet mișcarea, în același moment.</span>
-    <button class="buton dreapta" data-ghid="editare" onclick={() => (pin = arePin() ? 'intra' : 'nou')}>Editează momentele</button>
+    <button class="buton dreapta" data-ghid="editare" onclick={() => (editare = true)}>Editează momentele</button>
   {:else if variez !== null}
     <button class="buton apasat" onclick={() => (variez = null)}>Gata</button>
     <span class="text">Lăsat singur 10 minute, momentul trece pe rând prin mișcările alese, câte 4 minute fiecare.</span>
@@ -208,7 +200,6 @@
       <span class="text">Trage un moment ca să-l muți în alt loc.</span>
     {/if}
     <span class="spatiu"></span>
-    <button class="buton simplu" onclick={() => (pin = 'nou')}>Schimbă PIN-ul</button>
     <button class="buton apasat" data-ghid="editare" onclick={() => (editare = false)}>Gata cu editarea</button>
   {/if}
 </div>
@@ -237,7 +228,7 @@
   /* În Editare, uneltele stau pe rândul benzii de culori; momentul se apucă și se trage. */
   .editare .moment { cursor: grab; touch-action: none; }
   .editare .moment { padding-bottom: 13px; }
-  .editare .moment .culori { margin-right: 76px; }
+  .editare .moment .culori { margin-right: 52px; }
   .trag .moment { cursor: grabbing; }
   .tras { opacity: 0.4; }
   .tinta { box-shadow: 0 0 0 2px var(--accent); }
@@ -266,6 +257,4 @@
   .buton { flex: none; padding: 6px 14px; border-radius: 8px; background: var(--panou-2); color: var(--text); font-weight: 600; }
   .buton:hover { background: var(--linie); }
   .buton.apasat { background: var(--accent); color: var(--pe-accent); }
-  .buton.simplu { background: none; color: var(--text-2); }
-  .buton.simplu:hover { background: var(--panou-2); color: var(--text); }
 </style>

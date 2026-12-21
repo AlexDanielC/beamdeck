@@ -1,8 +1,13 @@
 # Istoricul versiunilor
 
+## 0.8.1 – 22.12.2026
+- Fără PIN: „Editează momentele” se deschide direct.
+- În Editare nu se mai schimbă numele momentelor (creionul a dispărut). Salvarea peste un moment îi păstrează numele; doar un moment nou primește nume.
+
 ## 0.8.0 – 22.12.2026
 Modul Editare și Ajutorul.
 - Momentele nu se mai pot strica din greșeală: în mod obișnuit merge tot, dar lista de momente nu se schimbă. **„Editează momentele”** (jos, în fila Momente) cere un PIN de 4 cifre, ales prima dată și scris de două ori. Programul pornește mereu fără Editare. PIN-ul se poate schimba din Editare.
+  *(PIN-ul a fost scos în 0.8.1.)*
 - În Editare: „Salvează în moment”, creionul pentru nume, **× șterge momentul** (câteva secunde apare „Anulează”, care îl pune la loc) și **mutarea prin tragere** cu mouse-ul; tastele 1–9 urmează noua ordine.
 - **Variantele**: butonul cu săgeți de pe moment arată toate mișcările; alegi prin care trece momentul când e lăsat singur. Mișcarea momentului rămâne prima.
 - Momente noi de pornire: **Hora / Populară**, **Disco / Retro**, **Rock** și **Ursitoare** (pentru botezuri), înainte de Masă și Tort. Tort rămâne ultimul. Încap 15 momente, câte 5 pe rând.
