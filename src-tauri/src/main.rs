@@ -5,9 +5,9 @@ mod cutie;
 mod lumidmx;
 
 use cutie::{Preferinta, StareCutie};
-use motor::{Cadru, Eveniment, Jocuri, Miscare, Motor, Profil, Schimbare, Stare, CADRE_PE_SECUNDA};
+use motor::{Cadru, Eveniment, Jocuri, Miscare, Moment, Motor, Profil, Schimbare, Stare, CADRE_PE_SECUNDA};
 use serde::de::DeserializeOwned;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
@@ -20,6 +20,14 @@ const ADRESE: [usize; 4] = [1, 17, 33, 49];
 const EVENIMENT: &str = "eveniment.json";
 const MISCARI: &str = "miscari.json";
 const JOCURI: &str = "jocuri.json";
+const MOMENTE: &str = "momente.json";
+
+/// Momentele, cu cel pornit ultima dată: după o repornire, luminile revin pe el.
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+struct Momente {
+    momente: Vec<Moment>,
+    moment: Option<usize>,
+}
 
 #[derive(Clone)]
 struct Comun {
@@ -94,6 +102,33 @@ fn reseteaza_pozitiile(comun: State<Comun>) -> Stare {
 }
 
 #[tauri::command]
+fn alege_moment(comun: State<Comun>, i: usize) -> Stare {
+    let mut m = blocheaza(&comun.motor);
+    m.alege_moment(i);
+    m.stare().clone()
+}
+
+#[tauri::command]
+fn salveaza_moment(comun: State<Comun>, unde: Option<usize>, din: usize) -> Stare {
+    let mut m = blocheaza(&comun.motor);
+    m.salveaza_moment(unde, din);
+    m.stare().clone()
+}
+
+#[tauri::command]
+fn redenumeste_moment(comun: State<Comun>, i: usize, nume: String) -> Stare {
+    let mut m = blocheaza(&comun.motor);
+    m.redenumeste_moment(i, &nume);
+    m.stare().clone()
+}
+
+/// Starea de acum: lăsat singur, motorul schimbă singur mișcarea, iar fereastra trebuie să afle.
+#[tauri::command]
+fn stare(comun: State<Comun>) -> Stare {
+    blocheaza(&comun.motor).stare().clone()
+}
+
+#[tauri::command]
 fn stinge(comun: State<Comun>, stins: bool) -> Stare {
     let mut m = blocheaza(&comun.motor);
     m.stinge(stins);
@@ -161,8 +196,13 @@ fn bucla_salvare(comun: Comun, folder: PathBuf) {
     let de_salvat = || {
         let m = blocheaza(&comun.motor);
         let s = m.stare();
-        // La pornirea aplicației, beam-urile stau pe loc și niciun joc nu merge.
-        (s.eveniment.clone(), Miscare { pornita: false, ..s.miscare.clone() }, s.jocuri.clone().opreste())
+        // La pornirea aplicației, beam-urile stau pe loc și niciun joc nu merge, afară de momentul pornit.
+        (
+            s.eveniment.clone(),
+            Miscare { pornita: false, ..s.miscare.clone() },
+            s.jocuri.clone().opreste(),
+            Momente { momente: s.momente.clone(), moment: s.moment },
+        )
     };
     let mut salvat = de_salvat();
     loop {
@@ -177,11 +217,20 @@ fn bucla_salvare(comun: Comun, folder: PathBuf) {
         if acum.2 != salvat.2 && scrie(&folder.join(JOCURI), &acum.2).is_ok() {
             salvat.2 = acum.2;
         }
+        if acum.3 != salvat.3 && scrie(&folder.join(MOMENTE), &acum.3).is_ok() {
+            salvat.3 = acum.3;
+        }
     }
 }
 
 /// Bucla motorului, pe firul ei: 40 de cadre pe secundă, indiferent ce face fereastra.
 fn bucla(comun: Comun) {
+    // Cât merge BeamDeck, laptopul nu adoarme și ecranul nu se stinge: luminile merg ore întregi singure.
+    #[cfg(windows)]
+    unsafe {
+        use windows_sys::Win32::System::Power::{SetThreadExecutionState, ES_CONTINUOUS, ES_DISPLAY_REQUIRED, ES_SYSTEM_REQUIRED};
+        SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED);
+    }
     let perioada = Duration::from_secs(1) / CADRE_PE_SECUNDA;
     let mut ultimul = Instant::now();
     let mut urmatorul = ultimul + perioada;
@@ -257,6 +306,14 @@ fn main() {
                 if let Some(j) = citeste::<Jocuri>(&folder.join(JOCURI)) {
                     blocheaza(&comun.motor).joaca(j.opreste());
                 }
+                if let Some(x) = citeste::<Momente>(&folder.join(MOMENTE)) {
+                    let mut m = blocheaza(&comun.motor);
+                    m.pune_momente(x.momente, x.moment);
+                    // O repornire (și una din greșeală, în mijlocul petrecerii) continuă cu momentul de dinainte.
+                    if let Some(i) = x.moment {
+                        m.alege_moment(i);
+                    }
+                }
                 let pentru_salvare = comun.clone();
                 std::thread::Builder::new()
                     .name("salvare".into())
@@ -277,7 +334,8 @@ fn main() {
         .manage(comun)
         .invoke_handler(tauri::generate_handler![
             porneste, aplica, misca, stinge, porneste_test, canal_test, opreste_test, lampa, alege_cutia, lista_usb,
-            pune_eveniment, arata, joaca, tine, reseteaza_pozitiile
+            pune_eveniment, arata, joaca, tine, reseteaza_pozitiile, alege_moment, salveaza_moment,
+            redenumeste_moment, stare
         ])
         .run(tauri::generate_context!())
         .expect("pornirea ferestrei");

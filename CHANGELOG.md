@@ -1,5 +1,15 @@
 # Istoricul versiunilor
 
+## 0.7.0 – 21.12.2026
+Momente. **Încă neverificate pe beam-uri adevărate.**
+- Fila „Momente”, prima din panoul de jos: Primul dans, Dans lent / Blues, Club, Manele, Tort, Intrarea mirilor, Masă. Un clic sau tasta 1–9 (de sus sau din dreapta tastaturii) schimbă tot: mișcarea, culorile, jocurile, gobo-ul, prisma, intensitatea. Locul în care bat beam-urile rămâne cel al sălii.
+- La schimbarea momentului, mișcarea și intensitatea trec lin.
+- „Salvează în moment”: pui ce e acum pe lumini peste un moment sau într-unul nou („+ Moment nou”, până la 12), apoi îi scrii numele. Creionul schimbă doar numele.
+- Lăsat singur: după 10 minute fără nicio atingere, la fiecare 4 minute trece încet la altă mișcare potrivită momentului (de ex. la Club: Tot ringul, Caracatiță, Full zig-zag, Stea, Foarfecă). Orice atingere oprește variația.
+- Cât merge BeamDeck, laptopul nu adoarme și ecranul nu se stinge.
+- După o repornire (și una din greșeală), luminile revin pe momentul de dinainte.
+- Bulina de lângă fiecare filă arată ce merge acum.
+
 ## 0.6.1 – 21.12.2026
 - Toate cele 21 de mișcări din proiectul LumiDMX sunt acum direct în program, în aceeași listă cu celelalte mișcări. Nu mai trebuie alese dintr-un fișier, iar fila separată a dispărut.
 - Mișcările clasice se fac în jurul locului unde stau beam-urile, deci implicit jos pe ring (înainte porneau sus, unde erau în proiect). Direcția le mută ca pe toate celelalte.

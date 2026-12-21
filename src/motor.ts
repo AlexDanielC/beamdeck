@@ -53,10 +53,26 @@ export const areMod = (f: string) => !['spre_centru', 'evantai', 'foarfeca'].inc
 /** O mișcare fără reglaje primește de la motor valorile inițiale. */
 export interface Miscare { pornita: boolean; fel: string; reglaje: Partial<Record<string, Reglaje>> }
 export interface DespreImport { nume: string; durata: number }
+/** Cum arată fasciculul într-un moment; se pune pe toate beam-urile. */
+export interface Aspect {
+  culoare: number; intensitate: number; gobo: number; tremurat: boolean; prisma: boolean; rotire: number; frost: boolean; focus: number
+}
+export interface Moment {
+  nume: string
+  /** Nimic = pe loc. */
+  miscare: string | null
+  reglaje: Reglaje | null
+  culori: JocCulori; lumini: JocLumini; aspect: Aspect
+  /** Mișcările prin care trece singur, rar, când nu atinge nimeni laptopul. */
+  variante: string[]
+}
 export interface Stare {
   aparate: Aparat[]; miscare: Miscare; jocuri: Jocuri; stins: boolean; eveniment: Eveniment
   /** Mișcările clasice, din LumiDMX, incluse în program. */
   importate: DespreImport[]
+  momente: Moment[]
+  /** Momentul pornit ultima dată. */
+  moment: number | null
 }
 
 /** Direcții din sală: lateral 0 = în față, plus = dreapta; înălțime 0 = jos, 90 = orizontal, 180 = sus. */
@@ -108,6 +124,11 @@ export const misca = (miscare: Miscare) => invoke<Stare>('misca', { miscare })
 export const joaca = (jocuri: Jocuri) => invoke<Stare>('joaca', { jocuri })
 export const tine = (strobo: boolean, alb: boolean, blitz: boolean) => invoke('tine', { strobo, alb, blitz })
 export const reseteazaPozitiile = () => invoke<Stare>('reseteaza_pozitiile')
+export const alegeMoment = (i: number) => invoke<Stare>('alege_moment', { i })
+/** Aspectul se ia de la beam-ul `din`; `unde` = null face un moment nou. */
+export const salveazaMoment = (unde: number | null, din: number) => invoke<Stare>('salveaza_moment', { unde, din })
+export const redenumesteMoment = (i: number, nume: string) => invoke<Stare>('redenumeste_moment', { i, nume })
+export const citesteStarea = () => invoke<Stare>('stare')
 
 export const stinge = (stins: boolean) => invoke<Stare>('stinge', { stins })
 

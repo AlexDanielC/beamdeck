@@ -5,6 +5,7 @@ mod drum;
 mod eveniment;
 mod jocuri;
 mod miscare;
+mod momente;
 mod motor;
 mod profil;
 
@@ -12,6 +13,7 @@ pub use eveniment::{Eveniment, Montaj, Zona};
 pub use jocuri::{jumatate, FelCulori, FelLumini, JocCulori, JocLumini, Jocuri};
 pub use drum::Punct;
 pub use miscare::{clasice, Fel, Importata, Miscare, Mod, Reglaje, IMPORT};
+pub use momente::{Aspect, Moment, MOMENTE_MAX};
 pub use motor::{Motor, Schimbare, Stare, StareAparat, CADRE_PE_SECUNDA};
 pub use profil::{Culoare, Harta, Profil};
 

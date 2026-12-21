@@ -17,7 +17,7 @@ Luminile trebuie să poată merge singure ore întregi; cine vrea, trece pe la l
 | Aparate la început | **4 × 7R Beam 230**; fără bare LED. Alte modele se pot adăuga ulterior |
 | Cutia DMX | Încercăm să rămână cea actuală (model neconfirmat) |
 | Mod de lucru | **Doar LIVE**, fără programări pe piese |
-| Momente | Butoane care schimbă tot: Primul dans, Dans lent / Blues, Club, Manele etc. |
+| Momente | Butoane care schimbă tot: Primul dans, Dans lent / Blues, Club, Manele etc. **Hotărât la 21.12.2026:** pornim cu Primul dans, Dans lent / Blues, Club, Manele, Tort, Intrarea mirilor, Masă; stau într-o filă a panoului de jos; tastele 1–9; se salvează cu butonul „Salvează în moment” (și „+ Moment nou”, maxim 12). Un moment ține mișcarea, jocurile și fasciculul, **nu și direcția** (depinde de sală) |
 | Scurtături | Taste pentru strobo, blitz și alte efecte de moment. **Aceleași ca în LumiDMX** (21.12.2026): Space = strobo, Shift = strobo alb, Ctrl = blitz; T = tap |
 | Mișcările lui Toni Cluj | Alex deține drepturile asupra proiectului (21.12.2026). **Toate 21 sunt incluse direct în program**, în lista de mișcări (cerut la 21.12.2026, în locul importului), corectate doar unde trebuie (16 biți, drum lin) și **centrate unde stau beam-urile, implicit jos pe ring**, nu sus ca în proiect. Fișierul .x1 nu intră în depozit. Pe lângă ele, mișcări proprii BeamDeck în același stil |
 | Blackout | Stinge tot, pune totul pe pauză, beam-urile stau drepte; la revenire se aprind când au ajuns la loc. **Motoarele nu se opresc**: după oprire, beam-ul trebuie resetat ca să-și regăsească poziția, iar resetul nu se trimite niciodată automat |
@@ -29,7 +29,7 @@ Luminile trebuie să poată merge singure ore întregi; cine vrea, trece pe la l
 | Tehnic | **Tauri + Rust** (aprobat): un `.exe` mic, potrivit pentru laptopuri slabe |
 | Laptopuri | Reperul: Windows 10, 8 GB RAM, procesor vechi |
 | Limbă | Română; pregătită pentru engleză mai târziu |
-| Lăsat singur | Se alege: rămâne pe aceeași scenă sau alternează lent (implicit) |
+| Lăsat singur | **Variază lent** (ales la 21.12.2026): după 10 minute fără atingere, la fiecare 4 minute trece la următoarea mișcare din variantele momentului; culorile rămân. Laptopul nu adoarme cât merge BeamDeck; după o repornire, revine pe ultimul moment |
 | La final | **Licență pe firmă, cu plată unică**, 2–3 calculatoare + perioadă de probă |
 | Ce se vinde | Aplicația + o configurație la alegere, la preț standard. **Contra cost în plus:** alte configurații, modificări la cerere (interfață, culori, jocuri, poziții), controllere MIDI |
 | Termen | Fără; softul vechi se folosește până când acesta e pregătit |
@@ -63,7 +63,7 @@ Beam-urile „230 7R” sunt fabricate de mai multe firme, cu tabele DMX diferit
 | 0.4.0 (de verificat pe aparat) | Mișcări cu reglaje live | da, la final |
 | 0.5.0 (de verificat pe aparat) | Culori, gobo, prismă, jocuri de lumini, strobo, blitz | da, la final |
 | 0.6.0 (de verificat pe aparat) | Mișcări și culori, runda a doua: mișcările lui Toni incluse în program, mișcări noi legate, moduri, blitz nou, strobo alb, jumătăți de culoare, blackout, resetarea pozițiilor | da, la final |
-| 0.7.0 | Modul Utilizare: momente (Primul dans, Blues, Club, Manele), mers nesupravegheat | da, la final |
+| 0.7.0 (de verificat pe aparat) | Momente, lăsat singur, laptopul nu adoarme, revenire după repornire | da, la final |
 | 0.8.0 | Modul Editare + Ghidul cu evidențiere | nu |
 | 0.9.0 | Adăugarea altor aparate, logo-ul firmei, controller MIDI | parțial |
 | 0.10.0 | Probe de câteva ore, pe ambele laptopuri vechi | **da** |
@@ -74,7 +74,7 @@ Beam-urile „230 7R” sunt fabricate de mai multe firme, cu tabele DMX diferit
 Modelul cutiei DMX (probabil una generică, fără marcă).
 
 **Rămas deschis la 21.12.2026, după 0.6.0:**
-- **Momentele (0.7.0)** se construiesc din mișcările și jocurile de acum; Alex le încearcă întâi pe acestea.
+- **Momentele (0.7.0, după):** Alex le încearcă și le reglează cu „Salvează în moment”. Ștergerea unui moment și ordinea lor vin la modul Editare (0.8.0).
 - **Pe beam-ul real:** pozițiile de jumătate de culoare (între două culori) și viteza roții care se rotește singură (canalul de culoare 200–255); cât de repede ajung beam-urile la loc după blackout.
 - **Proba pe un beam real**, cu pagina „Cutie și test”. De confirmat: sensul stânga–dreapta pe schelă și pe case, canalele, culorile, ce face canalul de claritate, sensul de rotire a prismei.
 - **Desenele gobo-urilor** sunt inventate; se înlocuiesc cu cele adevărate.

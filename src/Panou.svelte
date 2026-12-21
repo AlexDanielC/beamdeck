@@ -1,13 +1,16 @@
 <script lang="ts">
-  // Panoul de jos: mișcările, jocurile de culori și de lumini, plus ritmul comun.
+  // Panoul de jos: momentele, mișcările, jocurile de culori și de lumini, plus ritmul comun.
   import JocuriCulori from './JocuriCulori.svelte'
   import JocuriLumini from './JocuriLumini.svelte'
   import Miscari from './Miscari.svelte'
-  import { IMPORT, type DespreImport, type Jocuri, type Miscare, type Profil, type Reglaje } from './motor'
+  import Momente from './Momente.svelte'
+  import { IMPORT, type DespreImport, type Jocuri, type Miscare, type Moment, type Profil, type Reglaje } from './motor'
 
-  let { profil, miscare, jocuri, clasice, puneMiscarea, puneJocurile }: {
-    profil: Profil; miscare: Miscare; jocuri: Jocuri; clasice: DespreImport[]
+  let { profil, miscare, jocuri, clasice, momente, moment, puneMiscarea, puneJocurile, alegeMoment, salveazaMoment, redenumesteMoment }: {
+    profil: Profil; miscare: Miscare; jocuri: Jocuri; clasice: DespreImport[]; momente: Moment[]; moment: number | null
     puneMiscarea: (m: Miscare) => void; puneJocurile: (j: Jocuri) => void
+    alegeMoment: (i: number) => void; salveazaMoment: (unde: number | null) => Promise<number | null>
+    redenumesteMoment: (i: number, nume: string) => void
   } = $props()
 
   type Strat = 'miscare' | 'culori' | 'lumini'
@@ -18,6 +21,9 @@
   }
   const NUME = Object.keys(STRATURI) as Strat[]
   let strat = $state<Strat>('miscare')
+  /** Fila deschisă: momentele sau unul dintre straturi. Se ține minte. */
+  let fila = $state<'momente' | 'straturi'>(localStorage.getItem('fila') === 'straturi' ? 'straturi' : 'momente')
+  $effect(() => localStorage.setItem('fila', fila))
 
   const importata = $derived(miscare.fel.startsWith(IMPORT))
   const r = $derived(miscare.reglaje[miscare.fel])
@@ -52,7 +58,7 @@
     const acum = performance.now()
     const vechi = apasari.length && acum - apasari[apasari.length - 1] < 2000 ? apasari : []
     // Cele care merg deja în ritm îl urmează; stratul deschis intră și el.
-    const urmeaza = NUME.filter((s) => pornit[s]).map((s) => [s, peBatai(s) ?? (s === strat ? initial(s) : 0)] as const)
+    const urmeaza = NUME.filter((s) => pornit[s]).map((s) => [s, peBatai(s) ?? (fila === 'straturi' && s === strat ? initial(s) : 0)] as const)
     apasari = [...vechi, acum].slice(-9)
     // Primele două apăsări nu ajung pentru un ritm sigur.
     if (apasari.length < 3) return
@@ -70,13 +76,19 @@
 
 <section class="panou">
   <div class="straturi" role="tablist" aria-label="Ce reglezi">
+    <button role="tab" aria-selected={fila === 'momente'} class:merge={moment !== null} onclick={() => (fila = 'momente')}>
+      <span>Momente</span>
+    </button>
     {#each NUME as s (s)}
-      <button role="tab" aria-selected={strat === s} class:merge={pornit[s]} onclick={() => (strat = s)}>
+      <button role="tab" aria-selected={fila === 'straturi' && strat === s} class:merge={pornit[s]} onclick={() => { fila = 'straturi'; strat = s }}>
         <span>{STRATURI[s].nume}</span>
       </button>
     {/each}
   </div>
   <div class="continut">
+    {#if fila === 'momente'}
+      <Momente {profil} {momente} activ={moment} alege={alegeMoment} salveaza={salveazaMoment} redenumeste={redenumesteMoment} />
+    {:else}
     {#if strat === 'miscare'}
       <Miscari {miscare} {clasice} pune={puneMiscarea} schimba={(x) => puneMiscarea(reglaje(x))} />
     {:else if strat === 'culori'}
@@ -104,6 +116,7 @@
           <button class="buton" disabled={!pornit[strat]} onclick={initiale}>Valori inițiale</button>
         {/if}
       </div>
+    {/if}
   </div>
 </section>
 

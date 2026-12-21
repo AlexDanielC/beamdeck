@@ -8,7 +8,7 @@
   import Tinut from './Tinut.svelte'
   import Reglaj from './Reglaj.svelte'
   import {
-    alegeCutia, aplica, ascultaCutia, citeste, inaltimi, joaca, misca, porneste, puneEveniment, reseteazaPozitiile, stinge,
+    alegeCutia, alegeMoment, aplica, ascultaCutia, citeste, inaltimi, joaca, misca, porneste, puneEveniment, redenumesteMoment, reseteazaPozitiile, salveazaMoment, citesteStarea, stinge,
     textCutie, tine,
     type Aparat, type Eveniment as DateEveniment, type Jocuri, type Miscare, type Profil, type Stare, type StareCutie,
   } from './motor'
@@ -104,6 +104,28 @@
     if (miscare.reglaje[miscare.fel]) stare = { ...stare!, miscare }
     cere(misca(miscare))
   }
+  // ---------- Momente ----------
+  async function salveazaInMoment(unde: number | null) {
+    const inainte = stare!.momente.length
+    try {
+      stare = await salveazaMoment(unde, alese[0] ?? 0)
+      return unde ?? (stare.momente.length > inainte ? stare.momente.length - 1 : null)
+    } catch (e) { eroare = `Momentul nu a putut fi salvat: ${e}`; return null }
+  }
+  function tastaMoment(e: KeyboardEvent) {
+    // Tastele 1–9, de sus sau din dreapta tastaturii; merg și cu Shift ținut (strobo alb).
+    const t = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)
+    if (!t || e.repeat || e.ctrlKey || e.altKey || e.metaKey || !stare) return
+    if (e.target instanceof HTMLInputElement && e.target.type !== 'range' && e.target.type !== 'checkbox') return
+    const i = Number(t[1]) - 1
+    if (i < stare.momente.length) cere(alegeMoment(i))
+  }
+  // Lăsat singur, motorul schimbă singur mișcarea: fereastra o află din când în când.
+  onMount(() => {
+    const ceas = setInterval(() => { if (stare && !document.hidden) cere(citesteStarea()) }, 5000)
+    return () => clearInterval(ceas)
+  })
+
   function schimbaCuloarea(culoare: number) {
     // O culoare aleasă direct oprește jocul de culori, altfel nu s-ar vedea.
     const j = stare!.jocuri
@@ -134,7 +156,7 @@
   }
 </script>
 
-<svelte:window onblur={daDrumul} />
+<svelte:window onblur={daDrumul} onkeydown={tastaMoment} />
 
 {#if stare && profil && primul && limite}
   <header>
@@ -175,7 +197,9 @@
         <Tinut nume="Blitz" tasta="Control" eticheta="Ctrl" apasat={blitz} pune={(da) => (blitz = da)} />
       </div>
       {#if pagina === 'lumini'}
-        <Panou {profil} miscare={stare.miscare} jocuri={stare.jocuri} clasice={stare.importate} {puneMiscarea} {puneJocurile} />
+        <Panou {profil} miscare={stare.miscare} jocuri={stare.jocuri} clasice={stare.importate} momente={stare.momente} moment={stare.moment}
+          {puneMiscarea} {puneJocurile} alegeMoment={(i) => cere(alegeMoment(i))} salveazaMoment={salveazaInMoment}
+          redenumesteMoment={(i, nume) => cere(redenumesteMoment(i, nume))} />
       {/if}
     </section>
 
