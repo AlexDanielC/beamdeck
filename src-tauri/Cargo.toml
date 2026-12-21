@@ -1,6 +1,6 @@
 [package]
 name = "beamdeck"
-version = "0.6.0"
+version = "0.6.1"
 edition = "2021"
 publish = false
 
@@ -8,16 +8,19 @@ publish = false
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-cab = "0.6.0"
-flate2 = "1.1.11"
 motor = { path = "../motor" }
 nusb = "0.2.9"
-roxmltree = "0.21.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1.0.157"
 serialport = { version = "4.10.1", default-features = false }
 tauri = { version = "2", features = [] }
 tauri-plugin-single-instance = "2.5.5"
+
+[dev-dependencies]
+# Doar pentru unealta care scrie mișcările clasice din proiectul LumiDMX (vezi lumidmx.rs).
+cab = "0.6.0"
+flate2 = "1.1.11"
+roxmltree = "0.21.3"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging"] }

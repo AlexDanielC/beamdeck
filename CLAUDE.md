@@ -11,7 +11,7 @@ Planul și deciziile: `PLAN.md` (se citește la începutul fiecărei sesiuni).
 - **Fără texte decorative sau termeni tehnici neexplicați** în interfață; un coleg netehnic trebuie să înțeleagă din prima.
 - **Fără PowerShell** în scripturi și comenzi (antivirusul le blochează); se folosesc Bash / cmd / Node.
 - Numele și identitatea sunt generice, **fără GMN** în aplicație; logo-ul firmei e o opțiune a utilizatorului.
-- Depozitul e **privat** (produs comercial). Totuși: nicio cheie/parolă în git și **niciun fișier din softul vechi sau din proiectul cumpărat**.
+- Depozitul e **privat** (produs comercial). Totuși: nicio cheie/parolă în git și **niciun fișier din softul vechi sau din proiectul cumpărat**. Excepție hotărâtă de Alex (21.12.2026, deține drepturile): drumurile mișcărilor din proiectul Toni Cluj, în `motor/miscari/clasice.json`; fișierul .x1 în sine nu intră.
 - **Alex nu deschide și nu închide nimic manual:** după fiecare modificare, `npm run exe` construiește, închide BeamDeck-ul deschis și pornește versiunea nouă.
 
 ## Specific luminilor

@@ -11,7 +11,7 @@ mod profil;
 pub use eveniment::{Eveniment, Montaj, Zona};
 pub use jocuri::{jumatate, FelCulori, FelLumini, JocCulori, JocLumini, Jocuri};
 pub use drum::Punct;
-pub use miscare::{Fel, Importata, Miscare, Mod, Reglaje, IMPORT};
+pub use miscare::{clasice, Fel, Importata, Miscare, Mod, Reglaje, IMPORT};
 pub use motor::{Motor, Schimbare, Stare, StareAparat, CADRE_PE_SECUNDA};
 pub use profil::{Culoare, Harta, Profil};
 

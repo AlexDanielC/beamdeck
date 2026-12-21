@@ -16,4 +16,4 @@ npm run exe      # face BeamDeck.exe, închide versiunea deschisă și o porneș
 - `src-tauri/` – fereastra și bucla motorului
 - `src/` – interfața și simulatorul (Svelte, Three.js)
 - `profiluri/` – tabelele de canale ale aparatelor
-- Mișcările din proiectele LumiDMX (.x1) se citesc în `src-tauri/src/lumidmx.rs`, din fișierul ales de utilizator; niciun proiect nu stă în depozit.
+- `motor/miscari/clasice.json` – mișcările clasice incluse în program, scrise din proiectul LumiDMX de unealta din `src-tauri/src/lumidmx.rs` (folosită doar la teste); proiectul .x1 nu stă în depozit.

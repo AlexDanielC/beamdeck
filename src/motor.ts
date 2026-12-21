@@ -46,7 +46,7 @@ export type Fel = 'spre_centru' | 'cerc' | 'opt' | 'clepsidra' | 'stea' | 'zig_z
 export type Mod = 'impreuna' | 'oglinda' | 'alternativ' | 'haotic'
 /** La mișcările importate, mărimea e în procente din original. */
 export interface Reglaje { viteza: number; marime: number; decalaj: number; mod: Mod }
-/** Mișcările importate au cheia `import:` + numele lor. */
+/** Mișcările clasice (din LumiDMX) au cheia `import:` + numele lor. */
 export const IMPORT = 'import:'
 /** Evantaiul și foarfeca sunt deja simetrice, iar spre centru stă pe loc. */
 export const areMod = (f: string) => !['spre_centru', 'evantai', 'foarfeca'].includes(f) && !f.startsWith(IMPORT)
@@ -55,8 +55,8 @@ export interface Miscare { pornita: boolean; fel: string; reglaje: Partial<Recor
 export interface DespreImport { nume: string; durata: number }
 export interface Stare {
   aparate: Aparat[]; miscare: Miscare; jocuri: Jocuri; stins: boolean; eveniment: Eveniment
-  /** Proiectul LumiDMX din care s-au adus mișcări; gol dacă nu e niciunul. */
-  proiect: string; importate: DespreImport[]
+  /** Mișcările clasice, din LumiDMX, incluse în program. */
+  importate: DespreImport[]
 }
 
 /** Direcții din sală: lateral 0 = în față, plus = dreapta; înălțime 0 = jos, 90 = orizontal, 180 = sus. */
@@ -108,11 +108,7 @@ export const misca = (miscare: Miscare) => invoke<Stare>('misca', { miscare })
 export const joaca = (jocuri: Jocuri) => invoke<Stare>('joaca', { jocuri })
 export const tine = (strobo: boolean, alb: boolean, blitz: boolean) => invoke('tine', { strobo, alb, blitz })
 export const reseteazaPozitiile = () => invoke<Stare>('reseteaza_pozitiile')
-/** Trimite proiectul LumiDMX întreg; motorul păstrează doar mișcările din el. */
-export async function importa(fisier: File) {
-  const date = new Uint8Array(await fisier.arrayBuffer())
-  return invoke<Stare>('importa', date, { headers: { nume: encodeURIComponent(fisier.name) } })
-}
+
 export const stinge = (stins: boolean) => invoke<Stare>('stinge', { stins })
 
 export const puneEveniment = (eveniment: Eveniment) => invoke<Stare>('pune_eveniment', { eveniment })

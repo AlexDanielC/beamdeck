@@ -1,5 +1,12 @@
 # Istoricul versiunilor
 
+## 0.6.1 – 21.12.2026
+- Toate cele 21 de mișcări din proiectul LumiDMX sunt acum direct în program, în aceeași listă cu celelalte mișcări. Nu mai trebuie alese dintr-un fișier, iar fila separată a dispărut.
+- Mișcările clasice se fac în jurul locului unde stau beam-urile, deci implicit jos pe ring (înainte porneau sus, unde erau în proiect). Direcția le mută ca pe toate celelalte.
+- „Clepsidra” din LumiDMX se numește „Clepsidră mare”, ca să nu se încurce cu cea BeamDeck; numele au diacritice.
+- Panoul de jos are aceeași înălțime pe toate filele, ca simulatorul să nu sară.
+- Aplicația e mai mică: cititorul de proiecte LumiDMX nu mai e în ea.
+
 ## 0.6.0 – 21.12.2026
 Mișcări și culori, runda a doua. **Încă neverificate pe beam-uri adevărate.**
 - Mișcări noi: Spre centru (pe loc, beam-urile din margini bat spre mijloc), Clepsidră, Stea, Zig-zag, Tot ringul (haotic, prin toată sala). Valul a devenit șarpe.

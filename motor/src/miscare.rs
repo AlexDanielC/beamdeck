@@ -189,6 +189,11 @@ fn figura(puncte: &[[f64; 2]], u: f64) -> [f64; 2] {
     drum::pozitie(&p, u.rem_euclid(1.0) * puncte.len() as f64)
 }
 
+/// Mișcările clasice, aduse din proiectul LumiDMX al lui Alex și făcute mai line (16 biți, drum lin).
+pub fn clasice() -> Vec<Importata> {
+    serde_json::from_str(include_str!("../miscari/clasice.json")).expect("mișcările clasice")
+}
+
 /// O mișcare adusă dintr-un proiect LumiDMX: drumul fiecărui beam, exact cum era programat.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Importata {

@@ -1,6 +1,6 @@
 use crate::eveniment::Eveniment;
 use crate::jocuri::{Jocuri, PASI};
-use crate::miscare::{Forma, Importata, Miscare, Mod, PERIOADA};
+use crate::miscare::{clasice, Forma, Importata, Miscare, Mod, PERIOADA};
 use std::collections::BTreeMap;
 use crate::profil::{intre, mijloc, Profil};
 use crate::Cadru;
@@ -59,8 +59,6 @@ pub struct Stare {
     pub jocuri: Jocuri,
     pub stins: bool,
     pub eveniment: Eveniment,
-    /// Numele proiectului din care s-au importat mișcări; gol dacă nu e niciunul.
-    pub proiect: String,
     pub importate: Vec<DespreImport>,
 }
 
@@ -157,7 +155,7 @@ impl Motor {
             })
             .collect();
         let miscare = Miscare::default();
-        Ok(Self {
+        let mut m = Self {
             decalaje: miscare.reglaje.iter().map(|(k, r)| (k.clone(), r.decalaj)).collect(),
             ponderi: vec![(miscare.fel.clone(), miscare.acum().mod_, 1.0)],
             importate: Vec::new(),
@@ -172,7 +170,6 @@ impl Motor {
                 jocuri: Jocuri::default().corecteaza(profil.culori.len()),
                 stins: false,
                 eveniment: Eveniment::nou(adrese.len()),
-                proiect: String::new(),
                 importate: Vec::new(),
             },
             profil,
@@ -184,7 +181,9 @@ impl Motor {
             blitz: 0.0,
             blitz_timp: 0.0,
             pana_aprinde: 0.0,
-        })
+        };
+        m.pune_importate(clasice());
+        Ok(m)
     }
 
     pub fn profil(&self) -> &Profil {
@@ -232,24 +231,13 @@ impl Motor {
     }
 
     pub fn misca(&mut self, m: Miscare) {
-        let m = m.corecteaza(&self.importate);
-        // O mișcare importată pornește din locul în care era programată; Direcția o mută apoi ca întreg.
-        let vechi = &self.stare.miscare;
-        if m.pornita && (!vechi.pornita || vechi.fel != m.fel) {
-            if let Some(Forma::Importata(x)) = Forma::din(&m.fel, &self.importate) {
-                let [lateral, inaltime] = x.centru;
-                for a in &mut self.stare.aparate {
-                    (a.lateral, a.inaltime) = (lateral, inaltime);
-                }
-            }
-        }
-        self.stare.miscare = m;
+        // Ca toate celelalte, și mișcările clasice se fac în jurul locului unde stau beam-urile.
+        self.stare.miscare = m.corecteaza(&self.importate);
     }
 
-    /// Pune mișcările aduse dintr-un proiect LumiDMX, în locul celor de dinainte.
-    pub fn pune_importate(&mut self, proiect: String, miscari: Vec<Importata>) {
+    /// Pune mișcările clasice (sau altele, în teste), în locul celor de dinainte.
+    pub fn pune_importate(&mut self, miscari: Vec<Importata>) {
         self.stare.importate = miscari.iter().map(|m| DespreImport { nume: m.nume.clone(), durata: m.durata() }).collect();
-        self.stare.proiect = if miscari.is_empty() { String::new() } else { proiect };
         self.importate = miscari;
         self.stare.miscare = self.stare.miscare.clone().corecteaza(&self.importate);
     }
@@ -639,13 +627,13 @@ mod tests {
     #[test]
     fn miscarea_importata_merge_exact_pe_drumul_ei() {
         let mut m = motor();
-        m.pune_importate("Proiect".into(), vec![importata()]);
-        assert_eq!((m.stare().proiect.as_str(), m.stare().importate[0].durata), ("Proiect", 3.0));
+        m.pune_importate(vec![importata()]);
+        assert_eq!(m.stare().importate[0].durata, 3.0);
         let cheie = format!("{IMPORT}Proba");
         let r = m.stare().miscare.reglaje[&cheie].clone();
         assert!((r.viteza - 20.0).abs() < 1e-9 && r.marime == 100.0, "o tură în 3 secunde, la mărimea originală");
+        m.aplica(&[0, 1, 2, 3], &Schimbare { lateral: Some(10.0), inaltime: Some(100.0), ..Default::default() });
         m.misca(Miscare { pornita: true, fel: cheie, ..m.stare().miscare.clone() });
-        assert_eq!((m.stare().aparate[2].lateral, m.stare().aparate[2].inaltime), (10.0, 100.0), "pornește din locul ei");
         asteapta(&mut m, 9.0);
         // Faza e în ture; o tură = 3 secunde. Ajunge în al doilea punct la 2 secunde și stă acolo o secundă.
         m.faza = 2.0 / 3.0 + 0.1;
@@ -655,8 +643,24 @@ mod tests {
         // Al treilea beam folosește iar drumul primului.
         assert!((m.directie(2).0 - 30.0).abs() < 1e-3);
         // Un import nou le înlocuiește; mișcarea dispărută se oprește pe un cerc.
-        m.pune_importate("Altul".into(), vec![]);
-        assert_eq!((m.stare().miscare.fel.as_str(), m.stare().proiect.as_str()), ("cerc", ""));
+        m.pune_importate(vec![]);
+        assert_eq!(m.stare().miscare.fel, "cerc");
+    }
+
+    #[test]
+    fn miscarile_clasice_sunt_in_program_si_pornesc_de_pe_ring() {
+        let mut m = motor();
+        assert_eq!(m.stare().importate.len(), 21);
+        // Fiecare se face în jurul locului unde stau beam-urile: implicit, jos pe ring.
+        for x in clasice() {
+            assert!(x.drumuri.len() == 4 && x.durata() > 1.0, "{}", x.nume);
+            m.misca(Miscare { pornita: true, fel: format!("{IMPORT}{}", x.nume), ..m.stare().miscare.clone() });
+            asteapta(&mut m, 6.0);
+            // Mijlocul figurii rămâne jos, iar beam-urile nu urcă peste orizontală.
+            assert!((0..4).all(|i| (m.centre[i][1] - 45.0).abs() < 1.0), "{}: {:?}", x.nume, m.centre);
+            assert!((0..4).all(|i| m.directie(i).1 < 95.0), "{}", x.nume);
+            assert_eq!((m.stare().aparate[0].lateral, m.stare().aparate[0].inaltime), (0.0, 45.0));
+        }
     }
 
     #[test]

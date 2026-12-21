@@ -1,4 +1,6 @@
-//! Importul mișcărilor dintr-un proiect LumiDMX (.x1).
+//! Citirea mișcărilor dintr-un proiect LumiDMX (.x1). Nu e în aplicație: e unealta care a scris
+//! `motor/miscari/clasice.json`, mișcările clasice incluse în BeamDeck (proiectul îi aparține lui Alex).
+//! Se rulează din nou cu `BEAMDECK_X1=cale\proiect.x1 BEAMDECK_SCRIE=1 cargo test -p beamdeck clasice`.
 //!
 //! Fișierul .x1 e o arhivă CAB. Scenele stau în `LivePanel.xml`: fiecare are pași („Cue”), cu timp de trecere,
 //! timp de așteptare și valorile tuturor canalelor, comprimate (zlib) și scrise în hexazecimal. Valoarea 0 înseamnă
@@ -133,6 +135,44 @@ mod tests {
             println!("{:<20} {:5.1} s  centru {:4.0} {:4.0}  raza {:4.0} {:4.0}  beam-uri {}", x.nume, x.durata(), x.centru[0], x.centru[1], x.raza[0], x.raza[1], x.drumuri.len());
         }
         assert!(m.len() > 5);
+    }
+
+    /// Numele, cu diacritice și fără să se repete cu mișcările proprii.
+    const NUME: [(&str, &str); 13] = [
+        ("Cerc fata", "Cerc față"), ("Pozitii fixe", "Poziții fixe"), ("Dansul Mirilor", "Dansul mirilor"),
+        ("Clepsidra", "Clepsidră mare"), ("Valul sarpe", "Valul șarpe"), ("Stea magica", "Stea magică"),
+        ("Valul Vertical", "Valul vertical"), ("Valul Orizontal", "Valul orizontal"), ("Ring Lent", "Ring lent"),
+        ("Special Lent", "Special lent"), ("Caracatita", "Caracatiță"), ("Blues 2Circle", "Blues 2 cercuri"),
+        ("Blues 8Ring", "Blues 8 ring"),
+    ];
+
+    #[test]
+    fn scrie_miscarile_clasice() {
+        let (Ok(cale), Ok(_)) = (std::env::var("BEAMDECK_X1"), std::env::var("BEAMDECK_SCRIE")) else { return };
+        let p = Profil::din_json(include_str!("../../profiluri/beam-230-7r.json")).unwrap();
+        let mut m = citeste(&std::fs::read(cale).unwrap(), &p, &[1, 17, 33, 49]).unwrap();
+        let rotunjit = |v: f64, z: f64| (v * z).round() / z;
+        let mut text = String::from("[\n");
+        let n = m.len();
+        for (k, x) in m.iter_mut().enumerate() {
+            if let Some((_, nou)) = NUME.iter().find(|n| n.0 == x.nume) {
+                x.nume = nou.to_string();
+            }
+            x.raza = x.raza.map(|v| rotunjit(v, 100.0));
+            for d in &mut x.drumuri {
+                for pt in d.iter_mut() {
+                    pt.loc = pt.loc.map(|v| rotunjit(v, 100.0));
+                    pt.drum = rotunjit(pt.drum, 1000.0);
+                    pt.sta = rotunjit(pt.sta, 1000.0);
+                }
+            }
+            // Figura se centrează unde stau beam-urile, nu unde era în proiect.
+            x.centru = [0.0, 0.0];
+            text += &serde_json::to_string(x).unwrap();
+            text += if k + 1 < n { ",\n" } else { "\n" };
+        }
+        text += "]\n";
+        std::fs::write(concat!(env!("CARGO_MANIFEST_DIR"), "/../motor/miscari/clasice.json"), text).unwrap();
     }
 
     #[test]

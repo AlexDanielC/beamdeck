@@ -8,7 +8,7 @@
   import Tinut from './Tinut.svelte'
   import Reglaj from './Reglaj.svelte'
   import {
-    alegeCutia, aplica, ascultaCutia, citeste, importa, inaltimi, joaca, misca, porneste, puneEveniment, reseteazaPozitiile, stinge,
+    alegeCutia, aplica, ascultaCutia, citeste, inaltimi, joaca, misca, porneste, puneEveniment, reseteazaPozitiile, stinge,
     textCutie, tine,
     type Aparat, type Eveniment as DateEveniment, type Jocuri, type Miscare, type Profil, type Stare, type StareCutie,
   } from './motor'
@@ -111,10 +111,6 @@
     schimba({ culoare })
   }
 
-  async function importaProiectul(f: File) {
-    try { stare = await importa(f); return '' } catch (e) { return String(e) }
-  }
-
   // ---------- Strobo, strobo alb și blitz: doar cât sunt ținute ----------
   let strobo = $state(false)
   let alb = $state(false)
@@ -179,8 +175,7 @@
         <Tinut nume="Blitz" tasta="Control" eticheta="Ctrl" apasat={blitz} pune={(da) => (blitz = da)} />
       </div>
       {#if pagina === 'lumini'}
-        <Panou {profil} miscare={stare.miscare} jocuri={stare.jocuri} proiect={stare.proiect} importate={stare.importate}
-          {puneMiscarea} {puneJocurile} importa={importaProiectul} />
+        <Panou {profil} miscare={stare.miscare} jocuri={stare.jocuri} clasice={stare.importate} {puneMiscarea} {puneJocurile} />
       {/if}
     </section>
 
