@@ -17,12 +17,13 @@ Luminile trebuie să poată merge singure ore întregi; cine vrea, trece pe la l
 | Aparate la început | **4 × 7R Beam 230**; fără bare LED. Alte modele se pot adăuga ulterior |
 | Cutia DMX | Încercăm să rămână cea actuală (model neconfirmat) |
 | Mod de lucru | **Doar LIVE**, fără programări pe piese |
-| Momente | Butoane care schimbă tot: Primul dans, Dans lent / Blues, Club, Manele etc. **Hotărât la 21.12.2026:** pornim cu Primul dans, Intrarea mirilor, Dans lent / Blues, Club, Manele, Masă, Tort; **termeni generici** (și botezuri, majorate): „Primul dans”, nu „Dansul mirilor”; stau într-o filă a panoului de jos; tastele 1–9; se salvează cu butonul „Salvează în moment” (și „+ Moment nou”, maxim 12). Un moment schimbă **strict mișcarea și culorile** (cerut la 21.12.2026): prisma, gobo, intensitatea, difuzul, claritatea, jocul de lumini și direcția nu se ating. **Primul dans e mereu alb**, aproape de mijlocul ringului; Blues: roz și crem |
+| Momente | Butoane care schimbă tot: Primul dans, Dans lent / Blues, Club, Manele etc. **Hotărât la 21.12.2026:** pornim cu Primul dans, Intrarea mirilor, Dans lent / Blues, Club, Manele, Masă, Tort; **termeni generici** (și botezuri, majorate): „Primul dans”, nu „Dansul mirilor”; stau într-o filă a panoului de jos; tastele 1–9; se salvează cu butonul „Salvează în moment” (și „+ Moment nou”, maxim 15). **De la 0.8.0** (hotărât la 21.12.2026): și Hora / Populară, Disco / Retro, Rock, Ursitoare; fără „Majorat” (îl acoperă Club); Tort mereu ultimul. Un moment schimbă **strict mișcarea și culorile** (cerut la 21.12.2026): prisma, gobo, intensitatea, difuzul, claritatea, jocul de lumini și direcția nu se ating. **Primul dans e mereu alb**, aproape de mijlocul ringului; Blues: roz și crem |
 | Scurtături | Taste pentru strobo, blitz și alte efecte de moment. **Aceleași ca în LumiDMX** (21.12.2026): Space = strobo, Shift = strobo alb, Ctrl = blitz; T = tap |
 | Mișcările lui Toni Cluj | Alex deține drepturile asupra proiectului (21.12.2026). **Toate 21 sunt incluse direct în program**, în lista de mișcări (cerut la 21.12.2026, în locul importului), corectate doar unde trebuie (16 biți, drum lin) și **centrate unde stau beam-urile, implicit jos pe ring**, nu sus ca în proiect. Fișierul .x1 nu intră în depozit. Pe lângă ele, mișcări proprii BeamDeck în același stil |
 | Blackout | Stinge tot, pune totul pe pauză, beam-urile stau drepte; la revenire se aprind când au ajuns la loc. **Motoarele nu se opresc**: după oprire, beam-ul trebuie resetat ca să-și regăsească poziția, iar resetul nu se trimite niciodată automat |
 | Limite de mișcare | Da, pe evenimentul curent; nu se păstrează la următorul |
-| Ghid | În aplicație; un clic duce la opțiune și o evidențiază. Texte scurte de ajutor unde e cazul |
+| Ghid | În aplicație; un clic duce la opțiune și o evidențiază. Texte scurte de ajutor unde e cazul. **Ales la 21.12.2026:** panoul „Ajutor” (butonul „?”), cu întrebări scurte; clicul arată butonul și răspunsul lângă el |
+| Modul Editare | **Ales la 21.12.2026:** în mod obișnuit merge tot, doar momentele nu se salvează, șterg, mută sau redenumesc. Editarea cere un **PIN de 4 cifre** (se ține doar amprenta lui, pe laptop). Ștergerea fără confirmare, cu „Anulează” câteva secunde; ordinea prin tragere; variantele alese de mână. **De rezolvat:** PIN-ul uitat (deocamdată se șterge doar din datele programului) |
 | Tema | Întunecată implicit, cu variantă deschisă |
 | Controller MIDI | Da, la un moment dat; mouse-ul și tastatura trebuie să fie suficiente |
 | Spre final | Sincron cu muzica, control de pe telefon, mașina de baloane cu fum (DMX) |
@@ -64,7 +65,7 @@ Beam-urile „230 7R” sunt fabricate de mai multe firme, cu tabele DMX diferit
 | 0.5.0 (de verificat pe aparat) | Culori, gobo, prismă, jocuri de lumini, strobo, blitz | da, la final |
 | 0.6.0 (de verificat pe aparat) | Mișcări și culori, runda a doua: mișcările lui Toni incluse în program, mișcări noi legate, moduri, blitz nou, strobo alb, jumătăți de culoare, blackout, resetarea pozițiilor | da, la final |
 | 0.7.0 (de verificat pe aparat) | Momente, lăsat singur, laptopul nu adoarme, revenire după repornire | da, la final |
-| 0.8.0 | Modul Editare + Ghidul cu evidențiere | nu |
+| 0.8.0 ✅ | Modul Editare (PIN, șterge, mută, variante), momente noi, Ajutorul cu evidențiere | nu |
 | 0.9.0 | Adăugarea altor aparate, logo-ul firmei, controller MIDI | parțial |
 | 0.10.0 | Probe de câteva ore, pe ambele laptopuri vechi | **da** |
 | 1.0.0 | Primul eveniment, cu softul vechi ca rezervă | da |
@@ -74,7 +75,8 @@ Beam-urile „230 7R” sunt fabricate de mai multe firme, cu tabele DMX diferit
 Modelul cutiei DMX (probabil una generică, fără marcă).
 
 **Rămas deschis la 21.12.2026, după 0.6.0:**
-- **Momentele (0.7.0, după):** Alex le încearcă și le reglează cu „Salvează în moment”. Ștergerea unui moment și ordinea lor vin la modul Editare (0.8.0).
+- **Momentele (0.7.0, după):** Alex le încearcă și le reglează cu „Salvează în moment”; din 0.8.0 se și șterg, mută și își aleg variantele, în Editare.
+- **PIN-ul uitat:** de găsit o cale simplă de resetare, fără să o poată folosi oricine.
 - **Pe beam-ul real:** pozițiile de jumătate de culoare (între două culori) și viteza roții care se rotește singură (canalul de culoare 200–255); cât de repede ajung beam-urile la loc după blackout.
 - **Proba pe un beam real**, cu pagina „Cutie și test”. De confirmat: sensul stânga–dreapta pe schelă și pe case, canalele, culorile, ce face canalul de claritate, sensul de rotire a prismei.
 - **Desenele gobo-urilor** sunt inventate; se înlocuiesc cu cele adevărate.

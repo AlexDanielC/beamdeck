@@ -46,7 +46,7 @@
     <Reglaj nume="Între beam-uri" valoare={Math.round((r?.decalaj ?? 0) * 100)}
       arata={(v) => (v === 0 || (v === 100 && fel !== 'plimbare' && fel !== 'tot_ringul') ? 'deloc' : `${v}%`)}
       schimba={(v) => schimba({ decalaj: v / 100 })} />
-    <div class="moduri" role="group" aria-label="Cum merg beam-urile unul față de altul">
+    <div class="moduri" data-ghid="moduri" role="group" aria-label="Cum merg beam-urile unul față de altul">
       {#each MODURI as m (m.mod)}
         <button title={m.ajutor} disabled={!areMod(fel)} aria-pressed={areMod(fel) && r?.mod === m.mod} onclick={() => schimba({ mod: m.mod })}>{m.nume}</button>
       {/each}

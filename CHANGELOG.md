@@ -1,5 +1,15 @@
 # Istoricul versiunilor
 
+## 0.8.0 – 22.12.2026
+Modul Editare și Ajutorul.
+- Momentele nu se mai pot strica din greșeală: în mod obișnuit merge tot, dar lista de momente nu se schimbă. **„Editează momentele”** (jos, în fila Momente) cere un PIN de 4 cifre, ales prima dată și scris de două ori. Programul pornește mereu fără Editare. PIN-ul se poate schimba din Editare.
+- În Editare: „Salvează în moment”, creionul pentru nume, **× șterge momentul** (câteva secunde apare „Anulează”, care îl pune la loc) și **mutarea prin tragere** cu mouse-ul; tastele 1–9 urmează noua ordine.
+- **Variantele**: butonul cu săgeți de pe moment arată toate mișcările; alegi prin care trece momentul când e lăsat singur. Mișcarea momentului rămâne prima.
+- Momente noi de pornire: **Hora / Populară**, **Disco / Retro**, **Rock** și **Ursitoare** (pentru botezuri), înainte de Masă și Tort. Tort rămâne ultimul. Încap 15 momente, câte 5 pe rând.
+- **Ajutor** (butonul „?” din dreapta sus): întrebări scurte. Un clic duce la butonul despre care e vorba, îl face să clipească și arată răspunsul lângă el, câteva secunde.
+- Numele lungi ale momentelor trec pe două rânduri, nu se mai taie.
+- Corectură: literele și cifrele scrise în numele unui moment nu mai pornesc tap-ul sau alt moment.
+
 ## 0.7.2 – 21.12.2026
 - Un moment schimbă **doar mișcarea și culorile**. Prisma, gobo-ul, intensitatea, lumina difuză, claritatea și jocul de lumini rămân exact cum le-ai lăsat.
 - Ordinea momentelor: Primul dans, Intrarea mirilor, Dans lent / Blues, Club, Manele, Masă, Tort.

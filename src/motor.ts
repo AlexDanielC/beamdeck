@@ -72,6 +72,8 @@ export interface Stare {
   momente: Moment[]
   /** Momentul pornit ultima dată. */
   moment: number | null
+  /** Lista de momente a fost schimbată de utilizator (ordine, șterse, noi). */
+  momente_proprii: boolean
 }
 
 /** Direcții din sală: lateral 0 = în față, plus = dreapta; înălțime 0 = jos, 90 = orizontal, 180 = sus. */
@@ -127,6 +129,10 @@ export const alegeMoment = (i: number) => invoke<Stare>('alege_moment', { i })
 /** Aspectul se ia de la beam-ul `din`; `unde` = null face un moment nou. */
 export const salveazaMoment = (unde: number | null, din: number) => invoke<Stare>('salveaza_moment', { unde, din })
 export const redenumesteMoment = (i: number, nume: string) => invoke<Stare>('redenumeste_moment', { i, nume })
+export const stergeMoment = (i: number) => invoke<[Stare, Moment | null]>('sterge_moment', { i })
+export const insereazaMoment = (i: number, moment: Moment) => invoke<Stare>('insereaza_moment', { i, moment })
+export const mutaMoment = (din: number, la: number) => invoke<Stare>('muta_moment', { din, la })
+export const puneVariante = (i: number, variante: string[]) => invoke<Stare>('pune_variante', { i, variante })
 export const citesteStarea = () => invoke<Stare>('stare')
 
 export const stinge = (stins: boolean) => invoke<Stare>('stinge', { stins })

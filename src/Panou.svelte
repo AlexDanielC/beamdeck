@@ -3,27 +3,24 @@
   import JocuriCulori from './JocuriCulori.svelte'
   import JocuriLumini from './JocuriLumini.svelte'
   import Miscari from './Miscari.svelte'
-  import Momente from './Momente.svelte'
+  import Momente, { type ActiuniMomente } from './Momente.svelte'
   import { IMPORT, type DespreImport, type Jocuri, type Miscare, type Moment, type Profil, type Reglaje } from './motor'
 
-  let { profil, miscare, jocuri, clasice, momente, moment, puneMiscarea, puneJocurile, alegeMoment, salveazaMoment, redenumesteMoment }: {
+  type Strat = 'miscare' | 'culori' | 'lumini'
+  let { profil, miscare, jocuri, clasice, momente, moment, puneMiscarea, puneJocurile, actiuni, editare = $bindable(), fila = $bindable(), strat = $bindable() }: {
     profil: Profil; miscare: Miscare; jocuri: Jocuri; clasice: DespreImport[]; momente: Moment[]; moment: number | null
     puneMiscarea: (m: Miscare) => void; puneJocurile: (j: Jocuri) => void
-    alegeMoment: (i: number) => void; salveazaMoment: (unde: number | null) => Promise<number | null>
-    redenumesteMoment: (i: number, nume: string) => void
+    actiuni: ActiuniMomente; editare: boolean
+    /** Fila deschisă: momentele sau unul dintre straturi. */
+    fila: 'momente' | 'straturi'; strat: Strat
   } = $props()
 
-  type Strat = 'miscare' | 'culori' | 'lumini'
   const STRATURI: Record<Strat, { nume: string; pas: string; batai: number[]; initial: number; max: number }> = {
     miscare: { nume: 'Mișcare', pas: 'o tură la', batai: [2, 4, 8, 16], initial: 8, max: 60 },
     culori: { nume: 'Culori', pas: 'o schimbare la', batai: [1, 2, 4, 8], initial: 4, max: 180 },
     lumini: { nume: 'Lumini', pas: 'un pas la', batai: [0.5, 1, 2, 4], initial: 1, max: 300 },
   }
   const NUME = Object.keys(STRATURI) as Strat[]
-  let strat = $state<Strat>('miscare')
-  /** Fila deschisă: momentele sau unul dintre straturi. Se ține minte. */
-  let fila = $state<'momente' | 'straturi'>(localStorage.getItem('fila') === 'straturi' ? 'straturi' : 'momente')
-  $effect(() => localStorage.setItem('fila', fila))
 
   const importata = $derived(miscare.fel.startsWith(IMPORT))
   const r = $derived(miscare.reglaje[miscare.fel])
@@ -68,6 +65,8 @@
     puneViteze(v)
   }
   function tasta(e: KeyboardEvent) {
+    // Nu când se scrie un nume sau PIN-ul.
+    if (e.target instanceof HTMLInputElement && e.target.type !== 'range' && e.target.type !== 'checkbox') return
     if (e.key.toLowerCase() === 't' && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey) tap()
   }
 </script>
@@ -85,9 +84,9 @@
       </button>
     {/each}
   </div>
-  <div class="continut">
+  <div class="continut" data-ghid={fila === 'momente' ? undefined : { miscare: 'miscari', culori: 'jocuri-culori', lumini: 'jocuri-lumini' }[strat]}>
     {#if fila === 'momente'}
-      <Momente {profil} {momente} activ={moment} alege={alegeMoment} salveaza={salveazaMoment} redenumeste={redenumesteMoment} />
+      <Momente {profil} {momente} activ={moment} {clasice} {actiuni} bind:editare />
     {:else}
     {#if strat === 'miscare'}
       <Miscari {miscare} {clasice} pune={puneMiscarea} schimba={(x) => puneMiscarea(reglaje(x))} />
@@ -98,7 +97,7 @@
         puneStrobo={(strobo) => puneJocurile({ ...jocuri, strobo })} puneBlitz={(blitz) => puneJocurile({ ...jocuri, blitz })} />
     {/if}
     <div class="jos">
-        <button class="tap" onpointerdown={(e) => { if (e.button === 0) tap() }} onclick={(e) => { if (e.detail === 0) tap() }}>Tap</button>
+        <button class="tap" data-ghid="tap" onpointerdown={(e) => { if (e.button === 0) tap() }} onclick={(e) => { if (e.detail === 0) tap() }}>Tap</button>
         {#if tempo}
           <span class="tempo">{Math.round(tempo)} bătăi/min, {STRATURI[strat].pas}</span>
           <div class="batai" role="group" aria-label="La câte bătăi">

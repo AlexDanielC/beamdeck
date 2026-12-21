@@ -35,7 +35,7 @@
   {:else}
     <div>
       <div class="sus">
-        <div class="comutator" role="group" aria-label="Culori întregi sau jumătăți">
+        <div class="comutator" data-ghid="jumatati" role="group" aria-label="Culori întregi sau jumătăți">
           <button aria-pressed={!joc.pe_jumatati} onclick={() => pune({ ...joc, pe_jumatati: false })}>Întregi</button>
           <button aria-pressed={joc.pe_jumatati} title="Două culori în același fascicul" onclick={() => pune({ ...joc, pe_jumatati: true })}>Jumătăți</button>
         </div>

@@ -1,17 +1,20 @@
 <script lang="ts">
-  import { onMount, untrack } from 'svelte'
+  import { onMount, tick, untrack } from 'svelte'
+  import Ajutor from './Ajutor.svelte'
   import Aparate from './Aparate.svelte'
   import Directie from './Directie.svelte'
   import Eveniment from './Eveniment.svelte'
   import Fascicul from './Fascicul.svelte'
+  import type { ActiuniMomente } from './Momente.svelte'
   import Panou from './Panou.svelte'
   import Tinut from './Tinut.svelte'
   import Reglaj from './Reglaj.svelte'
   import {
-    alegeCutia, alegeMoment, aplica, ascultaCutia, citeste, inaltimi, joaca, misca, porneste, puneEveniment, redenumesteMoment, reseteazaPozitiile, salveazaMoment, citesteStarea, stinge,
-    textCutie, tine,
+    alegeCutia, alegeMoment, aplica, ascultaCutia, citeste, inaltimi, insereazaMoment, joaca, misca, mutaMoment, porneste, puneEveniment, puneVariante,
+    redenumesteMoment, reseteazaPozitiile, salveazaMoment, citesteStarea, stergeMoment, stinge, textCutie, tine,
     type Aparat, type Eveniment as DateEveniment, type Jocuri, type Miscare, type Profil, type Stare, type StareCutie,
   } from './motor'
+  import type { Intrebare } from './ghid'
   import { Scena } from './scena'
 
   let profil = $state.raw<Profil>()
@@ -27,6 +30,13 @@
   let ultimulCadru: Uint8Array | undefined
   /** Culoarea pe care o are acum fiecare beam, din semnalul real; gol = stins. */
   let buline = $state<string[]>([])
+  /** Modul Editare (cu PIN): doar atunci se schimbă lista de momente. Programul pornește mereu fără el. */
+  let editare = $state(false)
+  /** Fila panoului de jos; se ține minte. */
+  let fila = $state<'momente' | 'straturi'>(localStorage.getItem('fila') === 'straturi' ? 'straturi' : 'momente')
+  let strat = $state<'miscare' | 'culori' | 'lumini'>('miscare')
+  let ajutor = $state(false)
+  $effect(() => localStorage.setItem('fila', fila))
 
   const active = $derived(stare?.eveniment.active ?? 0)
   const primul = $derived(stare?.aparate[alese[0] ?? 0])
@@ -112,6 +122,18 @@
       return unde ?? (stare.momente.length > inainte ? stare.momente.length - 1 : null)
     } catch (e) { eroare = `Momentul nu a putut fi salvat: ${e}`; return null }
   }
+  const actiuni: ActiuniMomente = {
+    alege: (i) => cere(alegeMoment(i)),
+    salveaza: salveazaInMoment,
+    redenumeste: (i, nume) => cere(redenumesteMoment(i, nume)),
+    async sterge(i) {
+      ++cereri
+      try { const [s, m] = await stergeMoment(i); stare = s; return m } catch (e) { eroare = `Momentul nu a putut fi șters: ${e}`; return null }
+    },
+    insereaza: (i, m) => cere(insereazaMoment(i, m)),
+    muta: (din, la) => cere(mutaMoment(din, la)),
+    puneVariante: (i, variante) => cere(puneVariante(i, variante)),
+  }
   function tastaMoment(e: KeyboardEvent) {
     // Tastele 1–9, de sus sau din dreapta tastaturii; merg și cu Shift ținut (strobo alb).
     const t = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)
@@ -146,6 +168,38 @@
   })
   const daDrumul = () => { strobo = alb = blitz = false }
 
+  // ---------- Ajutor: duce la butonul despre care e vorba și îl face să clipească ----------
+  let bula = $state<{ text: string; left: number; top?: number; bottom?: number } | null>(null)
+  let clipesc: HTMLElement[] = []
+  let ceasBula: ReturnType<typeof setTimeout> | undefined
+  function gataBula() {
+    clearTimeout(ceasBula)
+    clipesc.forEach((el) => el.classList.remove('ghid-arata'))
+    clipesc = []
+    bula = null
+  }
+  async function arataGhid(q: Intrebare) {
+    ajutor = false
+    gataBula()
+    if (q.pagina) pagina = q.pagina
+    if (q.fila === 'momente') fila = 'momente'
+    else if (q.fila) { fila = 'straturi'; strat = q.fila }
+    await tick()
+    for (const t of q.tinte) {
+      const gasite = [...document.querySelectorAll<HTMLElement>(t)].filter((el) => el.getClientRects().length)
+      if (!gasite.length) continue
+      gasite[0].scrollIntoView({ block: 'nearest' })
+      gasite.forEach((el) => { void el.offsetWidth; el.classList.add('ghid-arata') })
+      clipesc = gasite
+      const r = gasite.map((el) => el.getBoundingClientRect())
+      const sus = Math.min(...r.map((x) => x.top)), jos = Math.max(...r.map((x) => x.bottom)), stanga = Math.min(...r.map((x) => x.left))
+      const left = Math.max(12, Math.min(stanga, innerWidth - 352))
+      bula = jos + 130 < innerHeight ? { text: q.raspuns, left, top: jos + 12 } : { text: q.raspuns, left, bottom: innerHeight - sus + 12 }
+      ceasBula = setTimeout(gataBula, 8000)
+      return
+    }
+  }
+
   /** Clic pe un beam sau pe lumina lui în simulator: doar acela. */
   const dinSimulator = (i: number) => { alese = [i] }
   function alege(i: number) {
@@ -156,7 +210,7 @@
   }
 </script>
 
-<svelte:window onblur={daDrumul} onkeydown={tastaMoment} />
+<svelte:window onblur={daDrumul} onkeydown={tastaMoment} onpointerdown={() => { if (bula) gataBula() }} />
 
 {#if stare && profil && primul && limite}
   <header>
@@ -164,12 +218,12 @@
     <p class="cutie" class:rau={cutie.fel !== 'conectata' && cutie.fel !== 'lipsa' && cutie.fel !== ''} role="status">
       {textCutie(cutie)}{cutie.fel === 'lipsa' ? ': luminile merg doar în simulator' : ''}
     </p>
-    <button class="stinge" aria-pressed={stare.stins} title={stare.stins ? 'Beam-urile se întorc unde erau și se aprind' : 'Stinge tot, pune mișcările pe pauză și lasă beam-urile drepte'} onclick={() => cere(stinge(!stare!.stins))}>
+    <button class="stinge" data-ghid="blackout" aria-pressed={stare.stins} title={stare.stins ? 'Beam-urile se întorc unde erau și se aprind' : 'Stinge tot, pune mișcările pe pauză și lasă beam-urile drepte'} onclick={() => cere(stinge(!stare!.stins))}>
       {stare.stins ? 'Aprinde la loc' : 'Blackout'}
     </button>
     <nav>
       {#each [['lumini', 'Lumini'], ['eveniment', 'Evenimentul de azi'], ['aparate', 'Cutie și test']] as const as [p, nume] (p)}
-        <button class="simplu" aria-current={pagina === p ? 'page' : undefined} onclick={() => (pagina = p)}>{nume}</button>
+        <button class="simplu" data-ghid="nav-{p}" aria-current={pagina === p ? 'page' : undefined} onclick={() => (pagina = p)}>{nume}</button>
       {/each}
     </nav>
     {#if pagina !== 'aparate'}
@@ -178,13 +232,15 @@
     <button class="simplu" onclick={() => (tema = tema === 'intunecata' ? 'deschisa' : 'intunecata')}>
       {tema === 'intunecata' ? 'Temă deschisă' : 'Temă întunecată'}
     </button>
+    <button class="intreaba" aria-pressed={ajutor} title="Ajutor: întrebări scurte despre program" aria-label="Ajutor" onclick={() => (ajutor = !ajutor)}>?</button>
   </header>
+  {#if ajutor}<Ajutor inchide={() => (ajutor = false)} arata={arataGhid} />{/if}
 
   {#if pagina === 'aparate'}<Aparate {profil} aparate={stare.aparate.slice(0, active)} {cutie} />{:else}
   <main class:fara={!simulator}>
     <section class="stanga">
       {#if simulator}<div class="simulator" bind:this={gazda}></div>{/if}
-      <div class="beamuri" role="group" aria-label="Ce beam-uri comanzi">
+      <div class="beamuri" data-ghid="beamuri" role="group" aria-label="Ce beam-uri comanzi">
         {#each stare.aparate.slice(0, active) as a, i (a.adresa)}
           <button class="beam" aria-pressed={alese.includes(i)} onclick={() => alege(i)}>
             <b style:--c={buline[i]} class:stins={!buline[i]}></b>
@@ -192,14 +248,13 @@
           </button>
         {/each}
         <button class="beam toate" aria-pressed={toate} onclick={() => (alese = [...Array(active).keys()])}>Toate</button>
-        <Tinut nume="Strobo" tasta=" " eticheta="Space" apasat={strobo} pune={(da) => (strobo = da)} />
-        <Tinut nume="Strobo alb" tasta="Shift" eticheta="Shift" apasat={alb} pune={(da) => (alb = da)} />
-        <Tinut nume="Blitz" tasta="Control" eticheta="Ctrl" apasat={blitz} pune={(da) => (blitz = da)} />
+        <Tinut nume="Strobo" tasta=" " eticheta="Space" apasat={strobo} pune={(da) => (strobo = da)} ghid="tinut" />
+        <Tinut nume="Strobo alb" tasta="Shift" eticheta="Shift" apasat={alb} pune={(da) => (alb = da)} ghid="tinut" />
+        <Tinut nume="Blitz" tasta="Control" eticheta="Ctrl" apasat={blitz} pune={(da) => (blitz = da)} ghid="tinut" />
       </div>
       {#if pagina === 'lumini'}
         <Panou {profil} miscare={stare.miscare} jocuri={stare.jocuri} clasice={stare.importate} momente={stare.momente} moment={stare.moment}
-          {puneMiscarea} {puneJocurile} alegeMoment={(i) => cere(alegeMoment(i))} salveazaMoment={salveazaInMoment}
-          redenumesteMoment={(i, nume) => cere(redenumesteMoment(i, nume))} />
+          {puneMiscarea} {puneJocurile} {actiuni} bind:editare bind:fila bind:strat />
       {/if}
     </section>
 
@@ -209,7 +264,7 @@
       {:else}
       <section>
         <h2>Culoare <span>{stare.jocuri.culori.pornit ? 'merge jocul de culori' : profil.culori[primul.culoare].nume}</span></h2>
-        <div class="culori">
+        <div class="culori" data-ghid="culori">
           {#each profil.culori as c, i (c.nume)}
             <button title={c.nume} aria-label={c.nume} aria-pressed={!stare.jocuri.culori.pornit && primul.culoare === i} style:--c={c.hex}
               onclick={() => schimbaCuloarea(i)}></button>
@@ -219,9 +274,9 @@
           schimba={(v) => schimba({ intensitate: v / 100 })} />
       </section>
 
-      <section>
+      <section data-ghid="directie">
         <h2>Direcție
-          <button class="mic" title="Oprește mișcarea și duce toate beam-urile drept în față, jos pe ring"
+          <button class="mic" data-ghid="reseteaza" title="Oprește mișcarea și duce toate beam-urile drept în față, jos pe ring"
             onclick={() => cere(reseteazaPozitiile())}>Resetează pozițiile</button>
         </h2>
         <Directie lateral={primul.lateral} inaltime={primul.inaltime} {...limite} zona={stare.eveniment.montaje[alese[0]].zona}
@@ -235,11 +290,20 @@
   {/if}
 {/if}
 {#if eroare}<p class="eroare" role="alert">{eroare}</p>{/if}
+{#if bula}<p class="bula" role="status" style:left="{bula.left}px" style:top={bula.top === undefined ? undefined : `${bula.top}px`}
+  style:bottom={bula.bottom === undefined ? undefined : `${bula.bottom}px`}>{bula.text}</p>{/if}
 
 <style>
   header { display: flex; align-items: center; gap: 8px; padding: 10px 16px; }
   h1 { font-size: 19px; font-weight: 750; letter-spacing: -0.01em; }
-  .cutie { margin: 0 auto 0 12px; color: var(--text-2); }
+  .cutie { min-width: 0; margin: 0 auto 0 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
+  header > :not(.cutie) { flex: none; }
+  .intreaba { width: 34px; height: 34px; border-radius: 50%; background: var(--panou); color: var(--text-2); font-size: 17px; font-weight: 700; }
+  .intreaba:hover, .intreaba[aria-pressed='true'] { background: var(--panou-2); color: var(--text); }
+  .bula {
+    position: fixed; z-index: 30; max-width: 340px; padding: 10px 14px; border-radius: 10px; pointer-events: none;
+    background: var(--accent); color: var(--pe-accent); font-weight: 500; box-shadow: 0 8px 30px #0007;
+  }
   .rau { color: var(--rau); }
   .simplu { padding: 7px 12px; border-radius: 8px; color: var(--text-2); }
   .simplu[aria-current] { background: var(--panou); color: var(--text); font-weight: 600; }

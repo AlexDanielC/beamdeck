@@ -8,7 +8,7 @@ use crate::profil::Profil;
 use serde::{Deserialize, Serialize};
 
 /// Câte momente încap în panou.
-pub const MOMENTE_MAX: usize = 12;
+pub const MOMENTE_MAX: usize = 15;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -92,11 +92,44 @@ pub fn initiale(p: &Profil, clasice: &[Importata]) -> Vec<Moment> {
             ..Moment::default()
         },
         Moment {
+            nume: "Hora / Populară".into(),
+            // Hora e în cerc: beam-urile se țin unul după altul, în culorile tricolorului.
+            miscare: Some(proprie(Fel::Cerc)),
+            reglaje: Some(Reglaje { viteza: 8.0, marime: 40.0, decalaj: 0.12, mod_: Mod::Impreuna }),
+            culori: joc(FelCulori::Alearga, &["Roșu", "Galben", "Albastru"], 30.0, false),
+            variante: vec![proprie(Fel::Cerc), clasica("Cerc larg"), clasica("Stea 8 ring")],
+            ..Moment::default()
+        },
+        Moment {
+            nume: "Disco / Retro".into(),
+            miscare: Some(proprie(Fel::Opt)),
+            reglaje: Some(Reglaje { viteza: 6.0, marime: 50.0, decalaj: 0.07, mod_: Mod::Oglinda }),
+            culori: joc(FelCulori::Alearga, &["Magenta", "Cyan", "Galben", "Verde"], 120.0, false),
+            variante: vec![proprie(Fel::Opt), clasica("Infinit 8"), proprie(Fel::Clepsidra)],
+            ..Moment::default()
+        },
+        Moment {
+            nume: "Rock".into(),
+            miscare: Some(proprie(Fel::ZigZag)),
+            reglaje: Some(Reglaje { viteza: 6.0, marime: 45.0, decalaj: 0.06, mod_: Mod::Alternativ }),
+            culori: joc(FelCulori::Alternativ, &["Alb", "Roșu"], 90.0, false),
+            variante: vec![proprie(Fel::ZigZag), clasica("L-R zig zag"), clasica("U-D zig zag"), proprie(Fel::Vertical)],
+            ..Moment::default()
+        },
+        Moment {
             nume: "Masă".into(),
             miscare: Some(proprie(Fel::Plimbare)),
             reglaje: Some(Reglaje { viteza: 1.2, marime: 35.0, decalaj: 0.75, mod_: Mod::Impreuna }),
             culori: joc(FelCulori::Toate, &["Lavandă", "Albastru", "Alb cald"], 2.0, true),
             variante: vec![proprie(Fel::Plimbare), clasica("Slow Move"), clasica("Special lent"), clasica("Ring lent")],
+            ..Moment::default()
+        },
+        Moment {
+            nume: "Ursitoare".into(),
+            miscare: Some(clasica("Stea magică")),
+            reglaje: Some(ritm("Stea magică", 1.0)),
+            culori: joc(FelCulori::Toate, &["Lavandă", "Albastru închis", "Cyan"], 3.0, true),
+            variante: vec![clasica("Stea magică"), proprie(Fel::Plimbare), clasica("Slow Move")],
             ..Moment::default()
         },
         Moment {

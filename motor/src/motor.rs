@@ -68,6 +68,8 @@ pub struct Stare {
     pub momente: Vec<Moment>,
     /// Momentul pornit ultima dată.
     pub moment: Option<usize>,
+    /// Lista e a utilizatorului (a adăugat, a șters sau a mutat momente): nu se mai ia din versiunea nouă.
+    pub momente_proprii: bool,
 }
 
 /// O modificare cerută din interfață; ce lipsește rămâne neschimbat.
@@ -186,6 +188,7 @@ impl Motor {
                 importate: Vec::new(),
                 momente: Vec::new(),
                 moment: None,
+                momente_proprii: false,
             },
             profil,
             faza: 0.0,
@@ -354,6 +357,7 @@ impl Motor {
             None if s.momente.len() < MOMENTE_MAX => {
                 let nume = format!("Moment {}", s.momente.len() + 1);
                 self.stare.momente.push(Moment { nume, variante: fel.iter().cloned().collect(), miscare: fel, ..nou });
+                self.stare.momente_proprii = true;
                 self.stare.momente.len() - 1
             }
             None => return None,
@@ -371,10 +375,11 @@ impl Motor {
     }
 
     /// Momentele salvate pe calculator, cu cel pornit ultima dată.
-    pub fn pune_momente(&mut self, momente: Vec<Moment>, moment: Option<usize>) {
+    pub fn pune_momente(&mut self, momente: Vec<Moment>, moment: Option<usize>, proprii: bool) {
         let activ = moment.and_then(|i| momente.get(i)).map(|m| m.nume.clone());
         let initiale = momente::initiale(&self.profil, &self.importate);
-        if !momente.is_empty() && momente.iter().all(|m| !m.modificat) {
+        self.stare.momente_proprii = proprii && !momente.is_empty();
+        if !momente.is_empty() && !proprii && momente.iter().all(|m| !m.modificat) {
             // Neatinse deloc: toate din versiunea de acum, cu ordinea ei.
             self.stare.momente = initiale;
         } else if !momente.is_empty() {
@@ -386,6 +391,68 @@ impl Motor {
                 .collect();
         }
         self.stare.moment = activ.and_then(|n| self.stare.momente.iter().position(|m| m.nume == n));
+    }
+
+    /// Scoate un moment; îl întoarce, ca fereastra să-l poată pune la loc („Anulează”).
+    pub fn sterge_moment(&mut self, i: usize) -> Option<Moment> {
+        if i >= self.stare.momente.len() {
+            return None;
+        }
+        self.atins = 0.0;
+        let m = self.stare.momente.remove(i);
+        self.stare.moment = match self.stare.moment {
+            Some(k) if k == i => None,
+            Some(k) if k > i => Some(k - 1),
+            k => k,
+        };
+        self.stare.momente_proprii = true;
+        Some(m)
+    }
+
+    /// Pune un moment înapoi pe locul lui (după „Anulează”).
+    pub fn insereaza_moment(&mut self, i: usize, m: Moment) {
+        if self.stare.momente.len() >= MOMENTE_MAX {
+            return;
+        }
+        let i = i.min(self.stare.momente.len());
+        self.stare.momente.insert(i, m);
+        if let Some(k) = self.stare.moment.filter(|&k| k >= i) {
+            self.stare.moment = Some(k + 1);
+        }
+        self.stare.momente_proprii = true;
+    }
+
+    /// Mută un moment în alt loc; tastele 1–9 urmează noua ordine.
+    pub fn muta_moment(&mut self, din: usize, la: usize) {
+        let n = self.stare.momente.len();
+        if din >= n || la >= n || din == la {
+            return;
+        }
+        self.atins = 0.0;
+        let activ = self.stare.moment.map(|k| k == din);
+        let m = self.stare.momente.remove(din);
+        self.stare.momente.insert(la, m);
+        self.stare.moment = match (self.stare.moment, activ) {
+            (_, Some(true)) => Some(la),
+            (Some(k), _) if din < k && k <= la => Some(k - 1),
+            (Some(k), _) if la <= k && k < din => Some(k + 1),
+            (k, _) => k,
+        };
+        self.stare.momente_proprii = true;
+    }
+
+    /// Mișcările prin care trece momentul când e lăsat singur. Cea a momentului rămâne prima.
+    pub fn pune_variante(&mut self, i: usize, variante: Vec<String>) {
+        let importate = &self.importate;
+        let Some(m) = self.stare.momente.get_mut(i) else { return };
+        let mut lista: Vec<String> = m.miscare.iter().cloned().collect();
+        for v in variante {
+            if !lista.contains(&v) && Forma::din(&v, importate).is_some() {
+                lista.push(v);
+            }
+        }
+        m.variante = lista;
+        m.modificat = true;
     }
 
     /// Lăsat singur, trece rar la următoarea variantă a momentului.
@@ -821,7 +888,7 @@ mod tests {
     fn momentele_initiale_pornesc_tot() {
         let mut m = motor();
         let nume: Vec<_> = m.stare().momente.iter().map(|x| x.nume.clone()).collect();
-        assert_eq!(nume, ["Primul dans", "Intrarea mirilor", "Dans lent / Blues", "Club", "Manele", "Masă", "Tort"]);
+        assert_eq!(nume, ["Primul dans", "Intrarea mirilor", "Dans lent / Blues", "Club", "Manele", "Hora / Populară", "Disco / Retro", "Rock", "Masă", "Ursitoare", "Tort"]);
         // Ce nu ține de moment rămâne cum l-a lăsat omul.
         let fascicul = Schimbare { intensitate: Some(0.6), gobo: Some(3), prisma: Some(true), frost: Some(true), focus: Some(0.2), ..Default::default() };
         m.aplica(&[0, 1, 2, 3], &fascicul);
@@ -855,13 +922,13 @@ mod tests {
         // Neatinse deloc: noua ordine, iar momentul pornit rămâne același, oriunde ar fi ajuns.
         let mut inversate = m.stare().momente.clone();
         inversate.reverse();
-        m.pune_momente(inversate, Some(0));
-        assert_eq!((m.stare().momente[0].nume.as_str(), m.stare().moment), ("Primul dans", Some(6)));
+        m.pune_momente(inversate, Some(0), false);
+        assert_eq!((m.stare().momente[0].nume.as_str(), m.stare().moment), ("Primul dans", Some(10)));
         let mut vechi = m.stare().momente.clone();
         vechi[0].culori.pornit = true;
         vechi[1].culori.culori = vec![5, 3];
         vechi[1].modificat = true;
-        m.pune_momente(vechi, Some(1));
+        m.pune_momente(vechi, Some(1), false);
         let x = &m.stare().momente;
         assert!(!x[0].culori.pornit, "cel neschimbat e corectat");
         assert_eq!(x[1].culori.culori, [5, 3], "cel salvat de utilizator rămâne");
@@ -881,16 +948,45 @@ mod tests {
         assert_eq!(x.variante[0], "stea", "mișcarea nouă e prima variantă");
         assert_eq!(x.reglaje.as_ref().map(|r| (r.viteza, r.mod_)), Some((9.0, Mod::Oglinda)));
         // Unul nou se adaugă la sfârșit.
-        assert_eq!(m.salveaza_moment(None, 0), Some(7));
-        m.redenumeste_moment(7, "  Hora  ");
-        m.redenumeste_moment(7, "   ");
-        assert_eq!(m.stare().momente[7].nume, "Hora");
+        assert_eq!(m.salveaza_moment(None, 0), Some(11));
+        m.redenumeste_moment(11, "  Botez  ");
+        m.redenumeste_moment(11, "   ");
+        assert_eq!(m.stare().momente[11].nume, "Botez");
+        assert!(m.stare().momente_proprii);
         // Pornit din nou, face exact ce s-a salvat.
         m.misca(cerc(true, 2.0, 10.0, 0.0));
         m.alege_moment(3);
         assert_eq!(m.stare().miscare.reglaje["stea"].viteza, 9.0);
         // Gobo-ul nu ține de moment: rămâne cel de acum.
         assert_eq!((m.stare().aparate[1].gobo, m.stare().aparate[3].gobo), (4, 0));
+    }
+
+    #[test]
+    fn momentele_se_sterg_se_muta_si_isi_aleg_variantele() {
+        let mut m = motor();
+        m.alege_moment(3); // Club
+        // Ștergerea și „Anulează”.
+        let tort = m.sterge_moment(10).unwrap();
+        assert_eq!((tort.nume.as_str(), m.stare().momente.len(), m.stare().moment), ("Tort", 10, Some(3)));
+        let blues = m.sterge_moment(2).unwrap();
+        assert_eq!(m.stare().moment, Some(2), "Club a urcat un loc");
+        m.insereaza_moment(2, blues);
+        assert_eq!((m.stare().momente[2].nume.as_str(), m.stare().moment), ("Dans lent / Blues", Some(3)));
+        // Mutarea: momentul pornit merge cu el, celelalte se dau un loc.
+        m.muta_moment(3, 0);
+        assert_eq!((m.stare().momente[0].nume.as_str(), m.stare().moment), ("Club", Some(0)));
+        m.muta_moment(1, 4);
+        assert_eq!(m.stare().momente[4].nume, "Primul dans");
+        assert_eq!(m.stare().moment, Some(0));
+        // Variantele: cea a momentului rămâne prima; ce nu există se ignoră.
+        m.pune_variante(0, vec!["stea".into(), "nu-exista".into(), "tot_ringul".into(), "cerc".into()]);
+        assert_eq!(m.stare().momente[0].variante, ["tot_ringul", "stea", "cerc"]);
+        assert!(m.stare().momente[0].modificat);
+        // După repornire rămâne lista utilizatorului, cu ordinea ei, chiar dacă momentele nu au fost schimbate.
+        let (lista, activ) = (m.stare().momente.clone(), m.stare().moment);
+        let mut alt = motor();
+        alt.pune_momente(lista.clone(), activ, true);
+        assert_eq!(alt.stare().momente.iter().map(|x| &x.nume).collect::<Vec<_>>(), lista.iter().map(|x| &x.nume).collect::<Vec<_>>());
     }
 
     #[test]

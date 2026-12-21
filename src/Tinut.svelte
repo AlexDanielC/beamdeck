@@ -1,12 +1,14 @@
 <script lang="ts">
   // Buton care merge doar cât e ținut apăsat, cu mouse-ul sau cu tasta lui (aceleași taste ca în LumiDMX).
-  let { nume, tasta, eticheta, apasat, pune }: {
+  let { nume, tasta, eticheta, apasat, pune, ghid }: {
     nume: string
     /** Numele tastei, ca în KeyboardEvent.key: ' ', 'Shift', 'Control'. */
     tasta: string
     /** Cum scrie pe buton. */
     eticheta: string
     apasat: boolean; pune: (da: boolean) => void
+    /** Reperul pentru Ajutor. */
+    ghid?: string
   } = $props()
   const aMea = (e: KeyboardEvent) => e.key === tasta
   // Tastele nu au voie să ajungă la câmpurile de text sau să apese butonul care are focusul.
@@ -25,7 +27,7 @@
 
 <svelte:window onkeydown={jos} onkeyup={sus} />
 
-<button class:apasat title="Ține apăsat" onpointerdown={(e) => { if (e.button === 0) { e.currentTarget.setPointerCapture(e.pointerId); pune(true) } }}
+<button class:apasat title="Ține apăsat" data-ghid={ghid} onpointerdown={(e) => { if (e.button === 0) { e.currentTarget.setPointerCapture(e.pointerId); pune(true) } }}
   onlostpointercapture={() => pune(false)} onkeydown={(e) => { if (e.key === 'Enter') e.preventDefault() }}>
   {nume}<kbd>{eticheta}</kbd>
 </button>

@@ -27,6 +27,9 @@ const MOMENTE: &str = "momente.json";
 struct Momente {
     momente: Vec<Moment>,
     moment: Option<usize>,
+    /// Lista e a utilizatorului: nu se înlocuiește cu cea din versiunea nouă.
+    #[serde(default)]
+    proprii: bool,
 }
 
 #[derive(Clone)]
@@ -122,6 +125,34 @@ fn redenumeste_moment(comun: State<Comun>, i: usize, nume: String) -> Stare {
     m.stare().clone()
 }
 
+#[tauri::command]
+fn sterge_moment(comun: State<Comun>, i: usize) -> (Stare, Option<Moment>) {
+    let mut m = blocheaza(&comun.motor);
+    let sters = m.sterge_moment(i);
+    (m.stare().clone(), sters)
+}
+
+#[tauri::command]
+fn insereaza_moment(comun: State<Comun>, i: usize, moment: Moment) -> Stare {
+    let mut m = blocheaza(&comun.motor);
+    m.insereaza_moment(i, moment);
+    m.stare().clone()
+}
+
+#[tauri::command]
+fn muta_moment(comun: State<Comun>, din: usize, la: usize) -> Stare {
+    let mut m = blocheaza(&comun.motor);
+    m.muta_moment(din, la);
+    m.stare().clone()
+}
+
+#[tauri::command]
+fn pune_variante(comun: State<Comun>, i: usize, variante: Vec<String>) -> Stare {
+    let mut m = blocheaza(&comun.motor);
+    m.pune_variante(i, variante);
+    m.stare().clone()
+}
+
 /// Starea de acum: lăsat singur, motorul schimbă singur mișcarea, iar fereastra trebuie să afle.
 #[tauri::command]
 fn stare(comun: State<Comun>) -> Stare {
@@ -201,7 +232,7 @@ fn bucla_salvare(comun: Comun, folder: PathBuf) {
             s.eveniment.clone(),
             Miscare { pornita: false, ..s.miscare.clone() },
             s.jocuri.clone().opreste(),
-            Momente { momente: s.momente.clone(), moment: s.moment },
+            Momente { momente: s.momente.clone(), moment: s.moment, proprii: s.momente_proprii },
         )
     };
     let mut salvat = de_salvat();
@@ -308,9 +339,9 @@ fn main() {
                 }
                 if let Some(x) = citeste::<Momente>(&folder.join(MOMENTE)) {
                     let mut m = blocheaza(&comun.motor);
-                    m.pune_momente(x.momente, x.moment);
+                    m.pune_momente(x.momente, x.moment, x.proprii);
                     // O repornire (și una din greșeală, în mijlocul petrecerii) continuă cu momentul de dinainte.
-                    if let Some(i) = x.moment {
+                    if let Some(i) = m.stare().moment {
                         m.alege_moment(i);
                     }
                 }
@@ -335,7 +366,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             porneste, aplica, misca, stinge, porneste_test, canal_test, opreste_test, lampa, alege_cutia, lista_usb,
             pune_eveniment, arata, joaca, tine, reseteaza_pozitiile, alege_moment, salveaza_moment,
-            redenumeste_moment, stare
+            redenumeste_moment, stare, sterge_moment, insereaza_moment, muta_moment, pune_variante
         ])
         .run(tauri::generate_context!())
         .expect("pornirea ferestrei");

@@ -41,3 +41,7 @@ aside .bifa input { width: 18px; height: 18px; margin: 0; accent-color: var(--ac
 fieldset { border: 0; padding: 0; min-width: 0; transition: opacity 0.12s; }
 fieldset:disabled { opacity: 0.4; }
 .reglaje { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+
+/* Ajutorul arată unde e un buton: clipește câteva secunde. */
+.ghid-arata { outline: 3px solid var(--accent) !important; outline-offset: 2px; animation: ghid-clipeste 0.8s ease-in-out 6; }
+@keyframes ghid-clipeste { 50% { outline-color: transparent; } }
