@@ -24,7 +24,8 @@ Luminile trebuie să poată merge singure ore întregi; cine vrea, trece pe la l
 | Limite de mișcare | Da, pe evenimentul curent; nu se păstrează la următorul |
 | Ghid | În aplicație; un clic duce la opțiune și o evidențiază. Texte scurte de ajutor unde e cazul. **Ales la 21.12.2026:** panoul „Ajutor” (butonul „?”), cu întrebări scurte; clicul arată butonul și răspunsul lângă el |
 | Modul Editare | În mod obișnuit merge tot, doar momentele nu se salvează, șterg sau mută; „Editează momentele” le deschide. **Fără PIN** (renunțat la 22.12.2026: nimeni nu umblă la laptop, iar pentru colegi ar fi complicat). Numele momentelor nu se editează: în moment se schimbă doar mișcarea și culorile, cu vitezele lor. Ștergerea fără confirmare, cu „Anulează” câteva secunde; ordinea prin tragere; variantele alese de mână |
-| Tema | Întunecată implicit, cu variantă deschisă |
+| Tema | Întunecată implicit, cu variantă deschisă; se schimbă dintr-un comutator mic (lună/soare) |
+| Bara de sus | **Hotărât la 22.12.2026:** premium, cu iconițe; paginile se numesc **Control live**, **Setup eveniment**, **DMX și teste**; **Blackout mereu evidențiat** (cel mai important buton); tema = comutator mic; „Ajutor” scris lângă iconiță; logo-ul se face separat, mai târziu |
 | Controller MIDI | Da, la un moment dat; mouse-ul și tastatura trebuie să fie suficiente |
 | Spre final | Sincron cu muzica, control de pe telefon, mașina de baloane cu fum (DMX) |
 | Tehnic | **Tauri + Rust** (aprobat): un `.exe` mic, potrivit pentru laptopuri slabe |
@@ -50,7 +51,7 @@ Beam-urile „230 7R” sunt fabricate de mai multe firme, cu tabele DMX diferit
 - **Configurațiile (profilurile de aparate) sunt fișiere separate de cod**, ca să poată fi vândute și adăugate individual, legate de licență.
 - **Efecte, nu liste de pași:** formă + viteză + mărime + centru + decalaj, pe 16 biți.
 - **Straturi independente:** poziție/mișcare, culoare, gobo, prismă, intensitate, strobo.
-- **„Evenimentul de azi”:** câte beam-uri, schelă sau case, limite. Butonul „Eveniment nou” le șterge. Se păstrează la o repornire accidentală.
+- **„Setup eveniment”** (fostul „Evenimentul de azi”): câte beam-uri, schelă sau case, limite. Butonul „Eveniment nou” le șterge. Se păstrează la o repornire accidentală.
 - **Mers nesupravegheat:** laptopul nu adoarme, cutia DMX se reconectează singură, la repornire se reia ultima stare.
 - **Simulator** ușor, care se poate opri pe laptopurile slabe.
 - **Licență verificabilă fără internet**, legată de calculator.
@@ -66,8 +67,10 @@ Beam-urile „230 7R” sunt fabricate de mai multe firme, cu tabele DMX diferit
 | 0.6.0 (de verificat pe aparat) | Mișcări și culori, runda a doua: mișcările lui Toni incluse în program, mișcări noi legate, moduri, blitz nou, strobo alb, jumătăți de culoare, blackout, resetarea pozițiilor | da, la final |
 | 0.7.0 (de verificat pe aparat) | Momente, lăsat singur, laptopul nu adoarme, revenire după repornire | da, la final |
 | 0.8.0 ✅ | Modul Editare (șterge, mută, variante; PIN-ul scos în 0.8.1), momente noi, Ajutorul cu evidențiere | nu |
-| 0.9.0 | Adăugarea altor aparate, logo-ul firmei, controller MIDI | parțial |
-| 0.10.0 | Probe de câteva ore, pe ambele laptopuri vechi | **da** |
+| 0.9.0 ✅ | Interfață: bara de sus refăcută (Control live, Setup eveniment, DMX și teste; Blackout mereu evidențiat), simulator cu mișcarea motoarelor | nu |
+| 0.10.0 | Interfață, runda a doua: logo-ul BeamDeck și restul butoanelor | nu |
+| 0.11.0 | Adăugarea altor aparate, logo-ul firmei, controller MIDI | parțial |
+| 0.12.0 | Probe de câteva ore, pe ambele laptopuri vechi | **da** |
 | 1.0.0 | Primul eveniment, cu softul vechi ca rezervă | da |
 | după 1.0 | Mașina de baloane, telefon, sincron cu muzica, licență și perioadă de probă, semnătură digitală, Mac | – |
 
@@ -77,6 +80,6 @@ Modelul cutiei DMX (probabil una generică, fără marcă).
 **Rămas deschis la 21.12.2026, după 0.6.0:**
 - **Momentele (0.7.0, după):** Alex le încearcă și le reglează cu „Salvează în moment”; din 0.8.0 se și șterg, mută și își aleg variantele, în Editare.
 - **Pe beam-ul real:** pozițiile de jumătate de culoare (între două culori) și viteza roții care se rotește singură (canalul de culoare 200–255); cât de repede ajung beam-urile la loc după blackout.
-- **Proba pe un beam real**, cu pagina „Cutie și test”. De confirmat: sensul stânga–dreapta pe schelă și pe case, canalele, culorile, ce face canalul de claritate, sensul de rotire a prismei.
+- **Proba pe un beam real**, cu pagina „DMX și teste”. De confirmat: sensul stânga–dreapta pe schelă și pe case, canalele, culorile, ce face canalul de claritate, sensul de rotire a prismei.
 - **Desenele gobo-urilor** sunt inventate; se înlocuiesc cu cele adevărate.
 - **Schimbarea culorii pe întuneric:** dacă se văd culorile intermediare ale roții, lumina se stinge o clipă la fiecare schimbare.

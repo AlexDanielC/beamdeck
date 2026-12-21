@@ -1,5 +1,17 @@
 # Istoricul versiunilor
 
+## 0.9.0 – 22.12.2026
+Bara de sus, refăcută.
+- Paginile au nume și iconițe noi, într-un singur bloc, la mijloc:
+  - **Control live** (înainte „Lumini”);
+  - **Setup eveniment** (înainte „Evenimentul de azi”);
+  - **DMX și teste** (înainte „Cutie și test”).
+- **BLACKOUT** e mereu evidențiat: roșu închis cu iconița de pornire/oprire; cât e blackout, roșu plin, pulsând.
+- Starea cutiei DMX e o etichetă cu bulină: verde = conectată, galbenă = lipsește (doar simulator), roșie = problemă.
+- Tema e un comutator mic, cu lună și soare. Simulatorul se arată sau se ascunde din butonul cu cub. „Ajutor” are text și iconiță.
+- **Simulatorul mișcă beam-urile ca motoarele reale:** capetele pornesc, accelerează și frânează (până la 250°/s), nu mai sar dintr-un loc în altul. La blackout se vede cum se întorc și se opresc, iar la revenire cum pleacă înapoi pe întuneric și se aprind când au ajuns.
+- Ajutor: o întrebare nouă despre ascunderea simulatorului; numele paginilor sunt la zi.
+
 ## 0.8.1 – 22.12.2026
 - Fără PIN: „Editează momentele” se deschide direct.
 - În Editare nu se mai schimbă numele momentelor (creionul a dispărut). Salvarea peste un moment îi păstrează numele; doar un moment nou primește nume.

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte'
   import Ajutor from './Ajutor.svelte'
+  import Antet from './Antet.svelte'
   import Aparate from './Aparate.svelte'
   import Directie from './Directie.svelte'
   import Eveniment from './Eveniment.svelte'
@@ -11,7 +12,7 @@
   import Reglaj from './Reglaj.svelte'
   import {
     alegeCutia, alegeMoment, aplica, ascultaCutia, citeste, inaltimi, insereazaMoment, joaca, misca, mutaMoment, porneste, puneEveniment, puneVariante,
-    redenumesteMoment, reseteazaPozitiile, salveazaMoment, citesteStarea, stergeMoment, stinge, textCutie, tine,
+    redenumesteMoment, reseteazaPozitiile, salveazaMoment, citesteStarea, stergeMoment, stinge, tine,
     type Aparat, type Eveniment as DateEveniment, type Jocuri, type Miscare, type Profil, type Stare, type StareCutie,
   } from './motor'
   import type { Intrebare } from './ghid'
@@ -213,27 +214,8 @@
 <svelte:window onblur={daDrumul} onkeydown={tastaMoment} onpointerdown={() => { if (bula) gataBula() }} />
 
 {#if stare && profil && primul && limite}
-  <header>
-    <h1>BeamDeck</h1>
-    <p class="cutie" class:rau={cutie.fel !== 'conectata' && cutie.fel !== 'lipsa' && cutie.fel !== ''} role="status">
-      {textCutie(cutie)}{cutie.fel === 'lipsa' ? ': luminile merg doar în simulator' : ''}
-    </p>
-    <button class="stinge" data-ghid="blackout" aria-pressed={stare.stins} title={stare.stins ? 'Beam-urile se întorc unde erau și se aprind' : 'Stinge tot, pune mișcările pe pauză și lasă beam-urile drepte'} onclick={() => cere(stinge(!stare!.stins))}>
-      {stare.stins ? 'Aprinde la loc' : 'Blackout'}
-    </button>
-    <nav>
-      {#each [['lumini', 'Lumini'], ['eveniment', 'Evenimentul de azi'], ['aparate', 'Cutie și test']] as const as [p, nume] (p)}
-        <button class="simplu" data-ghid="nav-{p}" aria-current={pagina === p ? 'page' : undefined} onclick={() => { pagina = p; gataBula() }}>{nume}</button>
-      {/each}
-    </nav>
-    {#if pagina !== 'aparate'}
-      <button class="simplu" onclick={() => (simulator = !simulator)}>{simulator ? 'Ascunde simulatorul' : 'Arată simulatorul'}</button>
-    {/if}
-    <button class="simplu" onclick={() => (tema = tema === 'intunecata' ? 'deschisa' : 'intunecata')}>
-      {tema === 'intunecata' ? 'Temă deschisă' : 'Temă întunecată'}
-    </button>
-    <button class="intreaba" aria-pressed={ajutor} title="Ajutor: întrebări scurte despre program" aria-label="Ajutor" onclick={() => (ajutor = !ajutor)}>?</button>
-  </header>
+  <Antet {cutie} stins={stare.stins} {pagina} alegePagina={(p) => { pagina = p; gataBula() }} stinge={() => cere(stinge(!stare!.stins))}
+    bind:simulator bind:tema bind:ajutor />
   {#if ajutor}<Ajutor inchide={() => (ajutor = false)} arata={arataGhid} />{/if}
 
   {#if pagina === 'aparate'}<Aparate {profil} aparate={stare.aparate.slice(0, active)} {cutie} />{:else}
@@ -294,21 +276,10 @@
   style:bottom={bula.bottom === undefined ? undefined : `${bula.bottom}px`}>{bula.text}</p>{/if}
 
 <style>
-  header { display: flex; align-items: center; gap: 8px; padding: 10px 16px; }
-  h1 { font-size: 19px; font-weight: 750; letter-spacing: -0.01em; }
-  .cutie { min-width: 0; margin: 0 auto 0 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
-  header > :not(.cutie) { flex: none; }
-  .intreaba { width: 34px; height: 34px; border-radius: 50%; background: var(--panou); color: var(--text-2); font-size: 17px; font-weight: 700; }
-  .intreaba:hover, .intreaba[aria-pressed='true'] { background: var(--panou-2); color: var(--text); }
   .bula {
     position: fixed; z-index: 30; max-width: 340px; padding: 10px 14px; border-radius: 10px; pointer-events: none;
     background: var(--accent); color: var(--pe-accent); font-weight: 500; box-shadow: 0 8px 30px #0007;
   }
-  .rau { color: var(--rau); }
-  .simplu { padding: 7px 12px; border-radius: 8px; color: var(--text-2); }
-  .simplu[aria-current] { background: var(--panou); color: var(--text); font-weight: 600; }
-  nav { display: flex; gap: 4px; }
-  .simplu:hover { background: var(--panou); color: var(--text); }
 
   main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 12px; padding: 0 12px 12px; }
   .stanga { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
@@ -328,9 +299,6 @@
 
   aside { overflow-y: auto; border-radius: 12px; background: var(--panou); padding: 12px 16px; scrollbar-width: thin; scrollbar-color: var(--linie) transparent; }
 
-  .stinge { min-width: 170px; padding: 10px 16px; border-radius: 8px; background: var(--panou-2); font-weight: 650; font-size: 16px; }
-  .stinge:not([aria-pressed='true']):hover { background: var(--linie); }
-  .stinge[aria-pressed='true'] { background: var(--alarma); color: #fff; }
 
   .mic { padding: 3px 10px; border-radius: 7px; background: var(--panou-2); color: var(--text); font-size: 13px; font-weight: 600; }
   .mic:hover { background: var(--linie); }

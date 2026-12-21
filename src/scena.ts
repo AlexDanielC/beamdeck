@@ -59,7 +59,18 @@ const punctPata = /* glsl */ `
     #include <colorspace_fragment>
   }`
 
-interface Cap { lumina?: Lumina; culoare: string; rot: number; peCase: boolean; baza: T.MeshLambertMaterial; pan: T.Group; cap: T.Group; con: T.Mesh; lentila: T.Mesh; pata: T.Mesh; mat: T.ShaderMaterial }
+/**
+ * Motoarele capului, ca la un beam adevărat: pornesc, accelerează până la viteza maximă și frânează înainte să ajungă.
+ * Viteza se potrivește cu cea după care motorul așteaptă să aprindă lumina la loc după blackout.
+ */
+const VITEZA_MAX = 250
+const ACCELERATIE = 2500
+
+interface Cap {
+  lumina?: Lumina; culoare: string; rot: number
+  /** Unde stă capul acum (lateral, înălțime), pe drumul spre ce cere semnalul, și cât de repede merge. */
+  poz?: [number, number]; vit: [number, number]
+  peCase: boolean; baza: T.MeshLambertMaterial; pan: T.Group; cap: T.Group; con: T.Mesh; lentila: T.Mesh; pata: T.Mesh; mat: T.ShaderMaterial }
 
 export class Scena {
   private randare: T.WebGLRenderer
@@ -194,7 +205,7 @@ export class Scena {
     )
     aparat.add(pan)
     this.montaj.add(aparat, pata)
-    return { culoare: 'ffffff', rot: 0, peCase, baza: matBaza, pan, cap, con, lentila, pata, mat }
+    return { culoare: 'ffffff', rot: 0, vit: [0, 0], peCase, baza: matBaza, pan, cap, con, lentila, pata, mat }
   }
 
   /** Beam-ul de sub mouse: întâi corpurile, apoi fasciculele. -1 dacă nu e niciunul. */
@@ -264,16 +275,9 @@ export class Scena {
     lumini.forEach((l, i) => {
       const c = this.capete[i]
       if (!c) return
-      c.pan.rotation.y = (c.peCase ? -l.lateral : l.lateral) * RAD
-      c.cap.rotation.x = -(c.peCase ? 180 - l.inaltime : l.inaltime) * RAD
-      c.pan.updateWorldMatrix(true, true)
-      const o = c.con.getWorldPosition(new T.Vector3())
-      const d = new T.Vector3(0, -1, 0).transformDirection(c.con.matrixWorld)
-      const { t, n } = this.lovitura(o, d)
-      const aprins = l.intensitate > 0
-      c.con.visible = c.pata.visible = aprins
-      c.con.scale.set(1, t, 1)
       c.lumina = l
+      c.poz ??= [l.lateral, l.inaltime]
+      c.con.visible = c.pata.visible = l.intensitate > 0
       this.coloreaza(c, l.hex, l.hex2)
       const u = c.mat.uniforms
       u.larg.value = (l.prisma ? 5 : 1) * (l.frost ? 1.7 : 1)
@@ -284,10 +288,42 @@ export class Scena {
       if (l.gobo) u.gobo.value = this.desen(l.gobo - 1)
       c.pata.scale.setScalar(u.larg.value)
       this.aprinde(c, l.intensitate)
-      c.pata.position.copy(o).addScaledVector(d, t).addScaledVector(n, 0.02 + i * 0.002)
-      c.pata.lookAt(c.pata.position.clone().add(n))
+      this.aseaza(c, i)
     })
     this.cere()
+  }
+
+  /** Întoarce capul în poziția în care e acum și pune fasciculul și pata de lumină unde cad. */
+  private aseaza(c: Cap, i: number) {
+    const [lateral, inaltime] = c.poz!
+    c.pan.rotation.y = (c.peCase ? -lateral : lateral) * RAD
+    c.cap.rotation.x = -(c.peCase ? 180 - inaltime : inaltime) * RAD
+    c.pan.updateWorldMatrix(true, true)
+    const o = c.con.getWorldPosition(new T.Vector3())
+    const d = new T.Vector3(0, -1, 0).transformDirection(c.con.matrixWorld)
+    const { t, n } = this.lovitura(o, d)
+    c.con.scale.set(1, t, 1)
+    c.pata.position.copy(o).addScaledVector(d, t).addScaledVector(n, 0.02 + i * 0.002)
+    c.pata.lookAt(c.pata.position.clone().add(n))
+  }
+
+  /** Un pas al motoarelor spre poziția cerută; spune dacă încă se mișcă. */
+  private misca(c: Cap, i: number, dt: number) {
+    const l = c.lumina
+    if (!l || !c.poz) return false
+    const tinta = [l.lateral, l.inaltime]
+    let merge = false
+    for (const k of [0, 1]) {
+      const rest = tinta[k] - c.poz[k]
+      // Cât de repede poate merge acum ca să mai apuce să frâneze până la țintă.
+      const dorit = Math.sign(rest) * Math.min(VITEZA_MAX, Math.sqrt(2 * ACCELERATIE * Math.abs(rest)))
+      const schimbare = dorit - c.vit[k]
+      c.vit[k] += Math.sign(schimbare) * Math.min(Math.abs(schimbare), ACCELERATIE * dt)
+      c.poz[k] += c.vit[k] * dt
+      if (Math.abs(tinta[k] - c.poz[k]) < 0.05 && Math.abs(c.vit[k]) < 8) { c.poz[k] = tinta[k]; c.vit[k] = 0 } else merge = true
+    }
+    this.aseaza(c, i)
+    return merge
   }
 
   private coloreaza(c: Cap, hex: string, hex2: string | null) {
@@ -322,6 +358,11 @@ export class Scena {
     const dt = Math.min(0.1, (acum - this.ultimaClipa) / 1000)
     this.ultimaClipa = acum
     let merge = false
+    // Pași mici, ca drumul să fie același și când laptopul desenează rar.
+    const pasi = Math.max(1, Math.ceil(dt * 120))
+    this.capete.forEach((c, i) => {
+      for (let k = 0; k < pasi; k++) if (this.misca(c, i, dt / pasi)) merge = true
+    })
     for (const c of this.capete) {
       const l = c.lumina
       if (!l || !l.intensitate) continue

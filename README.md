@@ -4,11 +4,11 @@ Program pentru Windows care comandă luminile de tip beam la evenimente, **pe vi
 
 ![Ecranul principal: momentul Hora / Populară pornit](docs/capturi/01-ecran-principal.png)
 
-> **Stadiul de acum (versiunea 0.8.1):** totul merge în simulator, dar **nimic nu a fost încă încercat pe beam-uri adevărate**. Până la proba pe aparate, la evenimente se folosește softul vechi.
+> **Stadiul de acum (versiunea 0.9.0):** totul merge în simulator, dar **nimic nu a fost încă încercat pe beam-uri adevărate**. Până la proba pe aparate, la evenimente se folosește softul vechi.
 
 [Istoricul versiunilor](CHANGELOG.md) · [Planul și deciziile](PLAN.md)
 
-**Cuprins:** [Pe scurt](#pe-scurt) · [Ecranul principal](#ecranul-principal) · [Momentele](#momentele) · [Lăsat singur](#lăsat-singur-de-exemplu-o-oră-și-jumătate-de-horă) · [Editează momentele](#editează-momentele) · [Mișcări](#mișcări) · [Culori](#culori) · [Lumini, strobo și blitz](#lumini-strobo-și-blitz) · [Blackout](#blackout) · [Panoul din dreapta](#panoul-din-dreapta) · [Evenimentul de azi](#evenimentul-de-azi) · [Cutie și test](#cutie-și-test) · [Ajutor](#ajutor) · [Tastele](#tastele) · [Siguranța](#siguranța-la-eveniment) · [Pentru dezvoltare](#pentru-dezvoltare)
+**Cuprins:** [Pe scurt](#pe-scurt) · [Ecranul principal](#ecranul-principal) · [Momentele](#momentele) · [Lăsat singur](#lăsat-singur-de-exemplu-o-oră-și-jumătate-de-horă) · [Editează momentele](#editează-momentele) · [Mișcări](#mișcări) · [Culori](#culori) · [Lumini, strobo și blitz](#lumini-strobo-și-blitz) · [Blackout](#blackout) · [Panoul din dreapta](#panoul-din-dreapta) · [Setup eveniment](#setup-eveniment) · [DMX și teste](#dmx-și-teste) · [Ajutor](#ajutor) · [Tastele](#tastele) · [Siguranța](#siguranța-la-eveniment) · [Pentru dezvoltare](#pentru-dezvoltare)
 
 ---
 
@@ -22,14 +22,21 @@ Program pentru Windows care comandă luminile de tip beam la evenimente, **pe vi
 ## Ecranul principal
 Ecranul are trei părți:
 
-1. **Sus:** butonul **Blackout**, paginile (Lumini, Evenimentul de azi, Cutie și test), ascunderea simulatorului, tema deschisă sau întunecată și **„?”** (Ajutor). În stânga sus scrie dacă cutia DMX e conectată.
-2. **Mijloc, stânga:** **simulatorul**, o scenă 3D cu beam-urile pe schelă. Arată exact ce trimite programul spre lumini. Sub el:
+1. **Bara de sus**, de la stânga la dreapta:
+   - numele programului și **starea cutiei DMX**: bulina e verde când cutia e conectată, galbenă când lipsește (atunci merge doar simulatorul) și roșie la o problemă;
+   - la mijloc, **cele trei pagini**, cu iconițe:
+     - **Control live:** tot ce folosești în timpul evenimentului;
+     - **Setup eveniment:** montajul de azi;
+     - **DMX și teste:** cutia și verificarea aparatelor;
+   - **BLACKOUT**, mereu evidențiat cu roșu, fiindcă e cel mai important buton;
+   - uneltele mici: **cubul** (arată sau ascunde simulatorul), **comutatorul cu lună și soare** (tema întunecată sau deschisă) și **Ajutor**.
+2. **Mijloc, stânga:** **simulatorul**, o scenă 3D cu beam-urile pe schelă. Arată exact ce trimite programul spre lumini. Capetele se mișcă la fel ca ale beam-urilor adevărate: pornesc, accelerează și frânează, nu sar dintr-un loc în altul. Sub el:
    - **Beam 1–4 și Toate:** alegi pe care le comanzi. Bulina din dreptul fiecăruia arată culoarea pe care o are acum.
    - **Strobo, Strobo alb și Blitz:** merg doar cât le ții apăsate.
 3. **Jos:** panoul cu file: **Momente**, **Mișcare**, **Culori**, **Lumini**. Bulina de lângă o filă arată că acolo merge ceva acum.
 4. **Dreapta:** culoarea, intensitatea, direcția, gobo-ul, prisma, difuzul și claritatea, pentru beam-urile alese.
 
-Butonul **„Ascunde simulatorul”** dă tot ecranul reglajelor, pentru laptopurile foarte slabe.
+Pe laptopurile foarte slabe, **cubul** din dreapta sus ascunde simulatorul. Luminile merg la fel, iar reglajele primesc tot ecranul.
 
 ## Momentele
 Momentele sunt butoanele pe care le folosești toată seara. **Un clic** (sau **tastele 1–9**, de sus sau din dreapta tastaturii) pornește momentul.
@@ -129,7 +136,7 @@ Tot aici se reglează viteza la Strobo și la Blitz.
 Dacă fereastra pierde atenția (de exemplu, treci în alt program), se opresc singure.
 
 ## Blackout
-Butonul mare de sus **stinge tot pe loc**: lumina se stinge, mișcările și jocurile stau pe pauză, iar beam-urile se așază drepte, ca oprite. **„Aprinde la loc”** (butonul devine roșu cât e blackout) le întoarce exact unde erau. Se aprind abia după ce au ajuns la loc, ca să nu se vadă drumul.
+Butonul roșu din dreapta sus **stinge tot pe loc**: lumina se stinge, mișcările și jocurile stau pe pauză, iar beam-urile se așază drepte, ca oprite. Cât e blackout, butonul e roșu plin, pulsează și scrie **„Aprinde la loc”**. Apăsat din nou, întoarce beam-urile exact unde erau. Se aprind abia după ce au ajuns la loc, ca să nu se vadă drumul. În simulator se vede cum capetele se întorc, frânează și se opresc, ca în realitate.
 
 ![Blackout](docs/capturi/07-blackout.png)
 
@@ -143,20 +150,20 @@ Se aplică beam-urilor alese sub simulator: unul, câteva sau Toate.
 - **Gobo:** desenul din fascicul, plus „Tremurat”.
 - **Prismă** (cu rotirea ei), **Difuz** și **Claritate (focus)**.
 
-## Evenimentul de azi
+## Setup eveniment
 Se reglează o dată, la montaj. Reglajele rămân până apeși **„Eveniment nou”**.
 
-![Evenimentul de azi](docs/capturi/10-eveniment.png)
+![Setup eveniment](docs/capturi/10-eveniment.png)
 
 - **Câte beam-uri folosești:** 1–4. Cu 2 beam-uri se folosesc mereu primele două adrese.
 - **Montaj:** fiecare beam poate fi **pe schelă** (atârnat) sau **pe case** (în picioare), în orice combinație. Mișcările se întorc singure ca să arate la fel. „Întoarce stânga–dreapta” e pentru beam-ul montat invers.
 - **Limite:** tragi colțurile zonei în care au voie să bată beam-urile, ca lumina să nu ajungă în ochii oamenilor sau în cameră.
 - **Aliniere:** toate beam-urile bat drept înainte, iar pe cel strâmb îl corectezi.
 
-## Cutie și test
+## DMX și teste
 Pentru pregătire și pentru probleme.
 
-![Cutie și test](docs/capturi/11-cutie-test.png)
+![DMX și teste](docs/capturi/11-cutie-test.png)
 
 - **Cutia DMX:**
   - Se caută singură pe USB.
@@ -166,7 +173,7 @@ Pentru pregătire și pentru probleme.
 - **Testează un beam:** alegi un beam și încerci pe rând culorile, gobo-urile și celelalte funcții, ca să vezi dacă face ce scrie pe buton.
 
 ## Ajutor
-Butonul **„?”** din dreapta sus deschide întrebări scurte, de exemplu:
+Butonul **Ajutor** din dreapta sus deschide întrebări scurte, de exemplu:
 - „Cum dau strobo sau blitz?”
 - „Cum sting tot, repede?”
 - „Pot să las un moment să meargă singur?”

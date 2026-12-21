@@ -62,9 +62,11 @@ export const GHID: { grup: string; intrebari: Intrebare[] }[] = [
     grup: 'Înainte de eveniment',
     intrebari: [
       { intrebare: 'Unde spun câte beam-uri am azi și cum stau?', tinte: g('nav-eveniment'),
-        raspuns: 'Pagina „Evenimentul de azi”: câte beam-uri folosești, pe schelă sau pe case, și până unde au voie să se miște.' },
+        raspuns: 'Pagina „Setup eveniment”: câte beam-uri folosești, pe schelă sau pe case, și până unde au voie să se miște.' },
       { intrebare: 'Cum verific cutia DMX și beam-urile?', tinte: g('nav-aparate'),
-        raspuns: 'Pagina „Cutie și test”: ce cutie a găsit programul, aprinderea lămpilor și testul pe fiecare beam.' },
+        raspuns: 'Pagina „DMX și teste”: ce cutie a găsit programul, aprinderea lămpilor și testul pe fiecare beam.' },
+      { intrebare: 'Laptopul e slab. Pot ascunde simulatorul?', tinte: g('simulator'),
+        raspuns: 'Da: butonul cu cubul, din dreapta sus. Luminile merg la fel, doar desenul 3D nu se mai face, iar reglajele primesc tot ecranul.' },
     ],
   },
 ]
