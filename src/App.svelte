@@ -223,7 +223,7 @@
     </button>
     <nav>
       {#each [['lumini', 'Lumini'], ['eveniment', 'Evenimentul de azi'], ['aparate', 'Cutie și test']] as const as [p, nume] (p)}
-        <button class="simplu" data-ghid="nav-{p}" aria-current={pagina === p ? 'page' : undefined} onclick={() => (pagina = p)}>{nume}</button>
+        <button class="simplu" data-ghid="nav-{p}" aria-current={pagina === p ? 'page' : undefined} onclick={() => { pagina = p; gataBula() }}>{nume}</button>
       {/each}
     </nav>
     {#if pagina !== 'aparate'}

@@ -3,6 +3,7 @@
 ## 0.8.1 – 22.12.2026
 - Fără PIN: „Editează momentele” se deschide direct.
 - În Editare nu se mai schimbă numele momentelor (creionul a dispărut). Salvarea peste un moment îi păstrează numele; doar un moment nou primește nume.
+- Răspunsul din Ajutor dispare și când treci pe altă pagină.
 
 ## 0.8.0 – 22.12.2026
 Modul Editare și Ajutorul.
