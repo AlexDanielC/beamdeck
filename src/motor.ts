@@ -14,6 +14,8 @@ export interface Profil {
   harta: Record<'culoare' | 'shutter' | 'dimmer' | 'gobo' | 'prisma' | 'prisma_rotire' | 'frost' | 'focus' | 'pan' | 'pan_fin' | 'tilt' | 'tilt_fin', number>
   shutter: Record<'inchis' | 'strobo' | 'deschis', [number, number]>
   culori: (Valoare & { hex: string })[]
+  /** Roata de culori care se rotește singură. */
+  roata: [number, number]
   gobouri: (Valoare & { tremurat: [number, number] })[]
   prisma: Record<'fara' | 'cu' | 'fixa' | 'spre_stanga' | 'spre_dreapta', [number, number]>
   frost: Record<'fara' | 'cu', [number, number]>
@@ -26,14 +28,36 @@ export interface Aparat {
   /** -1 = rapid spre stânga, 0 = fixă, 1 = rapid spre dreapta. */
   rotire: number; frost: boolean; focus: number
 }
-export interface JocCulori { pornit: boolean; fel: 'toate' | 'alternativ' | 'alearga'; culori: number[]; viteza: number }
+export interface JocCulori {
+  pornit: boolean; fel: 'toate' | 'alternativ' | 'alearga' | 'roata'
+  /** Culori întregi (indexuri din profil). */
+  culori: number[]
+  /** Jumătăți de roată: k = între culoarea k și k+1 din profil. */
+  jumatati: number[]
+  pe_jumatati: boolean
+  /** Se stinge puțin cât se schimbă culoarea, ca trecerea să nu se vadă. */
+  lin: boolean
+  viteza: number
+}
 export interface JocLumini { pornit: boolean; fel: 'pe_rand' | 'alternativ' | 'pulsatie' | 'aleatoriu'; viteza: number; adancime: number }
-export interface Jocuri { culori: JocCulori; lumini: JocLumini; strobo: number }
-export type Fel = 'cerc' | 'opt' | 'val' | 'lateral' | 'vertical' | 'evantai' | 'foarfeca' | 'plimbare'
-export interface Reglaje { viteza: number; marime: number; decalaj: number; oglinda: boolean }
+export interface Jocuri { culori: JocCulori; lumini: JocLumini; strobo: number; blitz: number }
+export type Fel = 'spre_centru' | 'cerc' | 'opt' | 'clepsidra' | 'stea' | 'zig_zag' | 'val' | 'lateral' | 'vertical'
+  | 'evantai' | 'foarfeca' | 'tot_ringul' | 'plimbare'
+export type Mod = 'impreuna' | 'oglinda' | 'alternativ' | 'haotic'
+/** La mișcările importate, mărimea e în procente din original. */
+export interface Reglaje { viteza: number; marime: number; decalaj: number; mod: Mod }
+/** Mișcările importate au cheia `import:` + numele lor. */
+export const IMPORT = 'import:'
+/** Evantaiul și foarfeca sunt deja simetrice, iar spre centru stă pe loc. */
+export const areMod = (f: string) => !['spre_centru', 'evantai', 'foarfeca'].includes(f) && !f.startsWith(IMPORT)
 /** O mișcare fără reglaje primește de la motor valorile inițiale. */
-export interface Miscare { pornita: boolean; fel: Fel; reglaje: Partial<Record<Fel, Reglaje>> }
-export interface Stare { aparate: Aparat[]; miscare: Miscare; jocuri: Jocuri; stins: boolean; eveniment: Eveniment }
+export interface Miscare { pornita: boolean; fel: string; reglaje: Partial<Record<string, Reglaje>> }
+export interface DespreImport { nume: string; durata: number }
+export interface Stare {
+  aparate: Aparat[]; miscare: Miscare; jocuri: Jocuri; stins: boolean; eveniment: Eveniment
+  /** Proiectul LumiDMX din care s-au adus mișcări; gol dacă nu e niciunul. */
+  proiect: string; importate: DespreImport[]
+}
 
 /** Direcții din sală: lateral 0 = în față, plus = dreapta; înălțime 0 = jos, 90 = orizontal, 180 = sus. */
 export interface Zona { stanga: number; dreapta: number; jos: number; sus: number }
@@ -62,7 +86,12 @@ export const textCutie = (c: StareCutie) => ({
 
 /** Ce face un beam, citit din semnalul DMX real, nu din butoane. */
 export interface Lumina {
-  lateral: number; inaltime: number; hex: string; intensitate: number
+  lateral: number; inaltime: number; hex: string
+  /** A doua culoare, când roata stă între două culori. */
+  hex2: string | null
+  /** Roata se rotește singură prin toate culorile: câte culori pe secundă; 0 = nu. */
+  roata: number
+  intensitate: number
   /** De câte ori clipește pe secundă; 0 = deloc. */
   strobo: number
   gobo: number; tremurat: boolean; prisma: boolean; rotire: number; frost: boolean
@@ -77,7 +106,13 @@ export const aplica = (care: number[], schimbare: Partial<Omit<Aparat, 'adresa'>
   invoke<Stare>('aplica', { care, schimbare })
 export const misca = (miscare: Miscare) => invoke<Stare>('misca', { miscare })
 export const joaca = (jocuri: Jocuri) => invoke<Stare>('joaca', { jocuri })
-export const tine = (strobo: boolean, blitz: boolean) => invoke('tine', { strobo, blitz })
+export const tine = (strobo: boolean, alb: boolean, blitz: boolean) => invoke('tine', { strobo, alb, blitz })
+export const reseteazaPozitiile = () => invoke<Stare>('reseteaza_pozitiile')
+/** Trimite proiectul LumiDMX întreg; motorul păstrează doar mișcările din el. */
+export async function importa(fisier: File) {
+  const date = new Uint8Array(await fisier.arrayBuffer())
+  return invoke<Stare>('importa', date, { headers: { nume: encodeURIComponent(fisier.name) } })
+}
 export const stinge = (stins: boolean) => invoke<Stare>('stinge', { stins })
 
 export const puneEveniment = (eveniment: Eveniment) => invoke<Stare>('pune_eveniment', { eveniment })
@@ -97,7 +132,12 @@ export function citeste(cadru: Uint8Array, p: Profil, adresa: number, m: Montaj)
   const intre = (x: number, i: [number, number]) => x >= i[0] && x <= i[1]
   const parte = (x: number, i: [number, number]) => (x - i[0]) / (i[1] - i[0])
   const strobo = intre(v(h.shutter), p.shutter.strobo)
-  const culoare = p.culori.find((c) => intre(v(h.culoare), c.interval))
+  const c = v(h.culoare)
+  const k = p.culori.findIndex((x) => intre(c, x.interval))
+  // Între două culori întregi roata arată câte o jumătate din fiecare.
+  const dupa = k < 0 ? p.culori.findIndex((x) => x.interval[0] > c) : -1
+  const culoare = k >= 0 ? p.culori[k] : dupa > 0 ? p.culori[dupa - 1] : undefined
+  const hex2 = k < 0 && dupa > 0 ? p.culori[dupa].hex : null
   const gobo = p.gobouri.findIndex((g) => intre(v(h.gobo), g.interval) || intre(v(h.gobo), g.tremurat)) + 1
   const rot = v(h.prisma_rotire)
   // Drumul invers față de motor: din unghiurile aparatului în direcția din sală.
@@ -109,6 +149,8 @@ export function citeste(cadru: Uint8Array, p: Profil, adresa: number, m: Montaj)
     lateral: pan - m.corectie[0],
     inaltime: tilt - m.corectie[1],
     hex: culoare?.hex ?? '#ffffff',
+    hex2,
+    roata: intre(c, p.roata) ? 0.3 + 2.7 * parte(c, p.roata) : 0,
     intensitate: deschis || strobo ? v(h.dimmer) / 255 : 0,
     strobo: strobo ? 2 + 10 * parte(v(h.shutter), p.shutter.strobo) : 0,
     gobo,

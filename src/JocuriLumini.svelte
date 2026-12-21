@@ -4,8 +4,9 @@
   import Reglaj from './Reglaj.svelte'
   import type { JocLumini } from './motor'
 
-  let { joc, strobo, pune, puneStrobo }: {
-    joc: JocLumini; strobo: number; pune: (j: JocLumini) => void; puneStrobo: (v: number) => void
+  let { joc, strobo, blitz, pune, puneStrobo, puneBlitz }: {
+    joc: JocLumini; strobo: number; blitz: number; pune: (j: JocLumini) => void
+    puneStrobo: (v: number) => void; puneBlitz: (v: number) => void
   } = $props()
 
   const FELURI: { fel: JocLumini['fel']; nume: string; desen: string }[] = [
@@ -27,5 +28,10 @@
     <Reglaj nume="Cât scade lumina" valoare={Math.round(joc.adancime * 100)} min={10} arata={(v) => (v === 100 ? 'până la stins' : `${v}%`)}
       schimba={(v) => pune({ ...joc, adancime: v / 100 })} />
   </fieldset>
-  <Reglaj nume="Viteza butonului Strobo" valoare={Math.round(strobo * 100)} arata={(v) => `${v}%`} schimba={(v) => puneStrobo(v / 100)} />
+  <Reglaj nume="Viteza la Strobo" valoare={Math.round(strobo * 100)} arata={(v) => `${v}%`} schimba={(v) => puneStrobo(v / 100)} />
+  <Reglaj nume="Viteza la Blitz" valoare={Math.round(blitz * 100)} arata={(v) => `${v}%`} schimba={(v) => puneBlitz(v / 100)} />
 </div>
+
+<style>
+  .reglaje { grid-template-columns: repeat(4, 1fr); }
+</style>

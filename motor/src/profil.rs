@@ -106,6 +106,8 @@ pub struct Profil {
     pub harta: Harta,
     pub shutter: Shutter,
     pub culori: Vec<Culoare>,
+    /// Roata de culori care se rotește continuu, de la lent la rapid.
+    pub roata: Interval,
     pub fara_gobo: Interval,
     pub gobouri: Vec<Gobo>,
     pub prisma: Prisma,

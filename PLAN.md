@@ -18,7 +18,9 @@ Luminile trebuie să poată merge singure ore întregi; cine vrea, trece pe la l
 | Cutia DMX | Încercăm să rămână cea actuală (model neconfirmat) |
 | Mod de lucru | **Doar LIVE**, fără programări pe piese |
 | Momente | Butoane care schimbă tot: Primul dans, Dans lent / Blues, Club, Manele etc. |
-| Scurtături | Taste pentru strobo, blitz și alte efecte de moment |
+| Scurtături | Taste pentru strobo, blitz și alte efecte de moment. **Aceleași ca în LumiDMX** (21.12.2026): Space = strobo, Shift = strobo alb, Ctrl = blitz; T = tap |
+| Mișcările lui Toni Cluj | Alex deține drepturile asupra proiectului (21.12.2026). Se aduc **din fișierul lui .x1, la el pe calculator**, corectate doar unde trebuie (16 biți, drum lin); fișierul nu intră în depozit. Pe lângă ele, mișcări proprii BeamDeck în același stil |
+| Blackout | Stinge tot, pune totul pe pauză, beam-urile stau drepte; la revenire se aprind când au ajuns la loc. **Motoarele nu se opresc**: după oprire, beam-ul trebuie resetat ca să-și regăsească poziția, iar resetul nu se trimite niciodată automat |
 | Limite de mișcare | Da, pe evenimentul curent; nu se păstrează la următorul |
 | Ghid | În aplicație; un clic duce la opțiune și o evidențiază. Texte scurte de ajutor unde e cazul |
 | Tema | Întunecată implicit, cu variantă deschisă |
@@ -60,18 +62,20 @@ Beam-urile „230 7R” sunt fabricate de mai multe firme, cu tabele DMX diferit
 | 0.3.0 (de verificat pe aparat) | „Evenimentul de azi”: 2 sau 4 beam-uri, schelă / case, centrare, limite | da, la final |
 | 0.4.0 (de verificat pe aparat) | Mișcări cu reglaje live | da, la final |
 | 0.5.0 (de verificat pe aparat) | Culori, gobo, prismă, jocuri de lumini, strobo, blitz | da, la final |
-| 0.6.0 | Modul Utilizare: momente, scurtături, mers nesupravegheat | da, la final |
-| 0.7.0 | Modul Editare + Ghidul cu evidențiere | nu |
-| 0.8.0 | Adăugarea altor aparate, logo-ul firmei, controller MIDI | parțial |
-| 0.9.0 | Probe de câteva ore, pe ambele laptopuri vechi | **da** |
+| 0.6.0 (de verificat pe aparat) | Mișcări și culori, runda a doua: mișcările lui Toni importate, mișcări noi legate, moduri, blitz nou, strobo alb, jumătăți de culoare, blackout, resetarea pozițiilor | da, la final |
+| 0.7.0 | Modul Utilizare: momente (Primul dans, Blues, Club, Manele), mers nesupravegheat | da, la final |
+| 0.8.0 | Modul Editare + Ghidul cu evidențiere | nu |
+| 0.9.0 | Adăugarea altor aparate, logo-ul firmei, controller MIDI | parțial |
+| 0.10.0 | Probe de câteva ore, pe ambele laptopuri vechi | **da** |
 | 1.0.0 | Primul eveniment, cu softul vechi ca rezervă | da |
 | după 1.0 | Mașina de baloane, telefon, sincron cu muzica, licență și perioadă de probă, semnătură digitală, Mac | – |
 
 ## 6. De stabilit
 Modelul cutiei DMX (probabil una generică, fără marcă).
 
-**Rămas deschis la 19.12.2026, după 0.5.0:**
-- **Mișcările:** Alex are modificări și sugestii. Se discută înainte de 0.6.0, pentru că momentele (Primul dans, Blues, Club, Manele) se construiesc din ele.
+**Rămas deschis la 21.12.2026, după 0.6.0:**
+- **Momentele (0.7.0)** se construiesc din mișcările și jocurile de acum; Alex le încearcă întâi pe acestea.
+- **Pe beam-ul real:** pozițiile de jumătate de culoare (între două culori) și viteza roții care se rotește singură (canalul de culoare 200–255); cât de repede ajung beam-urile la loc după blackout.
 - **Proba pe un beam real**, cu pagina „Cutie și test”. De confirmat: sensul stânga–dreapta pe schelă și pe case, canalele, culorile, ce face canalul de claritate, sensul de rotire a prismei.
 - **Desenele gobo-urilor** sunt inventate; se înlocuiesc cu cele adevărate.
 - **Schimbarea culorii pe întuneric:** dacă se văd culorile intermediare ale roții, lumina se stinge o clipă la fiecare schimbare.

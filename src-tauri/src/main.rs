@@ -1,11 +1,12 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod cutie;
+mod lumidmx;
 
 use cutie::{Preferinta, StareCutie};
-use motor::{Cadru, Eveniment, Jocuri, Miscare, Motor, Profil, Schimbare, Stare, CADRE_PE_SECUNDA};
+use motor::{Cadru, Eveniment, Importata, Jocuri, Miscare, Motor, Profil, Schimbare, Stare, CADRE_PE_SECUNDA};
 use serde::de::DeserializeOwned;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
@@ -18,6 +19,14 @@ const ADRESE: [usize; 4] = [1, 17, 33, 49];
 const EVENIMENT: &str = "eveniment.json";
 const MISCARI: &str = "miscari.json";
 const JOCURI: &str = "jocuri.json";
+const IMPORTATE: &str = "importate.json";
+
+/// Mișcările aduse din LumiDMX, păstrate pe calculator până la următorul import.
+#[derive(Serialize, Deserialize)]
+struct Importul {
+    proiect: String,
+    miscari: Vec<Importata>,
+}
 
 #[derive(Clone)]
 struct Comun {
@@ -48,7 +57,7 @@ fn porneste(comun: State<Comun>, canal: Channel<InvokeResponseBody>) -> Pornire 
         let mut m = blocheaza(&comun.motor);
         // O fereastră reîncărcată nu știe de un test rămas pornit.
         m.opreste_test();
-        m.tine(false, false);
+        m.tine(false, false, false);
         m.arata(vec![], None);
         // Primul cadru pleacă imediat; apoi bucla trimite doar când se schimbă ceva.
         let _ = canal.send(InvokeResponseBody::Raw(m.cadru()[..m.canale_folosite()].to_vec()));
@@ -80,8 +89,46 @@ fn joaca(comun: State<Comun>, jocuri: Jocuri) -> Stare {
 }
 
 #[tauri::command]
-fn tine(comun: State<Comun>, strobo: bool, blitz: bool) {
-    blocheaza(&comun.motor).tine(strobo, blitz);
+fn tine(comun: State<Comun>, strobo: bool, alb: bool, blitz: bool) {
+    blocheaza(&comun.motor).tine(strobo, alb, blitz);
+}
+
+#[tauri::command]
+fn reseteaza_pozitiile(comun: State<Comun>) -> Stare {
+    let mut m = blocheaza(&comun.motor);
+    m.reseteaza_pozitiile();
+    m.stare().clone()
+}
+
+/// Citește mișcările dintr-un proiect LumiDMX. Fișierul vine întreg din fereastră, numele lui în antet.
+#[tauri::command]
+fn importa(app: tauri::AppHandle, comun: State<Comun>, request: tauri::ipc::Request) -> Result<Stare, String> {
+    let tauri::ipc::InvokeBody::Raw(fisier) = request.body() else { return Err("Fișierul nu a ajuns.".into()) };
+    let nume = request.headers().get("nume").and_then(|v| v.to_str().ok()).map(decodeaza).unwrap_or_default();
+    let proiect = nume.rsplit_once('.').map_or(nume.as_str(), |x| x.0).trim().to_string();
+    let profil = blocheaza(&comun.motor).profil().clone();
+    let miscari = lumidmx::citeste(fisier, &profil, &ADRESE)?;
+    let importul = Importul { proiect, miscari };
+    let folder = app.path().app_config_dir().map_err(|e| e.to_string())?;
+    scrie(&folder.join(IMPORTATE), &importul).map_err(|e| format!("Mișcările nu au putut fi salvate ({e})."))?;
+    let mut m = blocheaza(&comun.motor);
+    m.pune_importate(importul.proiect, importul.miscari);
+    Ok(m.stare().clone())
+}
+
+/// Numele fișierului vine codat ca într-o adresă web (%C8%9B și așa mai departe).
+fn decodeaza(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut v = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        let hex = b.get(i + 1..i + 3).and_then(|h| std::str::from_utf8(h).ok()).and_then(|h| u8::from_str_radix(h, 16).ok());
+        match (b[i], hex) {
+            (b'%', Some(x)) => { v.push(x); i += 3 }
+            (c, _) => { v.push(c); i += 1 }
+        }
+    }
+    String::from_utf8_lossy(&v).into_owned()
 }
 
 #[tauri::command]
@@ -239,6 +286,10 @@ fn main() {
             let comun = comun.clone();
             move |app| {
                 let folder = app.path().app_config_dir()?;
+                // Întâi mișcările importate, ca reglajele lor din miscari.json să-și găsească locul.
+                if let Some(i) = citeste::<Importul>(&folder.join(IMPORTATE)) {
+                    blocheaza(&comun.motor).pune_importate(i.proiect, i.miscari);
+                }
                 if let Some(e) = citeste(&folder.join(EVENIMENT)) {
                     blocheaza(&comun.motor).pune_eveniment(e);
                 }
@@ -268,7 +319,7 @@ fn main() {
         .manage(comun)
         .invoke_handler(tauri::generate_handler![
             porneste, aplica, misca, stinge, porneste_test, canal_test, opreste_test, lampa, alege_cutia, lista_usb,
-            pune_eveniment, arata, joaca, tine
+            pune_eveniment, arata, joaca, tine, reseteaza_pozitiile, importa
         ])
         .run(tauri::generate_context!())
         .expect("pornirea ferestrei");

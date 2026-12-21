@@ -78,6 +78,20 @@ impl Montaj {
         [(z.stanga, z.dreapta), (h(z.jos), h(z.sus))]
     }
 
+    /// Drumul invers: din unghiurile motoarelor (pan, tilt) în direcția din sală.
+    pub fn din_fizic(&self, p: &Profil, pan: f64, tilt: f64) -> [f64; 2] {
+        let mut pan = pan - p.pan_fata;
+        let mut tilt = tilt - p.tilt_grade / 2.0;
+        if self.intoarce {
+            pan = -pan;
+        }
+        if self.pe_case {
+            pan = -pan;
+            tilt = 180.0 - tilt;
+        }
+        [pan - self.corectie[0], tilt - self.corectie[1]]
+    }
+
     /// Din direcția din sală în unghiurile motoarelor: (pan, tilt).
     pub fn fizic(&self, p: &Profil, lateral: f64, inaltime: f64) -> (f64, f64) {
         let mut pan = lateral + self.corectie[0];

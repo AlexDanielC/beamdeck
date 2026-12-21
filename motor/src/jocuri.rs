@@ -1,10 +1,13 @@
 //! Jocurile de culori și de lumini: merg pe toate beam-urile folosite, peste culoarea și intensitatea alese.
 
+use crate::profil::{intre, mijloc, Profil};
 use serde::{Deserialize, Serialize};
 use std::f64::consts::TAU;
 
 /// După atâția pași, faza o ia de la capăt fără salt, pentru orice număr de culori și beam-uri.
 pub const PASI: f64 = 768.0;
+/// Cât stă lumina stinsă, de fiecare parte a schimbării, la trecerea lină (secunde).
+const STINS_LA_SCHIMBARE: f64 = 0.3;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -15,16 +18,38 @@ pub enum FelCulori {
     Alternativ,
     /// Culorile trec de la un beam la următorul.
     Alearga,
+    /// Roata de culori se rotește continuu; culorile alunecă una în alta.
+    Roata,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct JocCulori {
     pub pornit: bool,
     pub fel: FelCulori,
-    /// 2–4 culori din profil, în ordinea în care apar.
+    /// 1–4 culori din profil, în ordinea în care apar.
     pub culori: Vec<usize>,
+    /// 1–4 poziții cu două culori în același fascicul: `k` = între culoarea `k` și `k + 1` de pe roată.
+    pub jumatati: Vec<usize>,
+    pub pe_jumatati: bool,
+    /// Lumina se stinge lin înainte de schimbare și se aprinde lin după ea.
+    pub lin: bool,
     /// Schimbări pe minut.
     pub viteza: f64,
+}
+
+impl Default for JocCulori {
+    fn default() -> Self {
+        Self {
+            pornit: false,
+            fel: FelCulori::Toate,
+            culori: vec![1, 5],
+            jumatati: vec![1, 4],
+            pe_jumatati: false,
+            lin: false,
+            viteza: 30.0,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -37,6 +62,7 @@ pub enum FelLumini {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct JocLumini {
     pub pornit: bool,
     pub fel: FelLumini,
@@ -46,6 +72,12 @@ pub struct JocLumini {
     pub adancime: f64,
 }
 
+impl Default for JocLumini {
+    fn default() -> Self {
+        Self { pornit: false, fel: FelLumini::PeRand, viteza: 120.0, adancime: 1.0 }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Jocuri {
@@ -53,33 +85,39 @@ pub struct Jocuri {
     pub lumini: JocLumini,
     /// Viteza stroboscopului, 0–1.
     pub strobo: f64,
+    /// Viteza blitzului, 0–1.
+    pub blitz: f64,
 }
 
 impl Default for Jocuri {
     fn default() -> Self {
-        Self {
-            culori: JocCulori { pornit: false, fel: FelCulori::Toate, culori: vec![1, 5], viteza: 30.0 },
-            lumini: JocLumini { pornit: false, fel: FelLumini::PeRand, viteza: 120.0, adancime: 1.0 },
-            strobo: 0.7,
-        }
+        Self { culori: JocCulori::default(), lumini: JocLumini::default(), strobo: 0.7, blitz: 0.6 }
     }
+}
+
+fn bun(v: f64, min: f64, max: f64, implicit: f64) -> f64 {
+    if v.is_finite() { v.clamp(min, max) } else { implicit }
 }
 
 impl Jocuri {
     pub fn corecteaza(mut self, cate_culori: usize) -> Self {
         let initiale = Jocuri::default();
-        let bun = |v: f64, min: f64, max: f64, implicit: f64| if v.is_finite() { v.clamp(min, max) } else { implicit };
         let c = &mut self.culori;
-        c.culori.retain(|&x| x < cate_culori);
-        c.culori.truncate(4);
-        if c.culori.len() < 2 {
-            c.culori = initiale.culori.culori.iter().map(|&x| x.min(cate_culori.saturating_sub(1))).collect();
-        }
+        let curata = |lista: &mut Vec<usize>, cate: usize, implicit: &[usize]| {
+            lista.retain(|&x| x < cate);
+            lista.truncate(4);
+            if lista.is_empty() {
+                *lista = implicit.iter().map(|&x| x.min(cate.saturating_sub(1))).collect();
+            }
+        };
+        curata(&mut c.culori, cate_culori, &initiale.culori.culori);
+        curata(&mut c.jumatati, cate_culori.saturating_sub(1).max(1), &initiale.culori.jumatati);
         c.viteza = bun(c.viteza, 1.0, 180.0, initiale.culori.viteza);
         let l = &mut self.lumini;
         l.viteza = bun(l.viteza, 1.0, 300.0, initiale.lumini.viteza);
         l.adancime = bun(l.adancime, 0.0, 1.0, initiale.lumini.adancime);
         self.strobo = bun(self.strobo, 0.0, 1.0, initiale.strobo);
+        self.blitz = bun(self.blitz, 0.0, 1.0, initiale.blitz);
         self
     }
 
@@ -91,15 +129,47 @@ impl Jocuri {
 }
 
 impl JocCulori {
-    /// Culoarea beam-ului `i` la pasul dat.
-    pub fn culoare(&self, faza: f64, i: usize) -> usize {
+    fn lista(&self) -> &[usize] {
+        if self.pe_jumatati { &self.jumatati } else { &self.culori }
+    }
+
+    /// Valoarea canalului de culoare pentru beam-ul `i` la pasul dat.
+    pub fn valoare(&self, p: &Profil, faza: f64, i: usize) -> u8 {
+        if self.fel == FelCulori::Roata {
+            return intre(p.roata, self.viteza.max(1.0).ln() / 180f64.ln());
+        }
         let decalaj = match self.fel {
-            FelCulori::Toate => 0,
             FelCulori::Alternativ => i % 2,
             FelCulori::Alearga => i,
+            _ => 0,
         };
-        self.culori[(faza as usize + decalaj) % self.culori.len()]
+        let lista = self.lista();
+        let k = lista[(faza as usize + decalaj) % lista.len()];
+        if self.pe_jumatati {
+            jumatate(p, k)
+        } else {
+            mijloc(p.culori[k.min(p.culori.len() - 1)].interval)
+        }
     }
+
+    /// Cât din lumină rămâne acum: la trecerea lină, se stinge în jurul fiecărei schimbări.
+    pub fn lumina(&self, faza: f64) -> f64 {
+        if !self.lin || self.fel == FelCulori::Roata || self.lista().len() < 2 {
+            return 1.0;
+        }
+        let f = faza.fract();
+        let pana_la_schimbare = f.min(1.0 - f);
+        let fereastra = (STINS_LA_SCHIMBARE * self.viteza / 60.0).min(0.4);
+        let x = (pana_la_schimbare / fereastra).clamp(0.0, 1.0);
+        x * x * (3.0 - 2.0 * x)
+    }
+}
+
+/// Roata oprită între două culori vecine: fasciculul are câte o jumătate din fiecare.
+pub fn jumatate(p: &Profil, k: usize) -> u8 {
+    let k = k.min(p.culori.len().saturating_sub(2));
+    let (a, b) = (p.culori[k].interval[1] as u16, p.culori[(k + 1).min(p.culori.len() - 1)].interval[0] as u16);
+    ((a + b + 1) / 2) as u8
 }
 
 impl JocLumini {

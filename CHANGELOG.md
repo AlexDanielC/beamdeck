@@ -1,5 +1,18 @@
 # Istoricul versiunilor
 
+## 0.6.0 – 21.12.2026
+Mișcări și culori, runda a doua. **Încă neverificate pe beam-uri adevărate.**
+- Mișcări noi: Spre centru (pe loc, beam-urile din margini bat spre mijloc), Clepsidră, Stea, Zig-zag, Tot ringul (haotic, prin toată sala). Valul a devenit șarpe.
+- Cercul, optul și celelalte figuri sunt „legate”: toate beam-urile fac aceeași figură, unul pe urma celuilalt.
+- Fiecare mișcare se poate face Împreună, în Oglindă, Alternativ (1 și 3 într-o parte, 2 și 4 în cealaltă) sau Haotic.
+- Mișcările din proiectul LumiDMX se aduc din fișierul .x1, cu numele și timpii lor, dar pe 16 biți și cu drum lin. Au fila lor, cu viteza și mărimea în procente din original.
+- „Resetează pozițiile”: oprește mișcarea și duce toate beam-urile drept în față, jos pe ring.
+- Blackout: butonul din antet stinge tot, pune mișcările și jocurile pe pauză și lasă beam-urile drepte (în jos pe schelă, în sus pe case). La „Aprinde la loc” se întorc unde erau și se aprind abia când au ajuns.
+- Tastele din LumiDMX: Space = strobo, Shift = strobo alb, Ctrl = blitz; sunt scrise pe butoane. Strobo alb e nou.
+- Blitzul nou: perechi de beam-uri pe rând (1 și 3, apoi 2 și 4), cu strobo rapid și o pulsație; viteza lui se reglează la Lumini.
+- Culori: jumătăți de roată (două culori în același fascicul), roata care se rotește singură, „Trecere lină” (lumina scade o clipă la schimbare), jocuri și cu o singură culoare.
+- Pe direcție, Alt mută punctul liber și face pașii fini de la săgeți (înainte era Shift, care acum e strobo alb). Clicul în simulator alege un singur beam.
+
 ## 0.5.0 – 19.12.2026
 Culori, gobo, prismă și jocuri de lumini. **Încă neverificate pe beam-uri adevărate; desenele gobo-urilor sunt aproximative.**
 - Jocuri de culori: 2–4 culori, toate odată, alternativ sau alergând de la un beam la altul.

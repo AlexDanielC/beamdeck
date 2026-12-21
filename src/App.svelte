@@ -8,7 +8,8 @@
   import Tinut from './Tinut.svelte'
   import Reglaj from './Reglaj.svelte'
   import {
-    alegeCutia, aplica, ascultaCutia, citeste, inaltimi, joaca, misca, porneste, puneEveniment, stinge, textCutie, tine,
+    alegeCutia, aplica, ascultaCutia, citeste, importa, inaltimi, joaca, misca, porneste, puneEveniment, reseteazaPozitiile, stinge,
+    textCutie, tine,
     type Aparat, type Eveniment as DateEveniment, type Jocuri, type Miscare, type Profil, type Stare, type StareCutie,
   } from './motor'
   import { Scena } from './scena'
@@ -44,7 +45,9 @@
   $effect(() => {
     if (!gazda || !profil) return
     try {
-      scena = new Scena(gazda, dinSimulator)
+      const s = new Scena(gazda, dinSimulator)
+      s.culori = profil.culori.map((c) => c.hex)
+      scena = s
     } catch {
       simulator = false
       eroare = 'Simulatorul nu merge pe acest laptop. Luminile funcționează normal.'
@@ -108,23 +111,25 @@
     schimba({ culoare })
   }
 
-  // ---------- Strobo și blitz: doar cât sunt ținute ----------
+  async function importaProiectul(f: File) {
+    try { stare = await importa(f); return '' } catch (e) { return String(e) }
+  }
+
+  // ---------- Strobo, strobo alb și blitz: doar cât sunt ținute ----------
   let strobo = $state(false)
+  let alb = $state(false)
   let blitz = $state(false)
   $effect(() => {
-    tine(strobo, blitz)
-    if (!strobo && !blitz) return
+    tine(strobo, alb, blitz)
+    if (!strobo && !alb && !blitz) return
     // Motorul le oprește singur dacă fereastra nu mai confirmă.
-    const ceas = setInterval(() => tine(strobo, blitz), 500)
+    const ceas = setInterval(() => tine(strobo, alb, blitz), 500)
     return () => clearInterval(ceas)
   })
-  const daDrumul = () => { strobo = blitz = false }
+  const daDrumul = () => { strobo = alb = blitz = false }
 
-  /** Clic pe un beam sau pe lumina lui: doar acela. Cu Ctrl sau Shift: se adaugă la cele alese. */
-  function dinSimulator(i: number, adauga: boolean) {
-    if (adauga) alege(i)
-    else alese = [i]
-  }
+  /** Clic pe un beam sau pe lumina lui în simulator: doar acela. */
+  const dinSimulator = (i: number) => { alese = [i] }
   function alege(i: number) {
     // Rămâne mereu cel puțin un beam ales.
     if (toate) alese = [i]
@@ -141,8 +146,8 @@
     <p class="cutie" class:rau={cutie.fel !== 'conectata' && cutie.fel !== 'lipsa' && cutie.fel !== ''} role="status">
       {textCutie(cutie)}{cutie.fel === 'lipsa' ? ': luminile merg doar în simulator' : ''}
     </p>
-    <button class="stinge" aria-pressed={stare.stins} onclick={() => cere(stinge(!stare!.stins))}>
-      {stare.stins ? 'Aprinde la loc' : 'Stinge tot'}
+    <button class="stinge" aria-pressed={stare.stins} title={stare.stins ? 'Beam-urile se întorc unde erau și se aprind' : 'Stinge tot, pune mișcările pe pauză și lasă beam-urile drepte'} onclick={() => cere(stinge(!stare!.stins))}>
+      {stare.stins ? 'Aprinde la loc' : 'Blackout'}
     </button>
     <nav>
       {#each [['lumini', 'Lumini'], ['eveniment', 'Evenimentul de azi'], ['aparate', 'Cutie și test']] as const as [p, nume] (p)}
@@ -169,11 +174,13 @@
           </button>
         {/each}
         <button class="beam toate" aria-pressed={toate} onclick={() => (alese = [...Array(active).keys()])}>Toate</button>
-        <Tinut nume="Strobo" tasta="s" apasat={strobo} pune={(da) => (strobo = da)} />
-        <Tinut nume="Blitz" tasta="b" apasat={blitz} pune={(da) => (blitz = da)} />
+        <Tinut nume="Strobo" tasta=" " eticheta="Space" apasat={strobo} pune={(da) => (strobo = da)} />
+        <Tinut nume="Strobo alb" tasta="Shift" eticheta="Shift" apasat={alb} pune={(da) => (alb = da)} />
+        <Tinut nume="Blitz" tasta="Control" eticheta="Ctrl" apasat={blitz} pune={(da) => (blitz = da)} />
       </div>
       {#if pagina === 'lumini'}
-        <Panou {profil} miscare={stare.miscare} jocuri={stare.jocuri} {puneMiscarea} {puneJocurile} />
+        <Panou {profil} miscare={stare.miscare} jocuri={stare.jocuri} proiect={stare.proiect} importate={stare.importate}
+          {puneMiscarea} {puneJocurile} importa={importaProiectul} />
       {/if}
     </section>
 
@@ -194,7 +201,10 @@
       </section>
 
       <section>
-        <h2>Direcție</h2>
+        <h2>Direcție
+          <button class="mic" title="Oprește mișcarea și duce toate beam-urile drept în față, jos pe ring"
+            onclick={() => cere(reseteazaPozitiile())}>Resetează pozițiile</button>
+        </h2>
         <Directie lateral={primul.lateral} inaltime={primul.inaltime} {...limite} zona={stare.eveniment.montaje[alese[0]].zona}
           schimba={(lateral, inaltime) => schimba({ lateral, inaltime })} />
       </section>
@@ -238,6 +248,9 @@
   .stinge { min-width: 170px; padding: 10px 16px; border-radius: 8px; background: var(--panou-2); font-weight: 650; font-size: 16px; }
   .stinge:not([aria-pressed='true']):hover { background: var(--linie); }
   .stinge[aria-pressed='true'] { background: var(--alarma); color: #fff; }
+
+  .mic { padding: 3px 10px; border-radius: 7px; background: var(--panou-2); color: var(--text); font-size: 13px; font-weight: 600; }
+  .mic:hover { background: var(--linie); }
 
   .culori { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; margin-bottom: 10px; }
   .culori button { height: 32px; border-radius: 8px; background: var(--c); box-shadow: inset 0 0 0 1px #0003; }

@@ -46,8 +46,8 @@
     const r = harta.getBoundingClientRect()
     const x = e.clientX - r.left
     const y = e.clientY - r.top
-    // Doar punctul se agață de centru, nu și limitele; cu Shift se mută liber.
-    const prinde = tras === 'punct' && !e.shiftKey
+    // Doar punctul se agață de centru, nu și limitele; cu Alt se mută liber.
+    const prinde = tras === 'punct' && !e.altKey
     muta(
       tras,
       prinde && Math.abs(x - r.width / 2) <= PRINDE ? 0 : (x / r.width) * 2 * LAT - LAT,
@@ -63,7 +63,7 @@
   }
   function lasa() { if (tras) { tras = undefined; gata?.() } }
   function tasta(e: KeyboardEvent, ce: Colt | 'punct') {
-    const p = e.shiftKey ? 0.2 : 2
+    const p = e.altKey ? 0.2 : 2
     const d = { ArrowLeft: [-p, 0], ArrowRight: [p, 0], ArrowUp: [0, p], ArrowDown: [0, -p] }[e.key]
     if (!d) return
     e.preventDefault()

@@ -38,6 +38,7 @@
     {"nume": "Verde deschis", "hex": "#7dff8a", "interval": [130, 134]},
     {"nume": "Roz", "hex": "#ff6fb5", "interval": [140, 144]}
   ],
+  "roata": [200, 255],
   "fara_gobo": [0, 4],
   "gobouri": [
     {"nume": "Gobo 1", "interval": [5, 9], "tremurat": [171, 175]},
