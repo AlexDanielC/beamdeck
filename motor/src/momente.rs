@@ -61,13 +61,15 @@ pub struct Moment {
     pub aspect: Aspect,
     /// Mișcările prin care trece singur, rar, când nimeni nu atinge laptopul. Prima e a momentului.
     pub variante: Vec<String>,
+    /// Schimbat de utilizator. Momentele neschimbate se iau mereu din versiunea curentă a aplicației.
+    pub modificat: bool,
 }
 
 impl Default for Moment {
     fn default() -> Self {
         Self {
             nume: "Moment".into(), miscare: None, reglaje: None, culori: JocCulori::default(), lumini: JocLumini::default(),
-            aspect: Aspect::default(), variante: Vec::new(),
+            aspect: Aspect::default(), variante: Vec::new(), modificat: false,
         }
     }
 }
@@ -88,18 +90,18 @@ pub fn initiale(p: &Profil, clasice: &[Importata]) -> Vec<Moment> {
     vec![
         Moment {
             nume: "Primul dans".into(),
+            // Mereu alb, aproape de mijlocul ringului (jumătate din mărimea originală) și fără variante.
             miscare: Some(clasica("Dansul mirilor")),
-            reglaje: Some(ritm("Dansul mirilor", 1.0)),
-            culori: joc(FelCulori::Toate, &["Alb cald", "Lavandă"], 4.0, true),
-            aspect: Aspect { intensitate: 0.75, ..Aspect::default() },
-            variante: vec![clasica("Dansul mirilor"), clasica("Cerc față"), clasica("Ring lent")],
+            reglaje: Some(Reglaje { marime: 50.0, ..ritm("Dansul mirilor", 1.0) }),
+            aspect: Aspect { culoare: c("Alb"), intensitate: 0.75, ..Aspect::default() },
+            variante: vec![clasica("Dansul mirilor")],
             ..Moment::default()
         },
         Moment {
             nume: "Dans lent / Blues".into(),
             miscare: Some(clasica("Blues 8 ring")),
             reglaje: Some(ritm("Blues 8 ring", 1.0)),
-            culori: joc(FelCulori::Alternativ, &["Albastru", "Magenta"], 6.0, true),
+            culori: joc(FelCulori::Alternativ, &["Roz", "Alb cald"], 6.0, true),
             aspect: Aspect { intensitate: 0.85, ..Aspect::default() },
             variante: vec![clasica("Blues 8 ring"), clasica("Blues 2 cercuri"), clasica("Special lent"), clasica("Blues translation")],
             ..Moment::default()

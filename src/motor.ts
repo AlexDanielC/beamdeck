@@ -65,6 +65,8 @@ export interface Moment {
   culori: JocCulori; lumini: JocLumini; aspect: Aspect
   /** Mișcările prin care trece singur, rar, când nu atinge nimeni laptopul. */
   variante: string[]
+  /** Schimbat de utilizator; altfel vine mereu din versiunea curentă. */
+  modificat: boolean
 }
 export interface Stare {
   aparate: Aparat[]; miscare: Miscare; jocuri: Jocuri; stins: boolean; eveniment: Eveniment

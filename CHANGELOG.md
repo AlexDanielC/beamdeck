@@ -1,5 +1,10 @@
 # Istoricul versiunilor
 
+## 0.7.1 – 21.12.2026
+- Primul dans e mereu alb și stă aproape de mijlocul ringului (jumătate din mărimea mișcării), fără să treacă singur la alte mișcări.
+- Dans lent / Blues: roz și crem, pe rând.
+- Momentele pe care nu le-ai schimbat tu se iau mereu din versiunea nouă, cu tot cu corecturi; cele salvate de tine rămân cum le-ai făcut.
+
 ## 0.7.0 – 21.12.2026
 Momente. **Încă neverificate pe beam-uri adevărate.**
 - Fila „Momente”, prima din panoul de jos: Primul dans, Dans lent / Blues, Club, Manele, Tort, Intrarea mirilor, Masă. Un clic sau tasta 1–9 (de sus sau din dreapta tastaturii) schimbă tot: mișcarea, culorile, jocurile, gobo-ul, prisma, intensitatea. Locul în care bat beam-urile rămâne cel al sălii.

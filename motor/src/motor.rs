@@ -347,6 +347,7 @@ impl Motor {
             culori: s.jocuri.culori.clone(),
             lumini: s.jocuri.lumini.clone(),
             aspect,
+            modificat: true,
             ..Moment::default()
         };
         let i = match unde.filter(|&i| i < s.momente.len()) {
@@ -376,13 +377,20 @@ impl Motor {
         let nume: String = nume.trim().chars().take(30).collect();
         if let (Some(m), false) = (self.stare.momente.get_mut(i), nume.is_empty()) {
             m.nume = nume;
+            m.modificat = true;
         }
     }
 
     /// Momentele salvate pe calculator, cu cel pornit ultima dată.
     pub fn pune_momente(&mut self, momente: Vec<Moment>, moment: Option<usize>) {
         if !momente.is_empty() {
-            self.stare.momente = momente.into_iter().take(MOMENTE_MAX).collect();
+            // Ce n-a schimbat utilizatorul vine din versiunea de acum, cu toate corecturile ei.
+            let initiale = momente::initiale(&self.profil, &self.importate);
+            self.stare.momente = momente
+                .into_iter()
+                .take(MOMENTE_MAX)
+                .map(|m| if m.modificat { m } else { initiale.iter().find(|x| x.nume == m.nume).cloned().unwrap_or(m) })
+                .collect();
         }
         self.stare.moment = moment.filter(|&i| i < self.stare.momente.len());
     }
@@ -838,8 +846,27 @@ mod tests {
             assert_eq!(s.jocuri.culori.culori, x.culori.culori, "{}", x.nume);
             assert!(s.aparate.iter().all(|a| a.intensitate == x.aspect.intensitate && a.prisma == x.aspect.prisma));
         }
-        // Culorile alese după nume există în profil.
-        assert_eq!(m.stare().momente[0].culori.culori, [8, 11]);
+        // Primul dans e mereu alb și aproape de mijloc; la blues, roz și crem.
+        let x = &m.stare().momente;
+        assert!(!x[0].culori.pornit && x[0].aspect.culoare == 0 && x[0].variante.len() == 1);
+        assert_eq!(x[0].reglaje.as_ref().map(|r| r.marime), Some(50.0));
+        assert_eq!(x[1].culori.culori, [14, 8]);
+    }
+
+    #[test]
+    fn momentele_neschimbate_se_iau_din_versiunea_noua() {
+        let mut m = motor();
+        let mut vechi = m.stare().momente.clone();
+        vechi[0].culori.pornit = true;
+        vechi[1].culori.culori = vec![5, 3];
+        vechi[1].modificat = true;
+        m.pune_momente(vechi, Some(1));
+        let x = &m.stare().momente;
+        assert!(!x[0].culori.pornit, "cel neschimbat e corectat");
+        assert_eq!(x[1].culori.culori, [5, 3], "cel salvat de utilizator rămâne");
+        assert_eq!(m.stare().moment, Some(1));
+        m.redenumeste_moment(2, "Disco");
+        assert!(m.stare().momente[2].modificat);
     }
 
     #[test]
