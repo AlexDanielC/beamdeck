@@ -1,7 +1,7 @@
 use crate::eveniment::Eveniment;
 use crate::jocuri::{Jocuri, PASI};
 use crate::miscare::{clasice, Forma, Importata, Miscare, Mod, PERIOADA};
-use crate::momente::{self, Aspect, Moment, MOMENTE_MAX};
+use crate::momente::{self, Moment, MOMENTE_MAX};
 use std::collections::BTreeMap;
 use crate::profil::{intre, mijloc, Profil};
 use crate::Cadru;
@@ -26,8 +26,6 @@ const VITEZA_APARAT: f64 = 250.0;
 pub const LASAT_SINGUR: f64 = 600.0;
 /// Cât stă pe o variantă când e lăsat singur.
 const VARIANTA: f64 = 240.0;
-/// În cât timp trece intensitatea la cea a unui moment nou.
-const TRECERE_MOMENT: f64 = 0.8;
 
 /// O mișcare importată, așa cum o vede interfața.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -114,10 +112,6 @@ pub struct Motor {
     /// De câte secunde merge varianta de acum, când e lăsat singur.
     variat: f64,
     varianta: usize,
-    /// Intensitatea trimisă fiecărui beam; la schimbarea momentului alunecă spre cea nouă.
-    intensitati: Vec<f64>,
-    /// Câte secunde mai durează trecerea la momentul nou.
-    trecere: f64,
     /// Alunecă spre decalajul cerut, la fiecare mișcare în parte.
     decalaje: BTreeMap<String, f64>,
     /// Cât contează acum fiecare mișcare, cu felul ei de a merge; împreună fac 1.
@@ -205,12 +199,9 @@ impl Motor {
             atins: 0.0,
             variat: 0.0,
             varianta: 0,
-            intensitati: Vec::new(),
-            trecere: 0.0,
         };
         m.pune_importate(clasice());
         m.stare.momente = momente::initiale(&m.profil, &m.importate);
-        m.intensitati = m.stare.aparate.iter().map(|a| a.intensitate).collect();
         Ok(m)
     }
 
@@ -311,7 +302,7 @@ impl Motor {
 
     // ---------- Momente ----------
 
-    /// Pornește un moment: mișcarea, jocurile și aspectul lui, pe toate beam-urile folosite.
+    /// Pornește un moment: doar mișcarea și culorile. Prisma, gobo-ul, intensitatea, jocul de lumini rămân cum sunt.
     pub fn alege_moment(&mut self, i: usize) {
         let Some(m) = self.stare.momente.get(i).cloned() else { return };
         self.stare.moment = Some(i);
@@ -329,24 +320,22 @@ impl Motor {
             None => miscare.pornita = false,
         }
         self.misca(miscare);
-        self.joaca(Jocuri { culori: m.culori.clone(), lumini: m.lumini.clone(), ..self.stare.jocuri.clone() });
+        self.joaca(Jocuri { culori: m.culori.clone(), ..self.stare.jocuri.clone() });
         let toate: Vec<usize> = (0..self.stare.eveniment.active).collect();
-        self.aplica(&toate, &m.aspect.schimbare());
-        self.trecere = TRECERE_MOMENT;
+        self.aplica(&toate, &Schimbare { culoare: Some(m.culoare), ..Default::default() });
     }
 
-    /// Pune ce e acum pe lumini într-un moment (`None` = unul nou). Aspectul se ia de la beam-ul `din`.
+    /// Pune mișcarea și culorile de acum într-un moment (`None` = unul nou). Culoarea simplă e a beam-ului `din`.
     /// Întoarce locul momentului.
     pub fn salveaza_moment(&mut self, unde: Option<usize>, din: usize) -> Option<usize> {
         self.atins = 0.0;
         let s = &self.stare;
         let fel = s.miscare.pornita.then(|| s.miscare.fel.clone());
-        let aspect = s.aparate.get(din).or(s.aparate.first()).map(Aspect::din).unwrap_or_default();
+        let culoare = s.aparate.get(din).or(s.aparate.first()).map_or(0, |a| a.culoare);
         let nou = Moment {
             reglaje: fel.as_ref().and_then(|f| s.miscare.reglaje.get(f).cloned()),
             culori: s.jocuri.culori.clone(),
-            lumini: s.jocuri.lumini.clone(),
-            aspect,
+            culoare,
             modificat: true,
             ..Moment::default()
         };
@@ -383,16 +372,20 @@ impl Motor {
 
     /// Momentele salvate pe calculator, cu cel pornit ultima dată.
     pub fn pune_momente(&mut self, momente: Vec<Moment>, moment: Option<usize>) {
-        if !momente.is_empty() {
+        let activ = moment.and_then(|i| momente.get(i)).map(|m| m.nume.clone());
+        let initiale = momente::initiale(&self.profil, &self.importate);
+        if !momente.is_empty() && momente.iter().all(|m| !m.modificat) {
+            // Neatinse deloc: toate din versiunea de acum, cu ordinea ei.
+            self.stare.momente = initiale;
+        } else if !momente.is_empty() {
             // Ce n-a schimbat utilizatorul vine din versiunea de acum, cu toate corecturile ei.
-            let initiale = momente::initiale(&self.profil, &self.importate);
             self.stare.momente = momente
                 .into_iter()
                 .take(MOMENTE_MAX)
                 .map(|m| if m.modificat { m } else { initiale.iter().find(|x| x.nume == m.nume).cloned().unwrap_or(m) })
                 .collect();
         }
-        self.stare.moment = moment.filter(|&i| i < self.stare.momente.len());
+        self.stare.moment = activ.and_then(|n| self.stare.momente.iter().position(|m| m.nume == n));
     }
 
     /// Lăsat singur, trece rar la următoarea variantă a momentului.
@@ -490,12 +483,6 @@ impl Motor {
     pub fn pas(&mut self, dt: f64) {
         self.pana_aprinde = (self.pana_aprinde - dt).max(0.0);
         self.variaza(dt);
-        // Intensitatea alunecă doar la schimbarea momentului; altfel urmează pe loc reglajul.
-        let pas_intensitate = if self.trecere > 0.0 { dt / TRECERE_MOMENT } else { 1.0 };
-        self.trecere = (self.trecere - dt).max(0.0);
-        for (v, a) in self.intensitati.iter_mut().zip(&self.stare.aparate) {
-            *v = apropie(*v, a.intensitate, pas_intensitate);
-        }
         // Pe blackout, mișcarea și jocurile stau pe loc și continuă de unde au rămas.
         let merge = if self.stare.stins { 0.0 } else { dt };
         let m = &self.stare.miscare;
@@ -641,7 +628,7 @@ impl Motor {
                 pune(h.shutter, intre(p.shutter.strobo, jocuri.strobo));
                 continue;
             }
-            let intensitate = if self.trecere > 0.0 { self.intensitati.get(i).copied().unwrap_or(a.intensitate) } else { a.intensitate };
+            let intensitate = a.intensitate;
             let aprins = !self.intunecat() && intensitate > 0.0;
             let mut parte = if jocuri.lumini.pornit {
                 jocuri.lumini.parte(self.pas_lumini, i, self.stare.eveniment.active)
@@ -834,7 +821,12 @@ mod tests {
     fn momentele_initiale_pornesc_tot() {
         let mut m = motor();
         let nume: Vec<_> = m.stare().momente.iter().map(|x| x.nume.clone()).collect();
-        assert_eq!(nume, ["Primul dans", "Dans lent / Blues", "Club", "Manele", "Tort", "Intrarea mirilor", "Masă"]);
+        assert_eq!(nume, ["Primul dans", "Intrarea mirilor", "Dans lent / Blues", "Club", "Manele", "Masă", "Tort"]);
+        // Ce nu ține de moment rămâne cum l-a lăsat omul.
+        let fascicul = Schimbare { intensitate: Some(0.6), gobo: Some(3), prisma: Some(true), frost: Some(true), focus: Some(0.2), ..Default::default() };
+        m.aplica(&[0, 1, 2, 3], &fascicul);
+        let lumini = crate::JocLumini { pornit: true, ..Default::default() };
+        m.joaca(Jocuri { lumini: lumini.clone(), ..m.stare().jocuri.clone() });
         for i in 0..nume.len() {
             let x = m.stare().momente[i].clone();
             m.alege_moment(i);
@@ -844,18 +836,27 @@ mod tests {
             assert!(Forma::din(&s.miscare.fel, &m.importate).is_some(), "{}: mișcarea există", x.nume);
             assert!(x.variante.iter().all(|v| Forma::din(v, &m.importate).is_some()), "{}: variantele există", x.nume);
             assert_eq!(s.jocuri.culori.culori, x.culori.culori, "{}", x.nume);
-            assert!(s.aparate.iter().all(|a| a.intensitate == x.aspect.intensitate && a.prisma == x.aspect.prisma));
+            assert!(s.aparate.iter().all(|a| (a.intensitate, a.gobo, a.prisma, a.frost, a.focus) == (0.6, 3, true, true, 0.2)), "{}", x.nume);
+            assert_eq!(s.jocuri.lumini, lumini, "{}", x.nume);
+            if !x.culori.pornit {
+                assert!(s.aparate.iter().all(|a| a.culoare == x.culoare), "{}", x.nume);
+            }
         }
         // Primul dans e mereu alb și aproape de mijloc; la blues, roz și crem.
         let x = &m.stare().momente;
-        assert!(!x[0].culori.pornit && x[0].aspect.culoare == 0 && x[0].variante.len() == 1);
+        assert!(!x[0].culori.pornit && x[0].culoare == 0 && x[0].variante.len() == 1);
         assert_eq!(x[0].reglaje.as_ref().map(|r| r.marime), Some(50.0));
-        assert_eq!(x[1].culori.culori, [14, 8]);
+        assert_eq!(x[2].culori.culori, [14, 8]);
     }
 
     #[test]
     fn momentele_neschimbate_se_iau_din_versiunea_noua() {
         let mut m = motor();
+        // Neatinse deloc: noua ordine, iar momentul pornit rămâne același, oriunde ar fi ajuns.
+        let mut inversate = m.stare().momente.clone();
+        inversate.reverse();
+        m.pune_momente(inversate, Some(0));
+        assert_eq!((m.stare().momente[0].nume.as_str(), m.stare().moment), ("Primul dans", Some(6)));
         let mut vechi = m.stare().momente.clone();
         vechi[0].culori.pornit = true;
         vechi[1].culori.culori = vec![5, 3];
@@ -874,9 +875,9 @@ mod tests {
         let mut m = motor();
         m.misca(fa(Fel::Stea, true, 9.0, 33.0, 0.1, Mod::Oglinda));
         m.aplica(&[1], &Schimbare { culoare: Some(3), gobo: Some(4), ..Default::default() });
-        assert_eq!(m.salveaza_moment(Some(2), 1), Some(2));
-        let x = &m.stare().momente[2];
-        assert_eq!((x.nume.as_str(), x.miscare.as_deref(), x.aspect.culoare, x.aspect.gobo), ("Club", Some("stea"), 3, 4));
+        assert_eq!(m.salveaza_moment(Some(3), 1), Some(3));
+        let x = &m.stare().momente[3];
+        assert_eq!((x.nume.as_str(), x.miscare.as_deref(), x.culoare), ("Club", Some("stea"), 3));
         assert_eq!(x.variante[0], "stea", "mișcarea nouă e prima variantă");
         assert_eq!(x.reglaje.as_ref().map(|r| (r.viteza, r.mod_)), Some((9.0, Mod::Oglinda)));
         // Unul nou se adaugă la sfârșit.
@@ -886,9 +887,10 @@ mod tests {
         assert_eq!(m.stare().momente[7].nume, "Hora");
         // Pornit din nou, face exact ce s-a salvat.
         m.misca(cerc(true, 2.0, 10.0, 0.0));
-        m.alege_moment(2);
+        m.alege_moment(3);
         assert_eq!(m.stare().miscare.reglaje["stea"].viteza, 9.0);
-        assert_eq!(m.stare().aparate[3].gobo, 4);
+        // Gobo-ul nu ține de moment: rămâne cel de acum.
+        assert_eq!((m.stare().aparate[1].gobo, m.stare().aparate[3].gobo), (4, 0));
     }
 
     #[test]
@@ -904,23 +906,6 @@ mod tests {
         m.joaca(m.stare().jocuri.clone());
         asteapta(&mut m, VARIANTA + 10.0);
         assert_eq!(m.stare().miscare.fel, variante[1]);
-    }
-
-    #[test]
-    fn intensitatea_trece_lin_la_momentul_nou() {
-        let mut m = motor();
-        let dimmer = m.profil.harta.dimmer - 1;
-        // Fără jocul de culori, care și el umblă la lumină.
-        m.stare.momente[6].culori.pornit = false;
-        m.alege_moment(6);
-        assert_eq!(m.cadru()[dimmer], 255, "pornește de la intensitatea de dinainte");
-        for _ in 0..12 {
-            m.pas(1.0 / 40.0);
-        }
-        let mijloc = m.cadru()[dimmer];
-        assert!(mijloc < 255 && mijloc > 115, "{mijloc}");
-        asteapta(&mut m, 1.0);
-        assert_eq!(m.cadru()[dimmer], 115);
     }
 
     fn motor() -> Motor {

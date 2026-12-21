@@ -53,16 +53,13 @@ export const areMod = (f: string) => !['spre_centru', 'evantai', 'foarfeca'].inc
 /** O mișcare fără reglaje primește de la motor valorile inițiale. */
 export interface Miscare { pornita: boolean; fel: string; reglaje: Partial<Record<string, Reglaje>> }
 export interface DespreImport { nume: string; durata: number }
-/** Cum arată fasciculul într-un moment; se pune pe toate beam-urile. */
-export interface Aspect {
-  culoare: number; intensitate: number; gobo: number; tremurat: boolean; prisma: boolean; rotire: number; frost: boolean; focus: number
-}
 export interface Moment {
   nume: string
   /** Nimic = pe loc. */
   miscare: string | null
   reglaje: Reglaje | null
-  culori: JocCulori; lumini: JocLumini; aspect: Aspect
+  /** Jocul de culori; când e oprit, toate beam-urile primesc culoarea simplă. */
+  culori: JocCulori; culoare: number
   /** Mișcările prin care trece singur, rar, când nu atinge nimeni laptopul. */
   variante: string[]
   /** Schimbat de utilizator; altfel vine mereu din versiunea curentă. */

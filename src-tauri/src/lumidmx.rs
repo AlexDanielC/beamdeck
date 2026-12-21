@@ -139,7 +139,7 @@ mod tests {
 
     /// Numele, cu diacritice și fără să se repete cu mișcările proprii.
     const NUME: [(&str, &str); 13] = [
-        ("Cerc fata", "Cerc față"), ("Pozitii fixe", "Poziții fixe"), ("Dansul Mirilor", "Dansul mirilor"),
+        ("Cerc fata", "Cerc față"), ("Pozitii fixe", "Poziții fixe"), ("Dansul Mirilor", "Primul dans"),
         ("Clepsidra", "Clepsidră mare"), ("Valul sarpe", "Valul șarpe"), ("Stea magica", "Stea magică"),
         ("Valul Vertical", "Valul vertical"), ("Valul Orizontal", "Valul orizontal"), ("Ring Lent", "Ring lent"),
         ("Special Lent", "Special lent"), ("Caracatita", "Caracatiță"), ("Blues 2Circle", "Blues 2 cercuri"),

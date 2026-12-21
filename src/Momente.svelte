@@ -1,7 +1,6 @@
 <script lang="ts">
-  // Momentele: un clic (sau tasta 1–9) schimbă tot. „Salvează în moment” pune ce e acum pe lumini.
+  // Momentele: un clic (sau tasta 1–9) schimbă mișcarea și culorile. „Salvează în moment” pune ce e acum pe lumini.
   import { tick } from 'svelte'
-  import { numeMiscare } from './miscari'
   import type { Moment, Profil } from './motor'
 
   let { profil, momente, activ, alege, salveaza, redenumeste }: {
@@ -23,7 +22,7 @@
   /** Culorile unui moment, ca bucăți de culoare: jocul de culori sau culoarea simplă. */
   function culori(m: Moment): string[] {
     const c = profil.culori
-    if (!m.culori.pornit) return [c[m.aspect.culoare]?.hex ?? '#fff']
+    if (!m.culori.pornit) return [c[m.culoare]?.hex ?? '#fff']
     if (m.culori.fel === 'roata') return ['#ff1a1a', '#ffe21a', '#12c93a', '#1ae8ff', '#2f7bff', '#ff1ad9']
     if (m.culori.pe_jumatati) return m.culori.jumatati.flatMap((k) => [c[k]?.hex, c[k + 1]?.hex].filter((x): x is string => !!x))
     return m.culori.culori.map((k) => c[k]?.hex ?? '#fff')
@@ -63,7 +62,7 @@
         <button class="moment" aria-pressed={!salvez && activ === i} onclick={() => apasa(i)}>
           {#if i < 9}<kbd>{i + 1}</kbd>{/if}
           <b>{m.nume}</b>
-          <small>{salvez ? 'Salvează aici' : numeMiscare(m.miscare)}</small>
+          {#if salvez}<small>Salvează aici</small>{/if}
           <span class="culori" style:background={fundal(culori(m))}></span>
         </button>
         {#if salvez}
@@ -81,7 +80,7 @@
 <div class="jos">
   <button class="buton" aria-pressed={salvez} onclick={() => (salvez = !salvez)}>{salvez ? 'Renunță' : 'Salvează în moment'}</button>
   <span>{salvez
-    ? 'Alege momentul în care pui ce e acum pe lumini: mișcarea, culorile, jocurile și fasciculul. Direcția nu intră.'
+    ? 'Alege momentul în care pui mișcarea și culorile de acum. Restul (prisma, gobo, intensitatea...) nu intră.'
     : 'Tastele 1–9 pornesc momentele. Lăsat singur 10 minute, variază încet mișcarea, în același moment.'}</span>
 </div>
 

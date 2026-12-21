@@ -1,52 +1,14 @@
-//! Momentele: butoane care schimbă tot deodată (Primul dans, Club, Manele...).
-//! Un moment ține minte mișcarea, jocurile de culori și de lumini și cum arată fasciculul,
-//! dar nu și locul în care bat beam-urile: acela depinde de sală.
+//! Momentele: butoane care schimbă deodată mișcarea și culorile (Primul dans, Club, Manele...).
+//! Un moment nu atinge nimic altceva: prisma, gobo-ul, intensitatea, lumina difuză, claritatea
+//! și jocul de lumini rămân cum le-a lăsat omul. Nici locul în care bat beam-urile: acela depinde de sală.
 
-use crate::jocuri::{FelCulori, FelLumini, JocCulori, JocLumini};
+use crate::jocuri::{FelCulori, JocCulori};
 use crate::miscare::{Fel, Importata, Mod, Reglaje, IMPORT};
-use crate::motor::{Schimbare, StareAparat};
 use crate::profil::Profil;
 use serde::{Deserialize, Serialize};
 
 /// Câte momente încap în panou.
 pub const MOMENTE_MAX: usize = 12;
-
-/// Cum arată fasciculul într-un moment; se pune pe toate beam-urile.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Aspect {
-    pub culoare: usize,
-    pub intensitate: f64,
-    pub gobo: usize,
-    pub tremurat: bool,
-    pub prisma: bool,
-    pub rotire: f64,
-    pub frost: bool,
-    pub focus: f64,
-}
-
-impl Default for Aspect {
-    fn default() -> Self {
-        Self { culoare: 0, intensitate: 1.0, gobo: 0, tremurat: false, prisma: false, rotire: 0.0, frost: false, focus: 0.5 }
-    }
-}
-
-impl Aspect {
-    pub fn din(a: &StareAparat) -> Self {
-        Self {
-            culoare: a.culoare, intensitate: a.intensitate, gobo: a.gobo, tremurat: a.tremurat, prisma: a.prisma,
-            rotire: a.rotire, frost: a.frost, focus: a.focus,
-        }
-    }
-
-    pub fn schimbare(&self) -> Schimbare {
-        Schimbare {
-            culoare: Some(self.culoare), intensitate: Some(self.intensitate), gobo: Some(self.gobo),
-            tremurat: Some(self.tremurat), prisma: Some(self.prisma), rotire: Some(self.rotire),
-            frost: Some(self.frost), focus: Some(self.focus), lateral: None, inaltime: None,
-        }
-    }
-}
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -56,9 +18,9 @@ pub struct Moment {
     pub miscare: Option<String>,
     /// Reglajele mișcării în momentul acesta; nimic = cele pe care le are mișcarea acum.
     pub reglaje: Option<Reglaje>,
+    /// Jocul de culori; când e oprit, toate beam-urile primesc culoarea de mai jos.
     pub culori: JocCulori,
-    pub lumini: JocLumini,
-    pub aspect: Aspect,
+    pub culoare: usize,
     /// Mișcările prin care trece singur, rar, când nimeni nu atinge laptopul. Prima e a momentului.
     pub variante: Vec<String>,
     /// Schimbat de utilizator. Momentele neschimbate se iau mereu din versiunea curentă a aplicației.
@@ -68,8 +30,8 @@ pub struct Moment {
 impl Default for Moment {
     fn default() -> Self {
         Self {
-            nume: "Moment".into(), miscare: None, reglaje: None, culori: JocCulori::default(), lumini: JocLumini::default(),
-            aspect: Aspect::default(), variante: Vec::new(), modificat: false,
+            nume: "Moment".into(), miscare: None, reglaje: None, culori: JocCulori::default(), culoare: 0,
+            variante: Vec::new(), modificat: false,
         }
     }
 }
@@ -91,10 +53,18 @@ pub fn initiale(p: &Profil, clasice: &[Importata]) -> Vec<Moment> {
         Moment {
             nume: "Primul dans".into(),
             // Mereu alb, aproape de mijlocul ringului (jumătate din mărimea originală) și fără variante.
-            miscare: Some(clasica("Dansul mirilor")),
-            reglaje: Some(Reglaje { marime: 50.0, ..ritm("Dansul mirilor", 1.0) }),
-            aspect: Aspect { culoare: c("Alb"), intensitate: 0.75, ..Aspect::default() },
-            variante: vec![clasica("Dansul mirilor")],
+            miscare: Some(clasica("Primul dans")),
+            reglaje: Some(Reglaje { marime: 50.0, ..ritm("Primul dans", 1.0) }),
+            culoare: c("Alb"),
+            variante: vec![clasica("Primul dans")],
+            ..Moment::default()
+        },
+        Moment {
+            nume: "Intrarea mirilor".into(),
+            miscare: Some(proprie(Fel::Lateral)),
+            reglaje: Some(Reglaje { viteza: 12.0, marime: 45.0, decalaj: 0.1, mod_: Mod::Alternativ }),
+            culoare: c("Alb"),
+            variante: vec![proprie(Fel::Lateral), proprie(Fel::Foarfeca), proprie(Fel::Evantai)],
             ..Moment::default()
         },
         Moment {
@@ -102,7 +72,6 @@ pub fn initiale(p: &Profil, clasice: &[Importata]) -> Vec<Moment> {
             miscare: Some(clasica("Blues 8 ring")),
             reglaje: Some(ritm("Blues 8 ring", 1.0)),
             culori: joc(FelCulori::Alternativ, &["Roz", "Alb cald"], 6.0, true),
-            aspect: Aspect { intensitate: 0.85, ..Aspect::default() },
             variante: vec![clasica("Blues 8 ring"), clasica("Blues 2 cercuri"), clasica("Special lent"), clasica("Blues translation")],
             ..Moment::default()
         },
@@ -111,7 +80,6 @@ pub fn initiale(p: &Profil, clasice: &[Importata]) -> Vec<Moment> {
             miscare: Some(proprie(Fel::TotRingul)),
             reglaje: Some(Reglaje { viteza: 8.0, marime: 55.0, decalaj: 0.25, mod_: Mod::Haotic }),
             culori: joc(FelCulori::Alearga, &["Roșu", "Albastru", "Verde", "Magenta"], 60.0, false),
-            aspect: Aspect { prisma: true, rotire: 0.5, ..Aspect::default() },
             variante: vec![proprie(Fel::TotRingul), clasica("Caracatiță"), clasica("Full zig-zag"), proprie(Fel::Stea), proprie(Fel::Foarfeca)],
             ..Moment::default()
         },
@@ -120,21 +88,7 @@ pub fn initiale(p: &Profil, clasice: &[Importata]) -> Vec<Moment> {
             miscare: Some(clasica("Valul șarpe")),
             reglaje: Some(ritm("Valul șarpe", 1.3)),
             culori: joc(FelCulori::Alearga, &["Roșu", "Portocaliu", "Magenta", "Galben"], 40.0, false),
-            lumini: JocLumini { pornit: true, fel: FelLumini::Pulsatie, viteza: 60.0, adancime: 0.5 },
             variante: vec![clasica("Valul șarpe"), clasica("Infinit 8"), clasica("Stea 8 ring"), clasica("Cerc larg"), proprie(Fel::Opt)],
-            ..Moment::default()
-        },
-        Moment {
-            nume: "Tort".into(),
-            miscare: Some(proprie(Fel::SpreCentru)),
-            reglaje: Some(Reglaje { viteza: 1.0, marime: 12.0, decalaj: 0.0, mod_: Mod::Impreuna }),
-            ..Moment::default()
-        },
-        Moment {
-            nume: "Intrarea mirilor".into(),
-            miscare: Some(proprie(Fel::Lateral)),
-            reglaje: Some(Reglaje { viteza: 12.0, marime: 45.0, decalaj: 0.1, mod_: Mod::Alternativ }),
-            variante: vec![proprie(Fel::Lateral), proprie(Fel::Foarfeca), proprie(Fel::Evantai)],
             ..Moment::default()
         },
         Moment {
@@ -142,8 +96,14 @@ pub fn initiale(p: &Profil, clasice: &[Importata]) -> Vec<Moment> {
             miscare: Some(proprie(Fel::Plimbare)),
             reglaje: Some(Reglaje { viteza: 1.2, marime: 35.0, decalaj: 0.75, mod_: Mod::Impreuna }),
             culori: joc(FelCulori::Toate, &["Lavandă", "Albastru", "Alb cald"], 2.0, true),
-            aspect: Aspect { intensitate: 0.45, ..Aspect::default() },
             variante: vec![proprie(Fel::Plimbare), clasica("Slow Move"), clasica("Special lent"), clasica("Ring lent")],
+            ..Moment::default()
+        },
+        Moment {
+            nume: "Tort".into(),
+            miscare: Some(proprie(Fel::SpreCentru)),
+            reglaje: Some(Reglaje { viteza: 1.0, marime: 12.0, decalaj: 0.0, mod_: Mod::Impreuna }),
+            culoare: c("Alb"),
             ..Moment::default()
         },
     ]

@@ -1,5 +1,12 @@
 # Istoricul versiunilor
 
+## 0.7.2 – 21.12.2026
+- Un moment schimbă **doar mișcarea și culorile**. Prisma, gobo-ul, intensitatea, lumina difuză, claritatea și jocul de lumini rămân exact cum le-ai lăsat.
+- Ordinea momentelor: Primul dans, Intrarea mirilor, Dans lent / Blues, Club, Manele, Masă, Tort.
+- Termeni generici, pentru orice eveniment (și botezuri, majorate): mișcarea „Dansul mirilor” se numește acum „Primul dans”.
+- Fără textul mic de sub numele momentelor.
+- Trecerea lină a intensității la schimbarea momentului a dispărut, odată ce momentul nu mai umblă la intensitate.
+
 ## 0.7.1 – 21.12.2026
 - Primul dans e mereu alb și stă aproape de mijlocul ringului (jumătate din mărimea mișcării), fără să treacă singur la alte mișcări.
 - Dans lent / Blues: roz și crem, pe rând.
