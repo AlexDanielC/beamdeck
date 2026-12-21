@@ -5,7 +5,7 @@ mod cutie;
 mod lumidmx;
 
 use cutie::{Preferinta, StareCutie};
-use motor::{Cadru, Eveniment, Jocuri, Miscare, Moment, Motor, Profil, Schimbare, Stare, CADRE_PE_SECUNDA};
+use motor::{Cadru, Eveniment, JocCulori, Jocuri, Miscare, Moment, Motor, Profil, Schimbare, Stare, CADRE_PE_SECUNDA};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -143,6 +143,13 @@ fn insereaza_moment(comun: State<Comun>, i: usize, moment: Moment) -> Stare {
 fn muta_moment(comun: State<Comun>, din: usize, la: usize) -> Stare {
     let mut m = blocheaza(&comun.motor);
     m.muta_moment(din, la);
+    m.stare().clone()
+}
+
+#[tauri::command]
+fn pune_culori_moment(comun: State<Comun>, i: usize, culori: JocCulori, culoare: usize) -> Stare {
+    let mut m = blocheaza(&comun.motor);
+    m.pune_culori_moment(i, culori, culoare);
     m.stare().clone()
 }
 
@@ -366,7 +373,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             porneste, aplica, misca, stinge, porneste_test, canal_test, opreste_test, lampa, alege_cutia, lista_usb,
             pune_eveniment, arata, joaca, tine, reseteaza_pozitiile, alege_moment, salveaza_moment,
-            redenumeste_moment, stare, sterge_moment, insereaza_moment, muta_moment, pune_variante
+            redenumeste_moment, stare, sterge_moment, insereaza_moment, muta_moment, pune_variante, pune_culori_moment
         ])
         .run(tauri::generate_context!())
         .expect("pornirea ferestrei");

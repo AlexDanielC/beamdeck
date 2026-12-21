@@ -441,18 +441,52 @@ impl Motor {
         self.stare.momente_proprii = true;
     }
 
-    /// Mișcările prin care trece momentul când e lăsat singur. Cea a momentului rămâne prima.
+    /// Mișcările prin care trece momentul când e lăsat singur; prima e mișcarea momentului.
+    /// Dacă mișcarea momentului a fost scoasă, o ia pe următoarea, la aceeași mărime și viteză față de original.
     pub fn pune_variante(&mut self, i: usize, variante: Vec<String>) {
         let importate = &self.importate;
         let Some(m) = self.stare.momente.get_mut(i) else { return };
-        let mut lista: Vec<String> = m.miscare.iter().cloned().collect();
+        let mut lista: Vec<String> = Vec::new();
         for v in variante {
             if !lista.contains(&v) && Forma::din(&v, importate).is_some() {
                 lista.push(v);
             }
         }
+        // Un moment are mereu o mișcare: ultima nu se poate scoate.
+        let Some(prima) = lista.first().cloned() else { return };
+        let schimbata = m.miscare.as_ref().is_some_and(|x| !lista.contains(x));
+        if schimbata {
+            let durata = |cheie: &str| cheie.strip_prefix(crate::IMPORT).and_then(|n| importate.iter().find(|x| x.nume == n)).map(|x| x.durata());
+            let vechi = m.miscare.as_deref().and_then(durata);
+            m.reglaje = match (m.reglaje.take(), vechi, durata(&prima)) {
+                // Între două clasice: același procent din original.
+                (Some(r), Some(v), Some(n)) if v > 0.0 && n > 0.0 => Some(crate::Reglaje { viteza: (r.viteza * v / n).min(60.0), ..r }),
+                _ => None,
+            };
+            m.miscare = Some(prima);
+        } else if let Some(x) = &m.miscare {
+            lista.retain(|v| v != x);
+            lista.insert(0, x.clone());
+        }
         m.variante = lista;
         m.modificat = true;
+        if schimbata && self.stare.moment == Some(i) {
+            self.alege_moment(i);
+        }
+    }
+
+    /// Culorile unui moment: jocul de culori și culoarea simplă (când jocul e oprit).
+    /// Dacă momentul merge acum, se văd pe loc; mișcarea nu se atinge.
+    pub fn pune_culori_moment(&mut self, i: usize, culori: crate::JocCulori, culoare: usize) {
+        let Some(m) = self.stare.momente.get_mut(i) else { return };
+        m.culori = culori.clone();
+        m.culoare = culoare;
+        m.modificat = true;
+        if self.stare.moment == Some(i) {
+            self.joaca(Jocuri { culori, ..self.stare.jocuri.clone() });
+            let toate: Vec<usize> = (0..self.stare.eveniment.active).collect();
+            self.aplica(&toate, &Schimbare { culoare: Some(culoare), ..Default::default() });
+        }
     }
 
     /// Lăsat singur, trece rar la următoarea variantă a momentului.
@@ -913,6 +947,7 @@ mod tests {
         let x = &m.stare().momente;
         assert!(!x[0].culori.pornit && x[0].culoare == 0 && x[0].variante.len() == 1);
         assert_eq!(x[0].reglaje.as_ref().map(|r| r.marime), Some(50.0));
+        assert_eq!(x[0].miscare.as_deref(), Some("import:Ring lent"));
         assert_eq!(x[2].culori.culori, [14, 8]);
     }
 
@@ -982,6 +1017,19 @@ mod tests {
         m.pune_variante(0, vec!["stea".into(), "nu-exista".into(), "tot_ringul".into(), "cerc".into()]);
         assert_eq!(m.stare().momente[0].variante, ["tot_ringul", "stea", "cerc"]);
         assert!(m.stare().momente[0].modificat);
+        // Scoasă, mișcarea momentului e înlocuită de următoarea; ultima nu se poate scoate.
+        m.pune_variante(0, vec!["stea".into(), "cerc".into()]);
+        assert_eq!((m.stare().momente[0].miscare.as_deref(), m.stare().momente[0].variante.len()), (Some("stea"), 2));
+        assert_eq!(m.stare().miscare.fel, "stea", "momentul pornit trece pe loc pe noua mișcare");
+        m.pune_variante(0, vec![]);
+        assert_eq!(m.stare().momente[0].miscare.as_deref(), Some("stea"));
+        // Culorile momentului pornit se schimbă și pe lumini, fără să umble la mișcare.
+        let joc = crate::JocCulori { pornit: true, culori: vec![1, 3], ..Default::default() };
+        m.pune_culori_moment(0, joc.clone(), 2);
+        assert_eq!((m.stare().momente[0].culori.culori.clone(), m.stare().momente[0].culoare), (vec![1, 3], 2));
+        assert_eq!((m.stare().jocuri.culori.culori.clone(), m.stare().miscare.fel.as_str()), (vec![1, 3], "stea"));
+        m.pune_culori_moment(1, crate::JocCulori::default(), 5);
+        assert_eq!((m.stare().momente[1].culoare, m.stare().jocuri.culori.culori.clone()), (5, vec![1, 3]), "alt moment nu atinge luminile");
         // După repornire rămâne lista utilizatorului, cu ordinea ei, chiar dacă momentele nu au fost schimbate.
         let (lista, activ) = (m.stare().momente.clone(), m.stare().moment);
         let mut alt = motor();

@@ -4,7 +4,7 @@ Program pentru Windows care comandă luminile de tip beam la evenimente, **pe vi
 
 ![Ecranul principal: momentul Hora / Populară pornit](docs/capturi/01-ecran-principal.png)
 
-> **Stadiul de acum (versiunea 0.9.0):** totul merge în simulator, dar **nimic nu a fost încă încercat pe beam-uri adevărate**. Până la proba pe aparate, la evenimente se folosește softul vechi.
+> **Stadiul de acum (versiunea 0.9.1):** totul merge în simulator, dar **nimic nu a fost încă încercat pe beam-uri adevărate**. Până la proba pe aparate, la evenimente se folosește softul vechi.
 
 [Istoricul versiunilor](CHANGELOG.md) · [Planul și deciziile](PLAN.md)
 
@@ -43,7 +43,7 @@ Momentele sunt butoanele pe care le folosești toată seara. **Un clic** (sau **
 
 | Tasta | Moment | Ce face |
 |---|---|---|
-| 1 | **Primul dans** | Mereu **alb**, mișcare lentă, aproape de mijlocul ringului |
+| 1 | **Primul dans** | Mereu **alb**, „Ring lent” la jumătate din mărime, aproape de mijlocul ringului |
 | 2 | **Intrarea mirilor** | Alb, stânga–dreapta lent, beam-urile în sensuri opuse |
 | 3 | **Dans lent / Blues** | Mișcare lină pe ring, **roz și crem** pe rând |
 | 4 | **Club** | Tot ringul, haotic; roșu, albastru, verde și magenta care aleargă |
@@ -82,7 +82,8 @@ Ca să nu se strice nimic din greșeală în timpul petrecerii, momentele se sch
 - **+ Moment nou:** apare când salvezi. Pune ce e acum pe lumini într-un moment nou, căruia îi scrii numele. Încap 15 momente, câte 5 pe rând.
 - **× șterge** momentul, fără întrebări. Câteva secunde, jos apare **„Anulează”**, care îl pune la loc.
 - **Mutare:** apuci un moment cu mouse-ul și îl tragi peste alt loc. Tastele 1–9 urmează noua ordine.
-- **Variantele** (butonul cu două săgeți de pe moment): toate mișcările programului, ca butoane. Le aprinzi pe cele prin care să treacă momentul când e lăsat singur. Mișcarea momentului rămâne mereu prima.
+- **Culorile momentului** (butonul cu paleta de pe moment): același editor ca în fila Culori, adică jocul de culori, culorile în ordine, întregi sau jumătăți, viteza și trecerea lină. Cu „Fără joc” alegi o singură culoare pentru toate beam-urile. Se schimbă doar culorile; dacă momentul merge acum, le vezi pe loc.
+- **Mișcările momentului** (butonul cu două săgeți de pe moment): toate mișcările programului, ca butoane. Cea cu chenar e **mișcarea momentului**; celelalte aprinse sunt **variantele**, prin care trece când e lăsat singur. Un clic pe o mișcare aprinsă o scoate. Dacă scoți mișcarea momentului, locul ei îl ia următoarea aleasă, la aceeași mărime și viteză față de original. Ultima nu se poate scoate.
 
 ![Variantele momentului Hora / Populară](docs/capturi/03-variante.png)
 

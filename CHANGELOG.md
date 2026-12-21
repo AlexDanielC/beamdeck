@@ -1,5 +1,10 @@
 # Istoricul versiunilor
 
+## 0.9.1 – 22.12.2026
+- **Primul dans** folosește acum mișcarea „Ring lent”, tot albă și la jumătate din mărime, aproape de mijlocul ringului.
+- În editorul de mișcări al unui moment se poate scoate și mișcarea momentului (cea cu chenar): locul ei îl ia următoarea aleasă, la aceeași mărime și viteză față de original. Înainte, mișcarea momentului nu se putea scoate.
+- **Culorile unui moment se schimbă direct din Editare**, cu butonul cu paleta: jocul de culori, culorile în ordine, jumătățile, viteza, sau o singură culoare (fără joc). Dacă momentul merge, se văd pe loc; mișcarea și restul nu se ating.
+
 ## 0.9.0 – 22.12.2026
 Bara de sus, refăcută.
 - Paginile au nume și iconițe noi, într-un singur bloc, la mijloc:

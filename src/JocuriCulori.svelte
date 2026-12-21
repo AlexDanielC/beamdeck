@@ -4,7 +4,11 @@
   import Reglaj from './Reglaj.svelte'
   import type { JocCulori, Profil } from './motor'
 
-  let { profil, joc, pune }: { profil: Profil; joc: JocCulori; pune: (j: JocCulori) => void } = $props()
+  let { profil, joc, pune, culoare, puneCuloare }: {
+    profil: Profil; joc: JocCulori; pune: (j: JocCulori) => void
+    /** Culoarea simplă, aleasă aici când jocul e oprit (la momente). */
+    culoare?: number; puneCuloare?: (c: number) => void
+  } = $props()
 
   const FELURI: { fel: JocCulori['fel']; nume: string; desen: string }[] = [
     { fel: 'toate', nume: 'Toate odată', desen: 'M4 7v10M9.3 7v10M14.7 7v10M20 7v10' },
@@ -29,6 +33,16 @@
 
 <Feluri eticheta="Joc de culori" oprit="Fără joc" feluri={FELURI} ales={joc.pornit ? joc.fel : null}
   alege={(fel) => pune(fel ? { ...joc, pornit: true, fel } : { ...joc, pornit: false })} />
+{#if !joc.pornit && puneCuloare}
+  <div class="simpla">
+    <span class="text">Fără joc, toate beam-urile au o singură culoare:</span>
+    <div class="culori" style:--n={profil.culori.length}>
+      {#each profil.culori as c, i (c.nume)}
+        <button title={c.nume} aria-label={c.nume} aria-pressed={culoare === i} style:--a={c.hex} style:--b={c.hex} onclick={() => puneCuloare(i)}></button>
+      {/each}
+    </div>
+  </div>
+{:else}
 <fieldset class="rand" disabled={!joc.pornit}>
   {#if roata}
     <p class="text">Roata de culori se învârte continuu, iar culorile trec una în alta, cu jumătăți între ele. Viteza o alegi din dreapta.</p>
@@ -59,8 +73,10 @@
     </label>
   </div>
 </fieldset>
+{/if}
 
 <style>
+  .simpla { display: grid; gap: 6px; }
   .rand { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: start; }
   .text { color: var(--text-2); }
   p.text { align-self: center; max-width: 520px; }

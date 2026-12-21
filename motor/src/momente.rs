@@ -52,11 +52,11 @@ pub fn initiale(p: &Profil, clasice: &[Importata]) -> Vec<Moment> {
     vec![
         Moment {
             nume: "Primul dans".into(),
-            // Mereu alb, aproape de mijlocul ringului (jumătate din mărimea originală) și fără variante.
-            miscare: Some(clasica("Primul dans")),
-            reglaje: Some(Reglaje { marime: 50.0, ..ritm("Primul dans", 1.0) }),
+            // Mereu alb, „Ring lent” aproape de mijlocul ringului (jumătate din mărimea originală), fără variante.
+            miscare: Some(clasica("Ring lent")),
+            reglaje: Some(Reglaje { marime: 50.0, ..ritm("Ring lent", 1.0) }),
             culoare: c("Alb"),
-            variante: vec![clasica("Primul dans")],
+            variante: vec![clasica("Ring lent")],
             ..Moment::default()
         },
         Moment {

@@ -22,6 +22,8 @@ export const GHID: { grup: string; intrebari: Intrebare[] }[] = [
         raspuns: 'Clic pe moment sau tastele 1–9. Se schimbă doar mișcarea și culorile; prisma, gobo și restul rămân cum le-ai pus.' },
       { intrebare: 'Cum salvez în moment ce e acum pe lumini?', pagina: 'lumini', fila: 'momente', tinte: g('editare'),
         raspuns: 'Apasă „Editează momentele”, apoi „Salvează în moment” și alege momentul. Intră mișcarea și culorile, cu vitezele lor; prisma, gobo și restul nu.' },
+      { intrebare: 'Cum schimb culorile sau mișcarea unui moment?', pagina: 'lumini', fila: 'momente', tinte: g('editare'),
+        raspuns: 'În „Editează momentele”, pe fiecare moment: paleta schimbă culorile, iar săgețile mișcarea și variantele ei. Se schimbă doar ce alegi acolo.' },
       { intrebare: 'Cum șterg sau mut un moment?', pagina: 'lumini', fila: 'momente', tinte: g('editare'),
         raspuns: 'În „Editează momentele”: × îl șterge (ai câteva secunde pentru „Anulează”), iar ca să-l muți îl tragi cu mouse-ul în alt loc.' },
       { intrebare: 'Pot să las un moment să meargă singur?', pagina: 'lumini', fila: 'momente', tinte: g('momente'),

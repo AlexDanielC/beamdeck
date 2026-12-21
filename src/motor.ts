@@ -132,6 +132,7 @@ export const redenumesteMoment = (i: number, nume: string) => invoke<Stare>('red
 export const stergeMoment = (i: number) => invoke<[Stare, Moment | null]>('sterge_moment', { i })
 export const insereazaMoment = (i: number, moment: Moment) => invoke<Stare>('insereaza_moment', { i, moment })
 export const mutaMoment = (din: number, la: number) => invoke<Stare>('muta_moment', { din, la })
+export const puneCuloriMoment = (i: number, culori: JocCulori, culoare: number) => invoke<Stare>('pune_culori_moment', { i, culori, culoare })
 export const puneVariante = (i: number, variante: string[]) => invoke<Stare>('pune_variante', { i, variante })
 export const citesteStarea = () => invoke<Stare>('stare')
 

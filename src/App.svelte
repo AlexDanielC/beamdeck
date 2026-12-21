@@ -11,7 +11,7 @@
   import Tinut from './Tinut.svelte'
   import Reglaj from './Reglaj.svelte'
   import {
-    alegeCutia, alegeMoment, aplica, ascultaCutia, citeste, inaltimi, insereazaMoment, joaca, misca, mutaMoment, porneste, puneEveniment, puneVariante,
+    alegeCutia, alegeMoment, aplica, ascultaCutia, citeste, inaltimi, insereazaMoment, joaca, puneCuloriMoment, misca, mutaMoment, porneste, puneEveniment, puneVariante,
     redenumesteMoment, reseteazaPozitiile, salveazaMoment, citesteStarea, stergeMoment, stinge, tine,
     type Aparat, type Eveniment as DateEveniment, type Jocuri, type Miscare, type Profil, type Stare, type StareCutie,
   } from './motor'
@@ -134,6 +134,11 @@
     insereaza: (i, m) => cere(insereazaMoment(i, m)),
     muta: (din, la) => cere(mutaMoment(din, la)),
     puneVariante: (i, variante) => cere(puneVariante(i, variante)),
+    puneCulori(i, culori, culoare) {
+      // Se văd pe loc, ca reglajele să nu sară cât trage mouse-ul.
+      stare = { ...stare!, momente: stare!.momente.map((m, k) => (k === i ? { ...m, culori, culoare } : m)) }
+      cere(puneCuloriMoment(i, culori, culoare))
+    },
   }
   function tastaMoment(e: KeyboardEvent) {
     // Tastele 1–9, de sus sau din dreapta tastaturii; merg și cu Shift ținut (strobo alb).

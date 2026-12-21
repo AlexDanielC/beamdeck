@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  import type { Moment } from './motor'
+  import type { JocCulori, Moment } from './motor'
 
   /** Ce se poate face cu momentele; schimbările de listă merg doar în Editare. */
   export interface ActiuniMomente {
@@ -11,6 +11,7 @@
     insereaza: (i: number, m: Moment) => void
     muta: (din: number, la: number) => void
     puneVariante: (i: number, variante: string[]) => void
+    puneCulori: (i: number, culori: JocCulori, culoare: number) => void
   }
 </script>
 
@@ -18,6 +19,7 @@
   // Momentele: un clic (sau tasta 1–9) schimbă mișcarea și culorile.
   // În Editare se salvează, se șterg, se mută și își aleg variantele. Numele se scrie doar la un moment nou.
   import { onDestroy, tick } from 'svelte'
+  import JocuriCulori from './JocuriCulori.svelte'
   import { MISCARI, numeMiscare } from './miscari'
   import { IMPORT, type DespreImport, type Profil } from './motor'
 
@@ -36,6 +38,8 @@
   let text = $state('')
   /** Momentul ale cărui variante se aleg acum. */
   let variez = $state<number | null>(null)
+  /** Momentul ale cărui culori se aleg acum. */
+  let colorez = $state<number | null>(null)
   /** Ultimul moment șters, cât încă se poate pune la loc. */
   let sters = $state.raw<{ m: Moment; i: number } | null>(null)
   let ceasSters: ReturnType<typeof setTimeout> | undefined
@@ -53,7 +57,7 @@
   const fundal = (h: string[]) => `linear-gradient(90deg, ${h.map((x, i) => `${x} ${(i / h.length) * 100}% ${((i + 1) / h.length) * 100}%`).join(', ')})`
 
   // Ieșind din Editare, tot ce era pe jumătate se închide.
-  $effect(() => { if (!editare) { salvez = false; variez = null } })
+  $effect(() => { if (!editare) { salvez = false; variez = null; colorez = null } })
 
   async function apasa(i: number | null) {
     if (dupaTragere) { dupaTragere = false; return }
@@ -98,9 +102,9 @@
   function comutaVarianta(fel: string) {
     if (variez === null) return
     const m = momente[variez]
-    if (fel === m.miscare) return
+    // Scoasă, mișcarea momentului e înlocuită de următoarea aleasă; ultima rămâne.
     const alese = m.variante.includes(fel) ? m.variante.filter((v) => v !== fel) : [...m.variante, fel]
-    actiuni.puneVariante(variez, alese)
+    if (alese.length) actiuni.puneVariante(variez, alese)
   }
 
   // ---------- Mutat prin tragere, cu mouse-ul sau cu degetul ----------
@@ -134,15 +138,23 @@
   }
 </script>
 
-{#if variez !== null && momente[variez]}
+{#if colorez !== null && momente[colorez]}
+  {@const m = momente[colorez]}
+  {@const i = colorez}
+  <div class="variante">
+    <p class="titlu"><b>Culorile pentru „{m.nume}”</b><span>se schimbă doar culorile; dacă momentul merge acum, le vezi pe loc</span></p>
+    <JocuriCulori {profil} joc={m.culori} pune={(j) => actiuni.puneCulori(i, j, m.culoare)}
+      culoare={m.culoare} puneCuloare={(c) => actiuni.puneCulori(i, m.culori, c)} />
+  </div>
+{:else if variez !== null && momente[variez]}
   {@const m = momente[variez]}
   <div class="variante">
-    <p class="titlu"><b>Variantele pentru „{m.nume}”</b><span>prin ce mișcări trece singur, rar, când nu atinge nimeni laptopul</span></p>
+    <p class="titlu"><b>Mișcările pentru „{m.nume}”</b><span>cea cu chenar e mișcarea momentului; celelalte vin pe rând, rar, când nu atinge nimeni laptopul. Scoți una cu încă un clic.</span></p>
     <div class="lista">
       {#each toateMiscarile as fel (fel)}
         {@const principala = fel === m.miscare}
-        <button class:principala aria-pressed={principala || m.variante.includes(fel)} disabled={principala}
-          title={principala ? 'Mișcarea momentului: rămâne mereu prima' : undefined} onclick={() => comutaVarianta(fel)}>{numeMiscare(fel)}</button>
+        <button class:principala aria-pressed={principala || m.variante.includes(fel)}
+          title={principala ? 'Mișcarea momentului. Dacă o scoți, o ia următoarea aleasă.' : undefined} onclick={() => comutaVarianta(fel)}>{numeMiscare(fel)}</button>
       {/each}
     </div>
   </div>
@@ -163,7 +175,10 @@
           </button>
           {#if editare && !salvez}
             <div class="unelte">
-              <button title="Variantele: prin ce mișcări trece lăsat singur" aria-label="Variantele lui {m.nume}" disabled={!m.miscare}
+              <button title="Culorile momentului" aria-label="Culorile lui {m.nume}" onclick={() => (colorez = i)}>
+                <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.9 1.2-1.7c-.5-1 .2-2.3 1.5-2.3H17a4 4 0 0 0 4-4c0-5.5-4-10-9-10zM7.5 11.5h.01M9.5 7.5h.01M14.5 7.5h.01M17 11.5h.01" /></svg>
+              </button>
+              <button title="Mișcările momentului și variantele lui" aria-label="Variantele lui {m.nume}" disabled={!m.miscare}
                 onclick={() => (variez = i)}>
                 <svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3" /></svg>
               </button>
@@ -185,6 +200,9 @@
   {#if !editare}
     <span class="text">Tastele 1–9 pornesc momentele. Lăsat singur 10 minute, variază încet mișcarea, în același moment.</span>
     <button class="buton dreapta" data-ghid="editare" onclick={() => (editare = true)}>Editează momentele</button>
+  {:else if colorez !== null}
+    <button class="buton apasat" onclick={() => (colorez = null)}>Gata</button>
+    <span class="text">Mișcarea, prisma, gobo-ul și restul nu se ating.</span>
   {:else if variez !== null}
     <button class="buton apasat" onclick={() => (variez = null)}>Gata</button>
     <span class="text">Lăsat singur 10 minute, momentul trece pe rând prin mișcările alese, câte 4 minute fiecare.</span>
@@ -228,7 +246,7 @@
   /* În Editare, uneltele stau pe rândul benzii de culori; momentul se apucă și se trage. */
   .editare .moment { cursor: grab; touch-action: none; }
   .editare .moment { padding-bottom: 13px; }
-  .editare .moment .culori { margin-right: 52px; }
+  .editare .moment .culori { margin-right: 76px; }
   .trag .moment { cursor: grabbing; }
   .tras { opacity: 0.4; }
   .tinta { box-shadow: 0 0 0 2px var(--accent); }
@@ -248,7 +266,7 @@
   .lista button { overflow: hidden; padding: 5px 8px; border-radius: 7px; background: var(--panou-2); text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--text-2); }
   .lista button:enabled:hover { background: var(--linie); color: var(--text); }
   .lista button[aria-pressed='true'] { background: var(--accent); color: var(--pe-accent); }
-  .lista .principala { opacity: 1; cursor: default; box-shadow: inset 0 0 0 2px var(--text); }
+  .lista .principala { box-shadow: inset 0 0 0 2px var(--text); }
 
   .jos { display: flex; align-items: center; gap: 12px; min-height: 34px; margin-top: auto; color: var(--text-2); }
   .text { min-width: 0; }
