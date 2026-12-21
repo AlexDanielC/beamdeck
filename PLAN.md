@@ -69,7 +69,7 @@ Beam-urile „230 7R” sunt fabricate de mai multe firme, cu tabele DMX diferit
 | 0.7.0 (de verificat pe aparat) | Momente, lăsat singur, laptopul nu adoarme, revenire după repornire | da, la final |
 | 0.8.0 ✅ | Modul Editare (șterge, mută, variante; PIN-ul scos în 0.8.1), momente noi, Ajutorul cu evidențiere | nu |
 | 0.9.0 ✅ | Interfață: bara de sus refăcută (Control live, Setup eveniment, DMX și teste; Blackout mereu evidențiat), simulator cu mișcarea motoarelor | nu |
-| 0.10.0 | Interfață, runda a doua: logo-ul BeamDeck și restul butoanelor | nu |
+| 0.10.0 ✅ | Identitatea: numele BeamDeck DMX, sigla și logo-ul din branding kit (Desktop\BeamDeck_Brand_Kit) | nu |
 | 0.11.0 | Adăugarea altor aparate, logo-ul firmei, controller MIDI | parțial |
 | 0.12.0 | Probe de câteva ore, pe ambele laptopuri vechi | **da** |
 | 1.0.0 | Primul eveniment, cu softul vechi ca rezervă | da |

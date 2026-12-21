@@ -1,5 +1,11 @@
 # Istoricul versiunilor
 
+## 0.10.0 – 22.12.2026
+Identitatea nouă.
+- Numele oficial e **BeamDeck DMX**: apare în titlul ferestrei și în descriere. Pe logo scrie doar „BeamDeck”.
+- **Sigla nouă** (evantaiul de fascicule crem pe grafit) e pe fereastră, pe taskbar și pe fișierul .exe, cu variante desenate special pentru mărimile mici.
+- În stânga sus, **logo-ul compact** ia locul textului; are câte o variantă pentru tema întunecată și pentru cea deschisă.
+
 ## 0.9.1 – 22.12.2026
 - **Primul dans** folosește acum mișcarea „Ring lent”, tot albă și la jumătate din mărime, aproape de mijlocul ringului.
 - În editorul de mișcări al unui moment se poate scoate și mișcarea momentului (cea cu chenar): locul ei îl ia următoarea aleasă, la aceeași mărime și viteză față de original. Înainte, mișcarea momentului nu se putea scoate.

@@ -1,5 +1,7 @@
 <script lang="ts">
   // Bara de sus: starea cutiei, paginile, Blackout (mereu la vedere) și uneltele mici: simulator, temă, ajutor.
+  import logoDeschis from './logo/compact-deschis.svg'
+  import logoInchis from './logo/compact-inchis.svg'
   import { textCutie, type StareCutie } from './motor'
 
   type Pagina = 'lumini' | 'eveniment' | 'aparate'
@@ -30,7 +32,7 @@
 
 <header>
   <div class="stanga">
-  <h1>BeamDeck</h1>
+  <h1><img src={tema === 'deschisa' ? logoDeschis : logoInchis} alt="BeamDeck" /></h1>
   <p class="cutie {stareCutie.fel}" role="status"
     title={cutie.fel === 'lipsa' ? 'Cutia DMX nu e conectată: luminile merg doar în simulator' : textCutie(cutie)}>
     <i></i><b>{stareCutie.text}</b>{#if stareCutie.detaliu}<span>· {stareCutie.detaliu}</span>{/if}
@@ -82,7 +84,8 @@
   .stanga, .dreapta { display: flex; align-items: center; gap: 12px; min-width: 0; }
   .stanga > :not(.cutie), .dreapta > * { flex: none; }
   .dreapta { justify-self: end; }
-  h1 { font-size: 19px; font-weight: 750; letter-spacing: -0.01em; }
+  h1 { display: flex; }
+  h1 img { display: block; height: 26px; width: auto; }
   svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
   /* Starea cutiei, ca o etichetă cu bulină. */

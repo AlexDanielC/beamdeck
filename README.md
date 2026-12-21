@@ -1,10 +1,12 @@
-# BeamDeck
+<p align="center"><img src="docs/brand/logo-landscape.png" alt="BeamDeck" width="460"></p>
+
+# BeamDeck DMX
 
 Program pentru Windows care comandă luminile de tip beam la evenimente, **pe viu**: nunți, botezuri, majorate, petreceri. Apeși pe momentul serii (Primul dans, Club, Hora...) și luminile pornesc singure, cu mișcarea și culorile potrivite. Apoi merg singure cât ține momentul, fără să mai stea cineva lângă laptop.
 
 ![Ecranul principal: momentul Hora / Populară pornit](docs/capturi/01-ecran-principal.png)
 
-> **Stadiul de acum (versiunea 0.9.1):** totul merge în simulator, dar **nimic nu a fost încă încercat pe beam-uri adevărate**. Până la proba pe aparate, la evenimente se folosește softul vechi.
+> **Stadiul de acum (versiunea 0.10.0):** totul merge în simulator, dar **nimic nu a fost încă încercat pe beam-uri adevărate**. Până la proba pe aparate, la evenimente se folosește softul vechi.
 
 [Istoricul versiunilor](CHANGELOG.md) · [Planul și deciziile](PLAN.md)
 
@@ -23,7 +25,7 @@ Program pentru Windows care comandă luminile de tip beam la evenimente, **pe vi
 Ecranul are trei părți:
 
 1. **Bara de sus**, de la stânga la dreapta:
-   - numele programului și **starea cutiei DMX**: bulina e verde când cutia e conectată, galbenă când lipsește (atunci merge doar simulatorul) și roșie la o problemă;
+   - logo-ul și **starea cutiei DMX**: bulina e verde când cutia e conectată, galbenă când lipsește (atunci merge doar simulatorul) și roșie la o problemă;
    - la mijloc, **cele trei pagini**, cu iconițe:
      - **Control live:** tot ce folosești în timpul evenimentului;
      - **Setup eveniment:** montajul de azi;
