@@ -78,6 +78,20 @@ Beam-urile „230 7R” sunt fabricate de mai multe firme, cu tabele DMX diferit
 ## 6. De stabilit
 Modelul cutiei DMX (probabil una generică, fără marcă).
 
+**Unde am rămas (22.12.2026, după 0.10.0, urcată pe GitHub):** programul e gata pentru proba pe aparate. Alex revine cu beam-urile; **următorul pas e proba pe beam-uri reale**, apoi probele lungi pe laptopurile vechi.
+
+**La revenire, proba pe beam-uri (în ordine):**
+1. **Cutia DMX:** o găsește singur? Ce tip e (Simplă / Pro)? Se notează modelul.
+2. **Pagina „DMX și teste”, pe fiecare beam:** canalele, culorile (fiecare culoare din program = culoarea reală?), gobo-urile, prisma și sensul ei de rotire, claritatea (focus), difuzul, strobo, lampa (aprindere/stingere ținând 2 secunde).
+3. **Direcția:** sensul stânga–dreapta și sus–jos, pe schelă și pe case; „Resetează pozițiile” = drept în față, jos pe ring?
+4. **Culorile speciale:** jumătățile de culoare (între două culori), viteza roții care se rotește singură (canalul de culoare 200–255) și dacă se văd culorile intermediare la schimbare (dacă da, lumina se stinge o clipă la fiecare schimbare).
+5. **Blackout:** se stinge pe loc, se așază drepte, iar la „Aprinde la loc” se aprind abia când au ajuns (motorul așteaptă drum/250°/s + 0,1 s; de potrivit cu viteza reală).
+6. **Mișcările și momentele pe ring:** fiecare moment pe rând; Primul dans (Ring lent, alb) aproape de mijloc; mișcările clasice centrate pe ring; dacă vreuna iese din sală, se reglează limitele în „Setup eveniment”.
+7. **Lăsat singur:** un moment pornit 15–20 de minute fără atingere: variază după 10 minute, laptopul nu adoarme.
+8. **Gobo-urile:** se fotografiază cele reale și se înlocuiesc desenele inventate din program.
+
+**Rămase pentru după probă:** probe de câteva ore pe ambele laptopuri vechi (0.12.0); alte aparate, logo-ul firmei-client, controller MIDI (0.11.0); apoi primul eveniment cu softul vechi ca rezervă (1.0.0).
+
 **Rămas deschis la 21.12.2026, după 0.6.0:**
 - **Momentele (0.7.0, după):** Alex le încearcă și le reglează cu „Salvează în moment”; din 0.8.0 se și șterg, mută și își aleg variantele, în Editare.
 - **Pe beam-ul real:** pozițiile de jumătate de culoare (între două culori) și viteza roții care se rotește singură (canalul de culoare 200–255); cât de repede ajung beam-urile la loc după blackout.
