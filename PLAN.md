@@ -90,7 +90,7 @@ Modelul cutiei DMX (probabil una generică, fără marcă).
 7. **Lăsat singur:** un moment pornit 15–20 de minute fără atingere: variază după 10 minute, laptopul nu adoarme.
 8. **Gobo-urile:** se fotografiază cele reale și se înlocuiesc desenele inventate din program.
 
-**Rămase pentru după probă:** probe de câteva ore pe ambele laptopuri vechi (0.12.0); alte aparate, logo-ul firmei-client, controller MIDI (0.11.0); apoi primul eveniment cu softul vechi ca rezervă (1.0.0).
+**Rămase pentru după probă:** ecran complet cu F11 și ieșire cu ESC, ascunzând bara de activități (la următoarea actualizare, cerut 26.12.2026); probe de câteva ore pe ambele laptopuri vechi (0.12.0); alte aparate, logo-ul firmei-client, controller MIDI (0.11.0); apoi primul eveniment cu softul vechi ca rezervă (1.0.0).
 
 **Rămas deschis la 21.12.2026, după 0.6.0:**
 - **Momentele (0.7.0, după):** Alex le încearcă și le reglează cu „Salvează în moment”; din 0.8.0 se și șterg, mută și își aleg variantele, în Editare.
