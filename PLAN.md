@@ -9,7 +9,7 @@ Luminile trebuie să poată merge singure ore întregi; cine vrea, trece pe la l
 ## 2. Decizii luate (19.12.2026)
 | Subiect | Decizie |
 |---|---|
-| Depozit | **Privat** (schimbat din public) |
+| Depozit | **Public**; exe-ul de test se descarcă din Releases (26.12.2026) |
 | Cod | De la zero, în stilul de comenzi cunoscut în domeniu; nimic copiat din softul vechi sau din proiectul cumpărat (excepție: mișcările lui Toni, mai jos) |
 | Nume | **BeamDeck**, generic, **fără GMN**; firma își pune logo-ul propriu în aplicație |
 | Platformă | **Windows 10–11**, inclusiv laptopuri vechi și slabe; Mac – eventual mai târziu |
