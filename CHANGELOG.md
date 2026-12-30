@@ -5,6 +5,7 @@ După prima probă pe beam-urile reale.
 - **Gobo-urile sunt desenate după pozele de pe beam-urile noastre**, atât pe butoane, cât și în simulator.
 - Roata are **12 gobo-uri**, nu 17 cum scria în manual (de la al 13-lea modelele se repetă). Gobo 1 e cercul plin, care arată la fel ca fără gobo.
 - Butoanele gobo-urilor stau pe două rânduri egale.
+- **Claritatea (focus) și difuzul:** când difuzul e oprit, se trimite acum 0 pe canalul lui, ca în LumiDMX. Înainte se trimitea 63, iar pe beam-urile reale difuzul rămânea pornit puțin: focusul părea că nu face nimic și diferența dintre cu și fără difuz era mică. La fel pentru prisma oprită și prisma fixă.
 
 ## 0.10.0 – 22.12.2026
 Identitatea nouă.

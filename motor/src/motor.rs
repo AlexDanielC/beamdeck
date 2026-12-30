@@ -701,15 +701,17 @@ impl Motor {
                 Some(g) => mijloc(if a.tremurat { g.tremurat } else { g.interval }),
                 None => mijloc(p.fara_gobo),
             });
-            pune(h.prisma, mijloc(if a.prisma { p.prisma.cu } else { p.prisma.fara }));
+            // „Oprit” se trimite ca cea mai mică valoare a intervalului (0), ca în LumiDMX: la mijlocul lui (63),
+            // pe beam-urile reale difuzul era deja pornit puțin și focusul nu mai avea niciun efect.
+            pune(h.prisma, if a.prisma { mijloc(p.prisma.cu) } else { p.prisma.fara[0] });
             pune(h.prisma_rotire, if !a.prisma || a.rotire == 0.0 {
-                mijloc(p.prisma.fixa)
+                p.prisma.fixa[0]
             } else if a.rotire < 0.0 {
                 intre(p.prisma.spre_stanga, 1.0 + a.rotire)
             } else {
                 intre(p.prisma.spre_dreapta, a.rotire)
             });
-            pune(h.frost, mijloc(if a.frost { p.frost.cu } else { p.frost.fara }));
+            pune(h.frost, if a.frost { mijloc(p.frost.cu) } else { p.frost.fara[0] });
             pune(h.focus, (a.focus * 255.0).round() as u8);
             // Strobo și blitz: peste orice altceva, fără să schimbe nimic din ce era ales.
             if !self.intunecat() && self.blitz > 0.0 {
@@ -1220,8 +1222,13 @@ mod tests {
         assert_eq!((c[3], c[4], c[5], c[7], c[8]), (12, 191, 128, 191, 128));
         m.aplica(&[0], &Schimbare { tremurat: Some(true), rotire: Some(1.0), gobo: Some(99), ..Default::default() });
         assert_eq!((m.cadru()[3], m.cadru()[5]), (178, 255));
-        m.aplica(&[0], &Schimbare { gobo: Some(0), prisma: Some(false), ..Default::default() });
-        assert_eq!((m.cadru()[3], m.cadru()[4], m.cadru()[5]), (2, 63, 31));
+        m.aplica(&[0], &Schimbare { gobo: Some(0), prisma: Some(false), frost: Some(false), ..Default::default() });
+        assert_eq!((m.cadru()[3], m.cadru()[4], m.cadru()[5], m.cadru()[7]), (2, 0, 0, 0));
+        // Focusul ajunge pe canalul 9 pe toată plaja, de la 0 la 255.
+        for (f, v) in [(0.0, 0), (0.37, 94), (1.0, 255)] {
+            m.aplica(&[0], &Schimbare { focus: Some(f), ..Default::default() });
+            assert_eq!(m.cadru()[8], v);
+        }
     }
 
     #[test]
