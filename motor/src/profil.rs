@@ -20,6 +20,7 @@ pub fn intre(i: Interval, f: f64) -> u8 {
 pub enum TipAparat {
     #[default]
     Beam,
+    Wash,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

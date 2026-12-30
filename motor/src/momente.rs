@@ -25,13 +25,15 @@ pub struct Moment {
     pub variante: Vec<String>,
     /// Schimbat de utilizator. Momentele neschimbate se iau mereu din versiunea curentă a aplicației.
     pub modificat: bool,
+    /// Culoarea wash-urilor în momentul acesta (roșu, verde, albastru); nimic = urmează beam-urile.
+    pub wash: Option<[u8; 3]>,
 }
 
 impl Default for Moment {
     fn default() -> Self {
         Self {
             nume: "Moment".into(), miscare: None, reglaje: None, culori: JocCulori::default(), culoare: 0,
-            variante: Vec::new(), modificat: false,
+            variante: Vec::new(), modificat: false, wash: None,
         }
     }
 }

@@ -10,6 +10,7 @@ mod miscare;
 mod momente;
 mod motor;
 mod profil;
+mod wash;
 
 pub use eveniment::{Eveniment, Montaj, Zona};
 pub use jocuri::{jumatate, FelCulori, FelLumini, JocCulori, JocLumini, Jocuri};
@@ -19,7 +20,8 @@ pub use miscare::{clasice, Fel, Importata, Miscare, Mod, Reglaje, IMPORT};
 pub use momente::{Moment, MOMENTE_MAX};
 pub use motor::{Motor, Schimbare, Stare, StareAparat, CADRE_PE_SECUNDA, POZITII_FIXE, strobo_lent};
 pub use profil::{Culoare, Harta, Profil, TipAparat};
-pub use instalatie::{DespreGrup, GrupSalvat, Instalatie};
+pub use instalatie::{Configuratie, DespreGrup, GrupSalvat, Instalatie, LocAparat, StareInstalatie};
+pub use wash::{din_hex, ProfilWash, Ritm, StareWash, WASH_MAX};
 
 /// Un univers DMX complet.
 pub type Cadru = [u8; 512];

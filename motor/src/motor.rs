@@ -5,6 +5,7 @@ use crate::miscare::{clasice, Forma, Importata, Miscare, Mod, PERIOADA};
 use crate::momente::{self, Moment, MOMENTE_MAX};
 use std::collections::BTreeMap;
 use crate::profil::{intre, mijloc, Culoare, Profil};
+use crate::wash::{din_hex, Ritm};
 use crate::Cadru;
 use serde::{Deserialize, Serialize};
 
@@ -356,6 +357,60 @@ impl Motor {
         let a = &self.stare.aparate;
         let n = self.stare.eveniment.active.min(a.len());
         i < n && a[..i].iter().any(|b| b.adresa.abs_diff(a[i].adresa) < self.profil.canale)
+    }
+
+    /// Ce trebuie să știe wash-urile ca să meargă împreună cu beam-urile: blackout, efectul de acum, bătăile.
+    pub fn ritm(&self) -> Ritm {
+        let intunecat = self.intunecat();
+        let j = &self.stare.jocuri;
+        Ritm {
+            efect: if intunecat { None } else { self.efect_acum() },
+            intunecat,
+            strobo: j.strobo,
+            strobo_deschis: strobo_lent(j.strobo).map(|_| self.faza_strobo.fract() < 0.3),
+            pas_blitz: self.efect_timp / 0.08f64.powf(j.blitz),
+            batai: self.batai,
+        }
+    }
+
+    /// Culoarea pe care o arată acum un beam (roșu, verde, albastru), cu jocul de culori cu tot.
+    pub fn culoare_beam(&self, i: usize) -> [u8; 3] {
+        let p = &self.profil;
+        let Some(a) = self.stare.aparate.get(i) else { return [255; 3] };
+        if self.efect_acum() == Some(Efect::Alb) {
+            return din_hex(&p.culori[0].hex);
+        }
+        let j = &self.stare.jocuri.culori;
+        let k = if !j.pornit {
+            a.culoare
+        } else {
+            let v = j.valoare(p, self.pas_culori, self.loc(i));
+            if v >= p.roata[0] {
+                // Roata se rotește: culorile trec pe rând.
+                self.pas_culori as usize % p.culori.len()
+            } else {
+                (0..p.culori.len()).min_by_key(|&k| mijloc(p.culori[k].interval).abs_diff(v)).unwrap_or(0)
+            }
+        };
+        din_hex(&p.culori[k.min(p.culori.len() - 1)].hex)
+    }
+
+    /// Canalele fiecărui beam folosit azi (și ale celor suprapuse), ca [început, sfârșit) din cadru.
+    pub fn canale_aparate(&self) -> Vec<std::ops::Range<usize>> {
+        self.stare.aparate[..self.stare.eveniment.active.min(self.stare.aparate.len())]
+            .iter()
+            .map(|a| (a.adresa - 1)..(a.adresa - 1 + self.profil.canale).min(512))
+            .collect()
+    }
+
+    /// Culoarea wash-urilor salvată într-un moment.
+    pub fn pune_wash_moment(&mut self, i: usize, culoare: Option<[u8; 3]>) {
+        if let Some(m) = self.stare.momente.get_mut(i) {
+            if m.wash != culoare {
+                m.wash = culoare;
+                m.modificat = true;
+            }
+        }
     }
 
     /// Locul din rând al fiecărui beam (o permutare a numerelor lor); altceva se ignoră.

@@ -1,0 +1,11 @@
+{
+  "id": "thunder-wash-600-rgb",
+  "nume": "Thunder Wash 600 RGB",
+  "tip": "wash",
+  "confirmat": false,
+  "mod": "6 canale 2",
+  "canale": 6,
+  "harta": { "dimmer": 1, "shutter": 2, "durata": 3, "rosu": 4, "verde": 5, "albastru": 6 },
+  "shutter": { "deschis": [0, 5], "inchis": [6, 10], "strobo": [11, 250] },
+  "durata_flash": 15
+}
