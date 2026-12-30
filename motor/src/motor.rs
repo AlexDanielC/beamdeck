@@ -157,6 +157,9 @@ pub struct Motor {
     lampi: Vec<(u8, f64)>,
     /// „Găsește-l”: beam-ul acesta clipește alb, celelalte stau stinse, cât mai sunt secunde.
     gasit: Option<(usize, f64)>,
+    /// Locul real al fiecărui beam în rând, de la stânga (privit din sală), după așezarea pe schelă.
+    /// Mișcările, pozițiile fixe, jocurile și blitzul pe perechi îl folosesc în locul numărului beam-ului.
+    locuri: Vec<usize>,
 }
 
 fn limita(v: f64, min: f64, max: f64) -> f64 {
@@ -213,6 +216,7 @@ impl Motor {
             lampi: vec![(0, 0.0); aparate.len()],
             test: None,
             gasit: None,
+            locuri: (0..adrese.len()).collect(),
             stare: Stare {
                 aparate,
                 miscare,
@@ -354,6 +358,23 @@ impl Motor {
         i < n && a[..i].iter().any(|b| b.adresa.abs_diff(a[i].adresa) < self.profil.canale)
     }
 
+    /// Locul din rând al fiecărui beam (o permutare a numerelor lor); altceva se ignoră.
+    pub fn pune_locuri(&mut self, locuri: Vec<usize>) {
+        let mut vazute = vec![false; self.stare.aparate.len()];
+        if locuri.len() == vazute.len() && locuri.iter().all(|&l| l < vazute.len() && !std::mem::replace(&mut vazute[l], true)) {
+            self.locuri = locuri;
+        }
+    }
+
+    fn loc(&self, i: usize) -> usize {
+        self.locuri.get(i).copied().unwrap_or(i)
+    }
+
+    /// Toate beam-urile se sting câteva secunde, fără să se miște: când „Găsește-l” caută alt aparat.
+    pub fn intuneca(&mut self, secunde: f64) {
+        self.gasit = Some((usize::MAX, secunde));
+    }
+
     /// „Găsește-l”: 3 secunde, doar beam-ul acesta clipește alb, ca să se vadă care e la montaj.
     pub fn gaseste(&mut self, care: usize) {
         self.gasit = (care < self.stare.eveniment.active).then_some((care, GASESTE));
@@ -437,9 +458,10 @@ impl Motor {
         self.stare.miscare.pornita = false;
         self.arata = None;
         let n = self.stare.eveniment.active;
-        for (i, a) in self.stare.aparate.iter_mut().take(n).enumerate() {
+        let locuri: Vec<usize> = (0..n).map(|i| self.loc(i)).collect();
+        for (a, &l) in self.stare.aparate.iter_mut().take(n).zip(&locuri) {
             // Locul beam-ului în rând, de la 0 (primul) la 3 (ultimul), ca la 4 beam-uri.
-            let t = if n > 1 { i as f64 * 3.0 / (n - 1) as f64 } else { 1.5 };
+            let t = if n > 1 { l as f64 * 3.0 / (n - 1) as f64 } else { 1.5 };
             let (k, f) = ((t.floor() as usize).min(2), t - (t.floor().min(2.0)));
             [a.lateral, a.inaltime] = [0, 1].map(|x| loc[k][x] + (loc[k + 1][x] - loc[k][x]) * f);
             if *nume == "Lumina pe ring" {
@@ -919,7 +941,7 @@ impl Motor {
         for (cheie, m, pondere) in &self.ponderi {
             let Some(f) = Forma::din(cheie, &self.importate) else { continue };
             let decalaj = self.decalaje.get(cheie).copied().unwrap_or(0.0);
-            let v = f.forma(*m, self.faza, decalaj, i, self.stare.eveniment.active);
+            let v = f.forma(*m, self.faza, decalaj, self.loc(i), self.stare.eveniment.active);
             forma[0] += pondere * v[0];
             forma[1] += pondere * v[1];
         }
@@ -978,7 +1000,7 @@ impl Motor {
             pune(h.tilt_fin, tilt_l);
             let jocuri = &self.stare.jocuri;
             pune(h.culoare, if jocuri.culori.pornit {
-                jocuri.culori.valoare(p, self.pas_culori, i)
+                jocuri.culori.valoare(p, self.pas_culori, self.loc(i))
             } else {
                 mijloc(p.culori[a.culoare].interval)
             });
@@ -1010,7 +1032,7 @@ impl Motor {
             }
             // Strobo și blitz: peste orice altceva, fără să schimbe nimic din ce era ales.
             let efect = if self.intunecat() { None } else { self.efect_acum() };
-            let o_pereche = |pas: f64| if self.stare.eveniment.active == 1 { pas as usize % 2 == 0 } else { i % 2 == pas as usize % 2 };
+            let o_pereche = |pas: f64| if self.stare.eveniment.active == 1 { pas as usize % 2 == 0 } else { self.loc(i) % 2 == pas as usize % 2 };
             match efect {
                 Some(Efect::Blitz) => {
                     // Câte o pereche pe rând (1 și 3, apoi 2 și 4), cu strobo rapid și o pulsație care se stinge.
@@ -1046,7 +1068,7 @@ impl Motor {
             let intensitate = a.intensitate;
             let aprins = !self.intunecat() && intensitate > 0.0;
             let mut parte = if jocuri.lumini.pornit {
-                jocuri.lumini.parte(self.pas_lumini, i, self.stare.eveniment.active)
+                jocuri.lumini.parte(self.pas_lumini, self.loc(i), self.stare.eveniment.active)
             } else {
                 1.0
             };
@@ -1848,6 +1870,25 @@ mod tests {
         }
         // Cele încă nefolosite nu se ating.
         assert!(!a[6].prisma);
+    }
+
+    #[test]
+    fn locul_din_rand_conteaza_nu_numarul_beamului() {
+        // Beam-urile 1 și 4 schimbate între ele pe schelă: fiecare face ce făcea celălalt.
+        let mut a = motor();
+        let mut b = motor();
+        b.pune_locuri(vec![3, 1, 2, 0]);
+        a.misca(fa(Fel::Cerc, true, 6.0, 30.0, 0.25, Mod::Alternativ));
+        b.misca(fa(Fel::Cerc, true, 6.0, 30.0, 0.25, Mod::Alternativ));
+        asteapta(&mut a, 3.0);
+        asteapta(&mut b, 3.0);
+        let (x, y) = (a.directie(0), b.directie(3));
+        assert!((x.0 - y.0).abs() < 1e-6 && (x.1 - y.1).abs() < 1e-6, "{x:?} {y:?}");
+        b.pozitie_fixa(4);
+        assert_eq!((b.stare().aparate[3].lateral, b.stare().aparate[0].lateral), (POZITII_FIXE[4].1[0][0], POZITII_FIXE[4].1[3][0]));
+        // Ce nu e o permutare se ignoră.
+        b.pune_locuri(vec![0, 0, 1, 2]);
+        assert_eq!(b.locuri, vec![3, 1, 2, 0]);
     }
 
     #[test]
