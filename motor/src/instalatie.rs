@@ -417,6 +417,10 @@ impl Instalatie {
         self.beam_mut().tine(strobo, alb, blitz);
     }
 
+    pub fn tine_pulsatie(&mut self, da: bool) {
+        self.beam_mut().tine_pulsatie(da);
+    }
+
     pub fn fixeaza(&mut self, efect: Option<Efect>) {
         self.beam_mut().fixeaza(efect);
     }

@@ -107,8 +107,8 @@ export interface Stare {
   secvente: Secventa[]
 }
 
-export type Efect = 'strobo' | 'alb' | 'blitz' | 'blitz_tempo'
-export const NUME_EFECT: Record<Efect, string> = { strobo: 'Strobo', alb: 'Strobo alb', blitz: 'Blitz', blitz_tempo: 'Blitz pe tempo' }
+export type Efect = 'strobo' | 'alb' | 'blitz' | 'blitz_tempo' | 'pulsatie'
+export const NUME_EFECT: Record<Efect, string> = { strobo: 'Strobo', alb: 'Strobo alb', blitz: 'Blitz', blitz_tempo: 'Blitz pe tempo', pulsatie: 'Pulsație' }
 /** Un pas: un efect ținut câteva măsuri (o măsură = 4 bătăi). */
 export interface PasEfect { efect: Efect; masuri: number }
 export interface Secventa { nume: string; pasi: PasEfect[]; modificata: boolean }
@@ -166,6 +166,8 @@ export const aplica = (care: number[], schimbare: Partial<Omit<Aparat, 'adresa'>
 export const misca = (miscare: Miscare) => invoke<Stare>('misca', { miscare })
 export const joaca = (jocuri: Jocuri) => invoke<Stare>('joaca', { jocuri })
 export const tine = (strobo: boolean, alb: boolean, blitz: boolean) => invoke('tine', { strobo, alb, blitz })
+/** Pulsația pe bătăile piesei, cât e ținută. */
+export const tinePulsatie = (da: boolean) => invoke('tine_pulsatie', { da })
 export const reseteazaPozitiile = () => invoke<Stare>('reseteaza_pozitiile')
 /** Pozițiile fixe din LumiDMX, în ordinea din motor (POZITII_FIXE). */
 export const POZITII_FIXE = ['Focus', 'Sus', 'Față', 'Jos', 'Sus în X', 'Față în X', 'Jos în X', 'Lumina pe ring']

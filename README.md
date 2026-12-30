@@ -40,7 +40,7 @@ Interfața este organizată pe patru zone:
    - comenzile secundare: afișarea simulatorului (cubul), tema întunecată sau deschisă (comutatorul lună/soare) și **Ajutor**.
 2. **Simulatorul 3D:** scena cu aparatele pe schelă, într-o vizualizare fidelă a semnalului transmis. Capetele accelerează și frânează ca aparatele reale. Sub simulator se află:
    - **Beam 1–8 și Toate:** aparatele controlate. Indicatorul fiecăruia arată culoarea curentă.
-   - **Strobo, Strobo alb și Blitz:** de la tastatură, active cât tasta e menținută; cu un clic, rămân pornite până la al doilea clic.
+   - **Strobo, Strobo alb, Blitz și Pulsație:** de la tastatură, active cât tasta e menținută; cu un clic, rămân pornite până la al doilea clic.
    - **Blinder** (când wash-ul e folosit): wash-ul pe alb, la maxim, la fel, ținut sau cu clic.
    - **Secvențele de efecte (Q W E R):** jocuri de strobo și blitz care rulează singure pe tempoul piesei.
 3. **Panoul de control:** filele **Momente**, **Mișcare**, **Culori**, **Lumini** și **Wash** (când wash-ul e folosit). Un indicator marchează filele cu efecte active.
@@ -150,8 +150,8 @@ Fila **Lumini** conține efectele de intensitate: **Aprinse** (fără efect), **
 
 ![Fila Lumini](docs/capturi/06-lumini.png)
 
-**Strobo, Strobo alb și Blitz** funcționează în două feluri:
-- **De la tastatură**, sunt active doar cât tasta e menținută: **Space** pentru strobo în culoarea curentă, **Shift** pentru strobo alb, **Ctrl** pentru blitz (aparatele alternativ, câte două). Dacă fereastra își pierde focusul, efectul se oprește.
+**Strobo, Strobo alb, Blitz și Pulsație** funcționează în două feluri:
+- **De la tastatură**, sunt active doar cât tasta e menținută: **Space** pentru strobo în culoarea curentă, **Shift** pentru strobo alb, **Ctrl** pentru blitz (aparatele alternativ, câte două), **Alt** pentru pulsație (lumina crește și scade pe fiecare bătaie a piesei, după Tap; bună pe refren). Dacă fereastra își pierde focusul, efectul se oprește.
 - **Cu un clic pe buton**, efectul rămâne pornit, iar butonul pulsează; un al doilea clic îl oprește. Rulează un singur efect odată: un clic pe alt efect îl înlocuiește direct. O tastă menținută are prioritate, iar la eliberare revine efectul pornit cu clic.
 
 **Esc** și **Blackout** opresc orice efect sau secvență.
@@ -247,12 +247,13 @@ La selectarea unei întrebări, aplicația navighează direct la comanda respect
 | **Space** (menținut) | Strobo |
 | **Shift** (menținut) | Strobo alb |
 | **Ctrl** (menținut) | Blitz |
+| **Alt** (menținut) | Pulsație pe bătăile piesei |
 | **B** (menținut) | Blinder: wash-ul pe alb, la maxim |
 | **Q W E R** | Pornește sau oprește secvențele de efecte |
 | **Esc** | Oprește efectele și secvențele; apoi iese din ecranul complet |
 | **F11** | Ecran complet (fără bara de activități Windows) |
 | **T** | Tap tempo |
-| **Alt** (pe Direcție) | Poziționare liberă; cu săgețile, pași fini |
+| **Alt** (cu mouse-ul pe Direcție) | Poziționare liberă; cu săgețile, pași fini (aici nu pornește Pulsația) |
 
 Comenzile rapide sunt dezactivate cât se introduce text.
 

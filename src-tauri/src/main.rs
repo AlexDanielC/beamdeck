@@ -115,6 +115,11 @@ fn tine(comun: State<Comun>, strobo: bool, alb: bool, blitz: bool) {
     blocheaza(&comun.motor).tine(strobo, alb, blitz);
 }
 
+#[tauri::command]
+fn tine_pulsatie(comun: State<Comun>, da: bool) {
+    blocheaza(&comun.motor).tine_pulsatie(da);
+}
+
 /// Bifa „folosit azi” a unui grup de aparate.
 #[tauri::command]
 fn foloseste(comun: State<Comun>, configuratie: String, da: bool) -> StareInstalatie {
@@ -598,7 +603,7 @@ fn main() {
         .manage(comun)
         .invoke_handler(tauri::generate_handler![
             porneste, aplica, misca, stinge, porneste_test, canal_test, opreste_test, lampa, alege_cutia, lista_usb,
-            pune_eveniment, arata, joaca, tine, reseteaza_pozitiile, alege_moment, salveaza_moment,
+            pune_eveniment, arata, joaca, tine, tine_pulsatie, reseteaza_pozitiile, alege_moment, salveaza_moment,
             redenumeste_moment, stare, sterge_moment, insereaza_moment, muta_moment, pune_variante, pune_culori_moment,
             ecran_complet, pozitie_fixa, calibreaza_culori, culori_din_manual, pune_adresele, gaseste, foloseste, stare_instalatie, pune_wash, blinder, pune_asezare, gaseste_in, fixeaza, porneste_secventa, opreste_efectele, pune_tempo, rulare, pune_secventa
         ])

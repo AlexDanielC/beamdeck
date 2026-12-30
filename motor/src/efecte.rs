@@ -1,4 +1,4 @@
-//! Efectele de moment (strobo, strobo alb, blitz) și secvențele lor, care merg singure pe tempoul piesei.
+//! Efectele de moment (strobo, strobo alb, blitz, pulsație) și secvențele lor, care merg singure pe tempoul piesei.
 
 use serde::{Deserialize, Serialize};
 
@@ -10,6 +10,13 @@ pub enum Efect {
     Blitz,
     /// Blitzul clipește pe bătăile piesei, câte o pereche de beam-uri pe rând.
     BlitzTempo,
+    /// Lumina pulsează pe bătăile piesei (după tap), în culorile și mișcarea de acum.
+    Pulsatie,
+}
+
+/// La Pulsație: cât din intensitate rămâne acum, cu vârful pe fiecare bătaie; nu se stinge de tot.
+pub fn puls(batai: f64) -> f64 {
+    0.1 + 0.9 * (0.5 + 0.5 * (batai * std::f64::consts::TAU).cos())
 }
 
 /// Un pas dintr-o secvență: un efect, ținut câteva măsuri (o măsură = 4 bătăi).

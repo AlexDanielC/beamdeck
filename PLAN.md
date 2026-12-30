@@ -76,8 +76,9 @@ Beam-urile „230 7R” sunt fabricate de mai multe firme, cu tabele DMX diferit
 | 0.13.1 ✅ | Beam-urile adăugate preiau setările primului | – |
 | 0.14.0 ✅ | **Fundația pentru tipuri de aparate** (vezi secțiunea 7): motorul și Setup eveniment lucrează cu „configurații”, bifa „folosit azi”; cu doar 7R totul arată ca acum | da, la proba următoare (să meargă exact ca înainte) |
 | 0.15.0 ✅ | **Wash-ul** de pe schelă: configurația lui, fila Wash, Blinder, partea lui din momente, efecte comune, simulator; **„Pe schelă”**: ordinea reală a aparatelor | da, la proba următoare |
-| 0.16.0 | **Licențele:** ecranul de activare, unealta lui Alex de generat coduri (doar pe calculatorul lui), depozitul trece pe privat | nu |
-| 0.17.0 | **Activarea online și evidența clienților:** serverul de activare, mutarea singură pe alt calculator, pagina de evidență | nu |
+| 0.16.0 ✅ | **Pulsație** ca efect ținut (tasta Alt) sau cu clic, pe bătăile tap-ului, și în secvențe | da, la proba următoare |
+| 0.17.0 | **Licențele:** ecranul de activare, unealta lui Alex de generat coduri (doar pe calculatorul lui), depozitul trece pe privat | nu |
+| 0.18.0 | **Activarea online și evidența clienților:** serverul de activare, mutarea singură pe alt calculator, pagina de evidență | nu |
 | apoi | Mașina de baloane (configurație), logo-ul firmei-client, controller MIDI, probe de câteva ore pe ambele laptopuri vechi | parțial |
 | 1.0.0 | Primul eveniment, cu softul vechi ca rezervă | da |
 | după 1.0 | Telecomanda pe telefon (secțiunea 8), sincron cu muzica, semnătură digitală, Mac | – |

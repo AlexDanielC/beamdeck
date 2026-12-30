@@ -1,5 +1,10 @@
 # Istoricul versiunilor
 
+## 0.16.0 – 31.12.2026
+- **Pulsație**, lângă Strobo și Blitz: lumina pulsează pe bătăile piesei, în culorile și mișcarea de acum, cu vârful pe fiecare bătaie (după Tap; fără tap, la 128 de bătăi pe minut). Merge ca celelalte: cât ții **Alt**, sau pornită cu un clic până la al doilea clic. Pulsează și wash-ul.
+- Pe pătratul Direcției, Alt mută în continuare punctul liber, fără să pornească Pulsația.
+- Pulsația se poate pune și ca pas în secvențele Q W E R (Editare).
+
 ## 0.15.1 – 31.12.2026
 Wash-ul trece lin prin culori, cu „Urmează beam-urile” pornit:
 - **Curcubeu:** wash-ul trece prin aceleași culori ca beam-ul de lângă el și arată amestecul dintre ele, nu mai sare de la o culoare la alta.

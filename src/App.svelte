@@ -15,7 +15,7 @@
   import {
     alegeCutia, alegeMoment, aplica, ascultaCutia, citeste, citesteWash, inaltimi, insereazaMoment, joaca, puneCuloriMoment, misca, mutaMoment, porneste, puneEveniment, puneVariante,
     redenumesteMoment, reseteazaPozitiile, salveazaMoment, citesteStarea, stergeMoment, stinge, tine,
-    ecranComplet, fixeaza, puneAdresele, foloseste, citesteInstalatia, puneWash, blinder, puneAsezare, type StareInstalatie, type StareWash, type LocAparat, pozitieFixa, POZITII_FIXE, opresteEfectele, pornesteSecventa, puneSecventa, rulare,
+    ecranComplet, fixeaza, puneAdresele, foloseste, tinePulsatie, citesteInstalatia, puneWash, blinder, puneAsezare, type StareInstalatie, type StareWash, type LocAparat, pozitieFixa, POZITII_FIXE, opresteEfectele, pornesteSecventa, puneSecventa, rulare,
     type Aparat, type Efect, type Rulare, type Eveniment as DateEveniment, type Jocuri, type Miscare, type Profil, type Stare, type StareCutie,
   } from './motor'
   import type { Intrebare } from './ghid'
@@ -208,7 +208,14 @@
     const ceas = setInterval(() => tine(strobo, alb, blitz), 500)
     return () => clearInterval(ceas)
   })
-  const daDrumul = () => { strobo = alb = blitz = orb = false }
+  const daDrumul = () => { strobo = alb = blitz = orb = puls = false }
+  let puls = $state(false)
+  $effect(() => {
+    tinePulsatie(puls)
+    if (!puls) return
+    const ceas = setInterval(() => tinePulsatie(true), 500)
+    return () => clearInterval(ceas)
+  })
 
   // ---------- Blinder: wash-ul pe alb, la maxim ----------
   let orb = $state(false)
@@ -322,6 +329,8 @@
         <Tinut nume="Strobo" tasta=" " eticheta="Space" apasat={strobo} fixat={stare.fixat === 'strobo'} pune={(da) => (strobo = da)} comuta={() => comuta('strobo')} ghid="tinut" />
         <Tinut nume="Strobo alb" tasta="Shift" eticheta="Shift" apasat={alb} fixat={stare.fixat === 'alb'} pune={(da) => (alb = da)} comuta={() => comuta('alb')} ghid="tinut" />
         <Tinut nume="Blitz" tasta="Control" eticheta="Ctrl" apasat={blitz} fixat={stare.fixat === 'blitz'} pune={(da) => (blitz = da)} comuta={() => comuta('blitz')} ghid="tinut" />
+        <Tinut nume="Pulsație" tasta="Alt" eticheta="Alt" apasat={puls} fixat={stare.fixat === 'pulsatie'} pune={(da) => (puls = da)} comuta={() => comuta('pulsatie')} ghid="pulsatie"
+          ignora={() => !!document.querySelector('.harta:hover') || !!document.activeElement?.closest('.harta')} />
         {#if wash}
           <Tinut nume="Blinder" tasta="b" eticheta="B" apasat={orb} fixat={orbFixat} pune={(da) => (orb = da)} comuta={() => (orbFixat = !orbFixat)} ghid="blinder" />
         {/if}
@@ -393,9 +402,9 @@
   .niciunul { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--text-2); font-size: 16px; }
   .buton-mare { padding: 10px 18px; border-radius: 10px; background: var(--accent); color: var(--pe-accent); font-weight: 600; }
   .beamuri { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
-  .efecte { display: grid; grid-template-columns: repeat(3, 1fr) 1px repeat(4, 1.15fr); gap: 8px; min-height: 54px; }
+  .efecte { display: grid; grid-template-columns: repeat(4, 1fr) 1px repeat(4, 1.15fr); gap: 8px; min-height: 54px; }
   /* Cu Blinder, încă un buton ținut în același rând. */
-  .efecte.cu-wash { grid-template-columns: repeat(4, 1fr) 1px repeat(4, 1.15fr); }
+  .efecte.cu-wash { grid-template-columns: repeat(5, 1fr) 1px repeat(4, 1.15fr); }
   .despartitor { background: var(--linie); margin: 6px 0; }
   .fixe { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
   .fixe button { min-width: 0; padding: 5px 2px; border-radius: 7px; background: var(--panou-2); font-size: 12px; font-weight: 600; line-height: 1.15; }

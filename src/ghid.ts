@@ -35,6 +35,8 @@ export const GHID: { grup: string; intrebari: Intrebare[] }[] = [
     intrebari: [
       { intrebare: 'Cum dau strobo sau blitz?', pagina: 'lumini', tinte: g('tinut'),
         raspuns: 'Cu tastele: ține Space pentru strobo, Shift pentru strobo alb, Ctrl pentru blitz; merg doar cât ții apăsat. Cu clic pe buton, efectul rămâne pornit până la al doilea clic (sau Esc).' },
+      { intrebare: 'Cum dau pulsație pe refren?', pagina: 'lumini', tinte: g('pulsatie'),
+        raspuns: 'Ține apăsat Alt (sau dă clic pe Pulsație, ca să rămână pornită): lumina crește și scade pe fiecare bătaie, în culorile și mișcarea de acum. Bate întâi Tap pe piesă, ca pulsația să cadă pe muzică. Merge și pe wash.' },
       { intrebare: 'Strobo merge prea repede. Cum îl încetinesc?', pagina: 'lumini', fila: 'lumini', tinte: g('strobo', 'tinut'),
         raspuns: 'În fila Lumini, cursorul Strobo: în prima jumătate clipește rar, cât scrie sub el (de la o clipire pe secundă). Blitzul are și el cursorul lui.' },
       { intrebare: 'Cum fac un joc de strobo și blitz fără să stau pe tastatură?', pagina: 'lumini', tinte: g('secvente'),

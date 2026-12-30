@@ -1,7 +1,7 @@
 <script lang="ts">
   // Strobo, strobo alb, blitz: cu tasta merge doar cât o ții (aceleași taste ca în LumiDMX);
   // cu clic rămâne pornit până la al doilea clic.
-  let { nume, tasta, eticheta, apasat, fixat, pune, comuta, ghid }: {
+  let { nume, tasta, eticheta, apasat, fixat, pune, comuta, ghid, ignora }: {
     nume: string
     /** Numele tastei, ca în KeyboardEvent.key: ' ', 'Shift', 'Control'. */
     tasta: string
@@ -15,6 +15,8 @@
     comuta: () => void
     /** Reperul pentru Ajutor. */
     ghid?: string
+    /** Tasta nu pornește efectul acum (de exemplu Alt pe Direcție, unde mută punctul liber). */
+    ignora?: () => boolean
   } = $props()
   // Literele merg și cu Shift ținut (strobo alb).
   const aMea = (e: KeyboardEvent) => e.key.toLowerCase() === tasta.toLowerCase()
@@ -22,12 +24,14 @@
   const inText = (e: KeyboardEvent) => e.target instanceof HTMLInputElement && e.target.type !== 'range' && e.target.type !== 'checkbox'
   function jos(e: KeyboardEvent) {
     if (!aMea(e) || inText(e) || (tasta.length === 1 && (e.ctrlKey || e.altKey || e.metaKey))) return
-    if (tasta === ' ') e.preventDefault()
+    // Alt singur ar deschide meniul ferestrei din Windows.
+    if (tasta === ' ' || tasta === 'Alt') e.preventDefault()
+    if (ignora?.()) return
     if (!e.repeat) pune(true)
   }
   function sus(e: KeyboardEvent) {
     if (!aMea(e)) return
-    if (tasta === ' ') e.preventDefault()
+    if (tasta === ' ' || tasta === 'Alt') e.preventDefault()
     pune(false)
   }
 </script>

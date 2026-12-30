@@ -128,6 +128,8 @@ pub struct Motor {
     strobo: f64,
     alb: f64,
     blitz: f64,
+    /// Pulsația ținută (tasta Alt).
+    pulsatie: f64,
     /// Efectul de acum și de cât timp merge (blitzul pulsează de la pornirea lui).
     efect: Option<Efect>,
     efect_timp: f64,
@@ -242,6 +244,7 @@ impl Motor {
             strobo: 0.0,
             alb: 0.0,
             blitz: 0.0,
+            pulsatie: 0.0,
             efect: None,
             efect_timp: 0.0,
             faza_strobo: 0.0,
@@ -574,6 +577,14 @@ impl Motor {
         self.blitz = if blitz { TINUT } else { 0.0 };
     }
 
+    /// Pulsația merge doar cât e ținută, ca strobo; fereastra confirmă din când în când.
+    pub fn tine_pulsatie(&mut self, da: bool) {
+        if da {
+            self.atins = 0.0;
+        }
+        self.pulsatie = if da { TINUT } else { 0.0 };
+    }
+
     // ---------- Efecte pornite cu clic și secvențe ----------
 
     /// Pornește sau oprește un efect cu clic; înlocuiește orice alt efect sau secvență.
@@ -655,6 +666,8 @@ impl Motor {
             Some(Efect::Alb)
         } else if self.strobo > 0.0 {
             Some(Efect::Strobo)
+        } else if self.pulsatie > 0.0 {
+            Some(Efect::Pulsatie)
         } else if self.stare.fixat.is_some() {
             self.stare.fixat
         } else {
@@ -974,6 +987,7 @@ impl Motor {
         self.strobo = (self.strobo - dt).max(0.0);
         self.alb = (self.alb - dt).max(0.0);
         self.blitz = (self.blitz - dt).max(0.0);
+        self.pulsatie = (self.pulsatie - dt).max(0.0);
         self.batai += self.tempo / 60.0 * dt;
         if let Some((care, inceput)) = self.secventa {
             if self.stare.secvente.get(care).is_none_or(|s| self.batai - inceput >= s.batai()) {
@@ -1147,11 +1161,14 @@ impl Motor {
                     });
                     continue;
                 }
-                None => {}
+                Some(Efect::Pulsatie) | None => {}
             }
             let intensitate = a.intensitate;
             let aprins = !self.intunecat() && intensitate > 0.0;
-            let mut parte = if jocuri.lumini.pornit {
+            // Pulsația ține locul jocului de lumini cât merge.
+            let mut parte = if efect == Some(Efect::Pulsatie) {
+                efecte::puls(self.batai)
+            } else if jocuri.lumini.pornit {
                 jocuri.lumini.parte(self.pas_lumini, self.loc(i), self.stare.eveniment.active)
             } else {
                 1.0
@@ -2081,6 +2098,28 @@ mod tests {
         m.pas_culori = 0.5;
         // La mijlocul pasului, culoarea e întreagă.
         assert_eq!(m.culoare_beam(0), culoare(1));
+    }
+
+    #[test]
+    fn pulsatia_tinuta_pulseaza_pe_batai_si_se_opreste_singura() {
+        let mut m = motor();
+        let d = m.profil.harta.dimmer - 1;
+        m.tine_pulsatie(true);
+        let mut valori = Vec::new();
+        // O bătaie la tempoul implicit, cu fereastra confirmând.
+        for _ in 0..(60.0 / TEMPO_IMPLICIT / DT) as usize {
+            m.pas(DT);
+            valori.push(m.cadru()[d]);
+        }
+        let (min, max) = (*valori.iter().min().unwrap(), *valori.iter().max().unwrap());
+        assert!(max >= 240 && min <= 40 && min >= 15, "{min} {max}");
+        // Fără confirmare, se oprește singură; apoi lumina e plină din nou.
+        asteapta(&mut m, 2.0);
+        assert_eq!(m.cadru()[d], 255);
+        // Pornită cu clic, merge până la al doilea clic.
+        m.fixeaza(Some(Efect::Pulsatie));
+        asteapta(&mut m, 3.0);
+        assert_eq!(m.efect_acum(), Some(Efect::Pulsatie));
     }
 
     fn asteapta(m: &mut Motor, secunde: f64) {

@@ -111,6 +111,13 @@ pub struct Ritm {
     pub batai: f64,
 }
 
+impl Ritm {
+    /// La Pulsație: cât din intensitate rămâne acum.
+    pub fn puls(&self) -> f64 {
+        crate::efecte::puls(self.batai)
+    }
+}
+
 pub struct MotorWash {
     profil: ProfilWash,
     stare: StareWash,
@@ -202,6 +209,7 @@ impl MotorWash {
                     Some(Efect::Blitz) => (a_lui, if ritm.pas_blitz.fract() < 0.35 { 1.0 } else { 0.0 }, mijloc(p.shutter.deschis), 0),
                     // O clipire pe fiecare bătaie.
                     Some(Efect::BlitzTempo) => (a_lui, if ritm.batai.fract() < 0.25 { 1.0 - 2.0 * ritm.batai.fract() } else { 0.0 }, mijloc(p.shutter.deschis), 0),
+                    Some(Efect::Pulsatie) => (a_lui, self.stare.intensitate * ritm.puls(), mijloc(p.shutter.deschis), 0),
                     None => (a_lui, self.stare.intensitate, mijloc(p.shutter.deschis), 0),
                 }
             };
