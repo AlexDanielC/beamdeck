@@ -74,7 +74,7 @@ Beam-urile „230 7R” sunt fabricate de mai multe firme, cu tabele DMX diferit
 | 0.12.0 ✅ | După proba a doua: calibrarea culorilor pe beam-ul real, Curcubeu și Toate culorile lent, strobo/blitz lent, poziții fixe, eticheta Simulator | da, la proba următoare |
 | 0.13.0 ✅ | Până la 8 beam-uri, adresele alese din Setup eveniment, Găsește-l | da, la proba următoare |
 | 0.13.1 ✅ | Beam-urile adăugate preiau setările primului | – |
-| 0.14.0 | **Fundația pentru tipuri de aparate** (vezi secțiunea 7): motorul și Setup eveniment lucrează cu „configurații”, bifa „folosit azi”; cu doar 7R totul arată ca acum | da, la proba următoare (să meargă exact ca înainte) |
+| 0.14.0 ✅ | **Fundația pentru tipuri de aparate** (vezi secțiunea 7): motorul și Setup eveniment lucrează cu „configurații”, bifa „folosit azi”; cu doar 7R totul arată ca acum | da, la proba următoare (să meargă exact ca înainte) |
 | 0.15.0 | **Wash-ul** de pe schelă: configurația lui, fila Wash, partea lui din momente, efecte comune, simulator | da |
 | 0.16.0 | **Licențele:** ecranul de activare, unealta lui Alex de generat coduri (doar pe calculatorul lui), depozitul trece pe privat | nu |
 | 0.17.0 | **Activarea online și evidența clienților:** serverul de activare, mutarea singură pe alt calculator, pagina de evidență | nu |
@@ -120,9 +120,10 @@ Opțională; telefonul e doar o telecomandă a aplicației de pe laptop, care tr
 
 **De verificat la proba următoare (0.10.1):** cu un gobo pe perete, sliderul Claritate (focus) trebuie să facă imaginea clară/neclară pe toată plaja; butonul Difuz trebuie să facă diferență mare (pornit = ceață, oprit = imagine clară). Din 0.11.0: secvențele Q W E R pe beam-uri, cu tap pe o piesă (blitz pe tempo pe bătăi), strobo/blitz cu clic.
 Din 0.12.0: **calibrarea culorilor** pe un beam (toate cele 15, apoi butoanele de culoare pe toate 4), strobo lent (1–8 clipiri/s) și blitz rar, Curcubeu și Toate culorile lent, pozițiile fixe pe ring (în special Focus și Lumina pe ring).
+Din 0.14.0: totul merge exact ca înainte (aceleași mișcări, culori, efecte); „Folosite azi” oprit = beam-urile nu mai primesc nimic.
 Din 0.13.0: un beam mutat pe altă adresă din aplicație și din meniul lui răspunde; „Găsește-l” clipește beam-ul corect; un beam pus intenționat peste altul nu primește nimic.
 
-**Unde am rămas (30.12.2026, după 0.13.1, urcată cu release):** planul comercial e aprobat (secțiunea 7). **Următorul pas: 0.14.0, fundația pentru tipuri de aparate.** Apoi wash-ul, licențele, activarea online cu evidența clienților.
+**Unde am rămas (31.12.2026, după 0.14.0):** fundația pentru tipuri de aparate e gata: configurații separate, instalația cu grupuri (motorul de beam-uri neschimbat, comenzile comune la toate), cardul „Aparatele de azi” cu „Folosite azi”, calibrarea pe configurație. **Următorul pas: 0.15.0, wash-ul** (de la Alex: modelul și tabelul DMX). De făcut atunci: partea fiecărui tip din momente, așezarea amestecată pe schelă, Control live fără beam-uri (acum grupul de beam-uri e obligatoriu).
 
 **Rămas deschis la 21.12.2026, după 0.6.0:**
 - **Momentele (0.7.0, după):** Alex le încearcă și le reglează cu „Salvează în moment”; din 0.8.0 se și șterg, mută și își aleg variantele, în Editare.

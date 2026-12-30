@@ -1,5 +1,12 @@
 # Istoricul versiunilor
 
+## 0.14.0 – 31.12.2026
+Fundația pentru mai multe tipuri de aparate (wash, mașina de baloane și configurațiile clienților vin la etapele următoare).
+- În **Setup eveniment**, secțiunea de sus se numește **„Aparatele de azi”** și are câte un card pentru fiecare tip de aparat. Deocamdată e unul: **Beam-uri** (Beam 230 7R), cu câte folosești și adresele lor.
+- Bifa **„Folosite azi”** de pe card: oprită, beam-urile nu mai primesc nimic și dispar din Control live, din simulator și din teste. Se ține minte.
+- Pe dinăuntru, fiecare tip de aparat vine dintr-o configurație separată (cu loc pentru clientul ei și pentru semnătură, la licențe), are motorul lui, iar Blackout, strobo, blitz, tap și secvențele merg pentru toate. Calibrarea culorilor se ține pe configurație. Setările de până acum se păstrează.
+- Beam-urile primesc exact același semnal ca înainte.
+
 ## 0.13.2 – 30.12.2026
 - **Cursorul nu mai rămâne înghețat pe ecranul complet.** Mouse-ul mergea (butoanele se aprindeau la trecere), dar cursorul rămânea desenat pe loc. Ecranul complet se face acum cu o fereastră fără margini care acoperă tot ecranul, iar bara Windows dispare ca înainte. F11, Esc și butonul merg la fel, iar fereastra revine exact unde și cât era.
 

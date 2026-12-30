@@ -193,6 +193,7 @@ Configurarea se face o singură dată, la montaj, și se păstrează până la a
 
 ![Setup eveniment](docs/capturi/10-eveniment.png)
 
+- **Aparatele de azi:** câte un card pentru fiecare tip de aparat, cu bifa **„Folosite azi”**; un tip nefolosit nu primește semnal și nu apare în Control live.
 - **Număr de aparate:** 1–8. La 2 aparate se folosesc primele două din listă.
 - **Adrese DMX:** adresa fiecărui aparat, la fel ca pe ecranul lui; se păstrează de la un eveniment la altul. Suprapunerile de canale sunt semnalate în pagină, iar aparatul suprapus nu primește comenzi până la corectare. **Găsește-l** face aparatul ales să clipească alb 3 secunde, pentru identificare la montaj.
 - **Montaj:** fiecare aparat poate fi **pe schelă** (suspendat) sau **pe case** (pe sol), în orice combinație. Mișcările se adaptează automat. Opțiunea „Întoarce stânga–dreapta” e pentru aparatele montate invers.
