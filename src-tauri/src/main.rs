@@ -148,6 +148,13 @@ fn pune_secventa(comun: State<Comun>, i: usize, pasi: Vec<PasEfect>) -> Stare {
 }
 
 #[tauri::command]
+fn pozitie_fixa(comun: State<Comun>, care: usize) -> Stare {
+    let mut m = blocheaza(&comun.motor);
+    m.pozitie_fixa(care);
+    m.stare().clone()
+}
+
+#[tauri::command]
 fn reseteaza_pozitiile(comun: State<Comun>) -> Stare {
     let mut m = blocheaza(&comun.motor);
     m.reseteaza_pozitiile();
@@ -431,7 +438,7 @@ fn main() {
             porneste, aplica, misca, stinge, porneste_test, canal_test, opreste_test, lampa, alege_cutia, lista_usb,
             pune_eveniment, arata, joaca, tine, reseteaza_pozitiile, alege_moment, salveaza_moment,
             redenumeste_moment, stare, sterge_moment, insereaza_moment, muta_moment, pune_variante, pune_culori_moment,
-            ecran_complet, fixeaza, porneste_secventa, opreste_efectele, pune_tempo, rulare, pune_secventa
+            ecran_complet, pozitie_fixa, fixeaza, porneste_secventa, opreste_efectele, pune_tempo, rulare, pune_secventa
         ])
         .run(tauri::generate_context!())
         .expect("pornirea ferestrei");

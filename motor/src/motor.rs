@@ -25,6 +25,19 @@ const POZITIE_DE_PORNIRE: [f64; 2] = [0.0, 45.0];
 const VITEZA_APARAT: f64 = 250.0;
 /// După câte secunde fără nicio atingere luminile încep să varieze singure.
 pub const LASAT_SINGUR: f64 = 600.0;
+/// Pozițiile fixe, luate din proiectul LumiDMX al lui Toni Cluj: [lateral, înălțime] pentru beam-urile 1–4.
+/// Cu mai puține beam-uri, fiecare ia poziția de pe locul lui din rând (se interpolează).
+pub const POZITII_FIXE: [(&str, [[f64; 2]; 4]); 8] = [
+    ("Focus", [[10.1, 79.1], [3.7, 78.6], [-3.4, 78.5], [-10.1, 78.6]]),
+    ("Sus", [[0.6, 123.5]; 4]),
+    ("Față", [[0.1, 97.2]; 4]),
+    ("Jos", [[0.3, 67.6]; 4]),
+    ("Sus în X", [[53.8, 117.4], [21.6, 115.3], [-20.4, 115.5], [-54.9, 117.4]]),
+    ("Față în X", [[28.9, 97.3], [9.0, 97.3], [-9.5, 97.3], [-28.8, 97.3]]),
+    ("Jos în X", [[37.0, 73.0], [14.9, 75.4], [-14.3, 75.3], [-37.0, 73.3]]),
+    ("Lumina pe ring", [[-0.7, 73.8]; 4]),
+];
+
 /// Cât stă pe o variantă când e lăsat singur.
 const VARIANTA: f64 = 240.0;
 
@@ -291,6 +304,24 @@ impl Motor {
         self.arata = None;
         for a in &mut self.stare.aparate {
             [a.lateral, a.inaltime] = POZITIE_DE_PORNIRE;
+        }
+    }
+
+    /// O poziție fixă: mișcarea se oprește și beam-urile stau acolo. „Lumina pe ring” pornește și difuzul.
+    pub fn pozitie_fixa(&mut self, care: usize) {
+        let Some((nume, loc)) = POZITII_FIXE.get(care) else { return };
+        self.atins = 0.0;
+        self.stare.miscare.pornita = false;
+        self.arata = None;
+        let n = self.stare.eveniment.active;
+        for (i, a) in self.stare.aparate.iter_mut().take(n).enumerate() {
+            // Locul beam-ului în rând, de la 0 (primul) la 3 (ultimul), ca la 4 beam-uri.
+            let t = if n > 1 { i as f64 * 3.0 / (n - 1) as f64 } else { 1.5 };
+            let (k, f) = ((t.floor() as usize).min(2), t - (t.floor().min(2.0)));
+            [a.lateral, a.inaltime] = [0, 1].map(|x| loc[k][x] + (loc[k + 1][x] - loc[k][x]) * f);
+            if *nume == "Lumina pe ring" {
+                a.frost = true;
+            }
         }
     }
 
@@ -1280,6 +1311,27 @@ mod tests {
         assert_eq!(m.cadru()[2], 128, "pulsația scade doar cât s-a cerut");
         m.stinge(true);
         assert_eq!(m.cadru()[2], 0);
+    }
+
+    #[test]
+    fn pozitiile_fixe_opresc_miscarea() {
+        let mut m = motor();
+        m.misca(cerc(true, 20.0, 30.0, 0.0));
+        m.pozitie_fixa(4);
+        assert!(!m.stare().miscare.pornita);
+        let a = &m.stare().aparate;
+        assert_eq!((a[0].lateral, a[0].inaltime, a[3].lateral), (53.8, 117.4, -54.9));
+        assert!(!a[0].frost);
+        m.pozitie_fixa(7);
+        assert!(m.stare().aparate.iter().all(|a| a.frost && a.inaltime == 73.8), "lumina pe ring, cu difuz");
+        // Cu două beam-uri: primul și ultimul loc din rând.
+        let mut e = m.stare().eveniment.clone();
+        e.active = 2;
+        m.pune_eveniment(e);
+        m.pozitie_fixa(0);
+        let a = &m.stare().aparate;
+        assert_eq!((a[0].lateral, a[1].lateral), (10.1, -10.1));
+        m.pozitie_fixa(99);
     }
 
     #[test]

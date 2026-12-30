@@ -15,7 +15,7 @@
   import {
     alegeCutia, alegeMoment, aplica, ascultaCutia, citeste, inaltimi, insereazaMoment, joaca, puneCuloriMoment, misca, mutaMoment, porneste, puneEveniment, puneVariante,
     redenumesteMoment, reseteazaPozitiile, salveazaMoment, citesteStarea, stergeMoment, stinge, tine,
-    ecranComplet, fixeaza, opresteEfectele, pornesteSecventa, puneSecventa, rulare,
+    ecranComplet, fixeaza, pozitieFixa, POZITII_FIXE, opresteEfectele, pornesteSecventa, puneSecventa, rulare,
     type Aparat, type Efect, type Rulare, type Eveniment as DateEveniment, type Jocuri, type Miscare, type Profil, type Stare, type StareCutie,
   } from './motor'
   import type { Intrebare } from './ghid'
@@ -305,6 +305,11 @@
         </h2>
         <Directie lateral={primul.lateral} inaltime={primul.inaltime} {...limite} zona={stare.eveniment.montaje[alese[0]].zona}
           schimba={(lateral, inaltime) => schimba({ lateral, inaltime })} />
+        <div class="fixe" data-ghid="pozitii" role="group" aria-label="Poziții fixe">
+          {#each POZITII_FIXE as nume, k (nume)}
+            <button title="Toate beam-urile: {nume}. Mișcarea se oprește." onclick={() => cere(pozitieFixa(k))}>{nume}</button>
+          {/each}
+        </div>
       </section>
 
       <Fascicul {profil} aparat={primul} {schimba} />
@@ -331,6 +336,9 @@
   .beamuri { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
   .efecte { display: grid; grid-template-columns: repeat(3, 1fr) 1px repeat(4, 1.15fr); gap: 8px; min-height: 54px; }
   .despartitor { background: var(--linie); margin: 6px 0; }
+  .fixe { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
+  .fixe button { min-width: 0; padding: 5px 2px; border-radius: 7px; background: var(--panou-2); font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fixe button:hover { background: var(--linie); }
   /* Fără simulator, reglajele primesc tot ecranul. */
   main.fara { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .fara aside { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 32px; align-content: start; }

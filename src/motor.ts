@@ -138,6 +138,9 @@ export const misca = (miscare: Miscare) => invoke<Stare>('misca', { miscare })
 export const joaca = (jocuri: Jocuri) => invoke<Stare>('joaca', { jocuri })
 export const tine = (strobo: boolean, alb: boolean, blitz: boolean) => invoke('tine', { strobo, alb, blitz })
 export const reseteazaPozitiile = () => invoke<Stare>('reseteaza_pozitiile')
+/** Pozițiile fixe din LumiDMX, în ordinea din motor (POZITII_FIXE). */
+export const POZITII_FIXE = ['Focus', 'Sus', 'Față', 'Jos', 'Sus în X', 'Față în X', 'Jos în X', 'Lumina pe ring']
+export const pozitieFixa = (care: number) => invoke<Stare>('pozitie_fixa', { care })
 export const alegeMoment = (i: number) => invoke<Stare>('alege_moment', { i })
 /** Aspectul se ia de la beam-ul `din`; `unde` = null face un moment nou. */
 export const salveazaMoment = (unde: number | null, din: number) => invoke<Stare>('salveaza_moment', { unde, din })

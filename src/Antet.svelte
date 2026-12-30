@@ -64,13 +64,14 @@
         {#if ecran}<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />{:else}<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />{/if}
       </svg>
     </button>
-    <button class="icon" aria-pressed={simulator} style:visibility={pagina === 'aparate' ? 'hidden' : undefined}
+    <button class="icon cu-text" aria-pressed={simulator} style:visibility={pagina === 'aparate' ? 'hidden' : undefined}
       title={simulator ? 'Ascunde simulatorul (pentru laptopurile slabe)' : 'Arată simulatorul'}
       aria-label={simulator ? 'Ascunde simulatorul' : 'Arată simulatorul'} data-ghid="simulator" onclick={() => (simulator = !simulator)}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5l8-4.5M12 12v9" />
         {#if !simulator}<path class="taiat" d="M3 3l18 18" />{/if}
       </svg>
+      <span>Simulator</span>
     </button>
     <button class="tema" role="switch" aria-checked={tema === 'deschisa'} aria-label="Temă deschisă"
       title={tema === 'intunecata' ? 'Trece pe tema deschisă' : 'Trece pe tema întunecată'}
@@ -139,6 +140,8 @@
   .icon:hover, .ajutor:hover { background: var(--panou); color: var(--text); }
   .icon[aria-pressed='true'] { color: var(--text); }
   .icon .taiat { stroke-width: 2; }
+  /* Butonul simulatorului are și numele scris, discret, ca să se găsească ușor. */
+  .icon.cu-text { width: auto; gap: 6px; padding: 0 10px 0 8px; font-size: 13px; font-weight: 500; }
   .ajutor { gap: 7px; padding: 0 12px 0 10px; font-weight: 600; }
   .ajutor[aria-pressed='true'] { background: var(--panou); color: var(--text); }
 

@@ -16,7 +16,7 @@ pub use drum::Punct;
 pub use efecte::{Efect, PasEfect, Rulare, Secventa, MASURI, PASI_MAX, TEMPO_IMPLICIT};
 pub use miscare::{clasice, Fel, Importata, Miscare, Mod, Reglaje, IMPORT};
 pub use momente::{Moment, MOMENTE_MAX};
-pub use motor::{Motor, Schimbare, Stare, StareAparat, CADRE_PE_SECUNDA};
+pub use motor::{Motor, Schimbare, Stare, StareAparat, CADRE_PE_SECUNDA, POZITII_FIXE};
 pub use profil::{Culoare, Harta, Profil};
 
 /// Un univers DMX complet.

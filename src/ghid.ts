@@ -73,6 +73,8 @@ export const GHID: { grup: string; intrebari: Intrebare[] }[] = [
         raspuns: 'Pagina „DMX și teste”: ce cutie a găsit programul, aprinderea lămpilor și testul pe fiecare beam.' },
       { intrebare: 'Laptopul e slab. Pot ascunde simulatorul?', tinte: g('simulator'),
         raspuns: 'Da: butonul cu cubul, din dreapta sus. Luminile merg la fel, doar desenul 3D nu se mai face, iar reglajele primesc tot ecranul.' },
+      { intrebare: 'Unde sunt pozițiile fixe (Focus, Sus, în X)?', pagina: 'lumini', tinte: g('pozitii'),
+        raspuns: 'Sub Direcție, în dreapta: Focus, Sus, Față, Jos, variantele în X și Lumina pe ring (cu difuz). Mișcarea se oprește; un moment o pornește din nou.' },
       { intrebare: 'Cum pun programul pe tot ecranul?', tinte: g('ecran'),
         raspuns: 'Apasă F11 sau butonul cu colțurile, din dreapta sus: dispare bara Windows și rămâne doar BeamDeck. Ieși tot cu F11 sau cu Esc.' },
     ],
