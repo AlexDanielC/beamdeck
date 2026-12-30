@@ -9,7 +9,8 @@
     "vite:build": "vite build",
     "start": "tauri dev",
     "test": "cargo test --workspace && svelte-check",
-    "exe": "tauri build --no-bundle && node unelte/porneste.mjs"
+    "exe": "tauri build --no-bundle && node unelte/porneste.mjs",
+    "configuratie": "node unelte/configuratie.mjs"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
