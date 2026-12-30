@@ -74,7 +74,9 @@ export const GHID: { grup: string; intrebari: Intrebare[] }[] = [
     grup: 'Înainte de eveniment',
     intrebari: [
       { intrebare: 'Unde spun câte beam-uri am azi și cum stau?', tinte: g('nav-eveniment'),
-        raspuns: 'Pagina „Setup eveniment”: câte beam-uri folosești (până la 8), pe schelă sau pe case, și până unde au voie să se miște.' },
+        raspuns: 'Pagina „Setup eveniment”, la „Aparatele de azi”: câte beam-uri folosești (până la 8), adresele lor, pe schelă sau pe case, și până unde au voie să se miște.' },
+      { intrebare: 'Azi nu folosesc beam-urile. Le pot ascunde?', pagina: 'eveniment', tinte: g('grup-beam', 'nav-eveniment'),
+        raspuns: 'Da: în „Setup eveniment”, pe cardul lor, oprește „Folosite azi”. Nu mai primesc nimic și dispar din Control live și din simulator; le pornești la loc de acolo.' },
       { intrebare: 'Cum schimb adresa unui beam?', pagina: 'eveniment', tinte: g('adrese', 'nav-eveniment'),
         raspuns: 'În „Setup eveniment”, la Adrese DMX: pui aceeași adresă ca pe ecranul beam-ului. „Găsește-l” îl face să clipească alb 3 secunde, ca să vezi care e. Dacă două beam-uri își calcă canalele, rândul se face roșu.' },
       { intrebare: 'Cum verific cutia DMX și beam-urile?', tinte: g('nav-aparate'),

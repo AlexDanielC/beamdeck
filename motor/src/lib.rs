@@ -4,6 +4,7 @@
 mod drum;
 mod efecte;
 mod eveniment;
+mod instalatie;
 mod jocuri;
 mod miscare;
 mod momente;
@@ -17,7 +18,8 @@ pub use efecte::{Efect, PasEfect, Rulare, Secventa, MASURI, PASI_MAX, TEMPO_IMPL
 pub use miscare::{clasice, Fel, Importata, Miscare, Mod, Reglaje, IMPORT};
 pub use momente::{Moment, MOMENTE_MAX};
 pub use motor::{Motor, Schimbare, Stare, StareAparat, CADRE_PE_SECUNDA, POZITII_FIXE, strobo_lent};
-pub use profil::{Culoare, Harta, Profil};
+pub use profil::{Culoare, Harta, Profil, TipAparat};
+pub use instalatie::{DespreGrup, GrupSalvat, Instalatie};
 
 /// Un univers DMX complet.
 pub type Cadru = [u8; 512];

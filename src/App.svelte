@@ -15,7 +15,7 @@
   import {
     alegeCutia, alegeMoment, aplica, ascultaCutia, citeste, inaltimi, insereazaMoment, joaca, puneCuloriMoment, misca, mutaMoment, porneste, puneEveniment, puneVariante,
     redenumesteMoment, reseteazaPozitiile, salveazaMoment, citesteStarea, stergeMoment, stinge, tine,
-    ecranComplet, fixeaza, puneAdresele, pozitieFixa, POZITII_FIXE, opresteEfectele, pornesteSecventa, puneSecventa, rulare,
+    ecranComplet, fixeaza, puneAdresele, foloseste, type DespreGrup, pozitieFixa, POZITII_FIXE, opresteEfectele, pornesteSecventa, puneSecventa, rulare,
     type Aparat, type Efect, type Rulare, type Eveniment as DateEveniment, type Jocuri, type Miscare, type Profil, type Stare, type StareCutie,
   } from './motor'
   import type { Intrebare } from './ghid'
@@ -24,6 +24,12 @@
   let profil = $state.raw<Profil>()
   /** Culorile din manualul beam-ului, pentru unealta de calibrare. */
   let culoriManual = $state.raw<Profil['culori']>([])
+  /** Grupurile de aparate de azi; deocamdată doar beam-urile. */
+  let grupuri = $state.raw<DespreGrup[]>([])
+  const beamuriFolosite = $derived(grupuri.some((g) => g.tip === 'beam' && g.folosit))
+  async function schimbaFolosit(id: string, da: boolean) {
+    try { grupuri = await foloseste(id, da) } catch (e) { eroare = `Comanda nu a ajuns la motor: ${e}` }
+  }
   let stare = $state.raw<Stare>()
   let cutie = $state.raw<StareCutie>({ fel: '', port: null, tip: null, detalii: '', porturi: [] })
   let pagina = $state<'lumini' | 'eveniment' | 'aparate'>('lumini')
@@ -45,6 +51,8 @@
   $effect(() => localStorage.setItem('fila', fila))
 
   const active = $derived(stare?.eveniment.active ?? 0)
+  /** Câte beam-uri apar în simulator și în butoane: niciunul când nu sunt folosite azi. */
+  const vizibile = $derived(beamuriFolosite ? active : 0)
   const primul = $derived(stare?.aparate[alese[0] ?? 0])
   const toate = $derived(!!stare && alese.length === active)
   const limite = $derived.by(() => {
@@ -73,7 +81,7 @@
 
   $effect(() => {
     if (!scena || !stare) return
-    scena.aranjeaza(stare.eveniment.montaje.slice(0, active))
+    scena.aranjeaza(stare.eveniment.montaje.slice(0, vizibile))
     scena.marcheaza([...alese])
     deseneaza()
   })
@@ -99,6 +107,7 @@
       cutie = p.cutie
       profil = p.profil
       culoriManual = p.culori_manual
+      grupuri = p.grupuri
     } catch (e) { eroare = `Motorul de lumini nu răspunde: ${e}` }
   })
 
@@ -256,12 +265,19 @@
     {ecran} {comutaEcran} bind:simulator bind:tema bind:ajutor />
   {#if ajutor}<Ajutor inchide={() => (ajutor = false)} arata={arataGhid} />{/if}
 
-  {#if pagina === 'aparate'}<Aparate {profil} {culoriManual} aparate={stare.aparate.slice(0, active)} {cutie} culoriNoi={(p, s) => { profil = p; stare = s }} />{:else}
+  {#if pagina === 'aparate'}<Aparate {profil} {culoriManual} aparate={stare.aparate.slice(0, vizibile)} {cutie} culoriNoi={(p, s) => { profil = p; stare = s }} />{:else}
+  {#if pagina === 'lumini' && !beamuriFolosite}
+  <main class="niciunul">
+    <p>Niciun aparat folosit azi.</p>
+    <button class="buton-mare" onclick={() => (pagina = 'eveniment')}>Bifează-le în Setup eveniment</button>
+  </main>
+  {:else}
   <main class:fara={!simulator}>
     <section class="stanga">
       {#if simulator}<div class="simulator" bind:this={gazda}></div>{/if}
-      <div class="beamuri" class:multe={active > 5} data-ghid="beamuri" role="group" aria-label="Ce beam-uri comanzi">
-        {#each stare.aparate.slice(0, active) as a, i (i)}
+      {#if vizibile}
+      <div class="beamuri" class:multe={vizibile > 5} data-ghid="beamuri" role="group" aria-label="Ce beam-uri comanzi">
+        {#each stare.aparate.slice(0, vizibile) as a, i (i)}
           <button class="beam" aria-pressed={alese.includes(i)} onclick={() => alege(i)}>
             <b style:--c={buline[i]} class:stins={!buline[i]}></b>
             <span>Beam {i + 1}<small>{pagina === 'eveniment' ? (stare.eveniment.montaje[i].pe_case ? 'pe case' : 'pe schelă') : `adresa ${a.adresa}`}</small></span>
@@ -269,6 +285,7 @@
         {/each}
         <button class="beam toate" aria-pressed={toate} onclick={() => (alese = [...Array(active).keys()])}>Toate</button>
       </div>
+      {/if}
       <div class="efecte" role="group" aria-label="Efecte și secvențe">
         <Tinut nume="Strobo" tasta=" " eticheta="Space" apasat={strobo} fixat={stare.fixat === 'strobo'} pune={(da) => (strobo = da)} comuta={() => comuta('strobo')} ghid="tinut" />
         <Tinut nume="Strobo alb" tasta="Shift" eticheta="Shift" apasat={alb} fixat={stare.fixat === 'alb'} pune={(da) => (alb = da)} comuta={() => comuta('alb')} ghid="tinut" />
@@ -287,7 +304,7 @@
 
     <aside>
       {#if pagina === 'eveniment'}
-        <Eveniment {profil} eveniment={stare.eveniment} {alese} pune={schimbaEvenimentul}
+        <Eveniment {profil} eveniment={stare.eveniment} {alese} pune={schimbaEvenimentul} {grupuri} foloseste={schimbaFolosit}
           adrese={stare.aparate.map((a) => a.adresa)} puneAdrese={(a) => cere(puneAdresele(a))} />
       {:else}
       <section>
@@ -321,6 +338,7 @@
     </aside>
   </main>
   {/if}
+  {/if}
 {/if}
 {#if eroare}<p class="eroare" role="alert">{eroare}</p>{/if}
 {#if bula}<p class="bula" role="status" style:left="{bula.left}px" style:top={bula.top === undefined ? undefined : `${bula.top}px`}
@@ -337,6 +355,8 @@
   .simulator { flex: 1; min-height: 0; overflow: hidden; border-radius: 12px; background: #07080a; }
   .simulator :global(canvas) { display: block; }
 
+  .niciunul { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--text-2); font-size: 16px; }
+  .buton-mare { padding: 10px 18px; border-radius: 10px; background: var(--accent); color: var(--pe-accent); font-weight: 600; }
   .beamuri { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
   .efecte { display: grid; grid-template-columns: repeat(3, 1fr) 1px repeat(4, 1.15fr); gap: 8px; min-height: 54px; }
   .despartitor { background: var(--linie); margin: 6px 0; }

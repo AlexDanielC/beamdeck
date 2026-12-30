@@ -3,13 +3,18 @@
   import { onDestroy } from 'svelte'
   import Directie from './Directie.svelte'
   import Reglaj from './Reglaj.svelte'
-  import { arata, evenimentNou, gaseste, inaltimi, suprapuse, type Eveniment, type Montaj, type Profil, type Zona } from './motor'
+  import { arata, evenimentNou, gaseste, inaltimi, suprapuse, type DespreGrup, type Eveniment, type Montaj, type Profil, type Zona } from './motor'
 
-  let { profil, eveniment, alese, pune, adrese, puneAdrese }: {
+  let { profil, eveniment, alese, pune, adrese, puneAdrese, grupuri, foloseste }: {
     profil: Profil; eveniment: Eveniment; alese: number[]; pune: (e: Eveniment) => void
+    /** Grupurile de aparate (câte unul pe configurație) și bifa „folosit azi”. */
+    grupuri: DespreGrup[]; foloseste: (id: string, da: boolean) => void
     /** Adresa DMX a fiecărui beam, și a celor nefolosite azi. */
     adrese: number[]; puneAdrese: (a: number[]) => void
   } = $props()
+
+  const TITLU: Record<DespreGrup['tip'], string> = { beam: 'Beam-uri' }
+  const beamuriFolosite = $derived(grupuri.some((g) => g.tip === 'beam' && g.folosit))
 
   // ---------- Adrese ----------
   const ADRESA_MAX = $derived(513 - profil.canale)
@@ -81,45 +86,56 @@
 </script>
 
 <section>
-  <h2>Evenimentul de azi
+  <h2>Aparatele de azi
     {#if inainte}<button class="buton" onclick={() => { pune(inainte!); inainte = undefined }}>Anulează</button>
     {:else}<button class="buton" onclick={nou}>Eveniment nou</button>{/if}
   </h2>
   <p class="ajutor">{inainte ? 'Montajul, limitele și alinierea au fost șterse.' : 'Reglajele rămân până apeși „Eveniment nou”.'}</p>
-  <h3>Câte beam-uri folosești</h3>
-  <div class="alegere">
-    {#each eveniment.montaje as _, i (i)}
-      <button aria-pressed={eveniment.active === i + 1} onclick={() => { inainte = undefined; pune({ ...eveniment, active: i + 1 }) }}>{i + 1}</button>
-    {/each}
-  </div>
+  {#each grupuri as g (g.id)}
+    <div class="grup" class:oprit={!g.folosit} data-ghid="grup-{g.tip}">
+      <div class="cap">
+        <span><b>{TITLU[g.tip]}</b><small>{g.nume}{g.pentru ? ` · ${g.pentru}` : ''}</small></span>
+        <label class="folosit">{g.folosit ? 'Folosite azi' : 'Nefolosite azi'}
+          <button class="comutator" role="switch" aria-checked={g.folosit} aria-label="{TITLU[g.tip]} folosite azi"
+            onclick={() => foloseste(g.id, !g.folosit)}></button>
+        </label>
+      </div>
+      {#if g.folosit && g.tip === 'beam'}
+        <h3>Câte folosești</h3>
+        <div class="alegere">
+          {#each eveniment.montaje as _, i (i)}
+            <button aria-pressed={eveniment.active === i + 1} onclick={() => { inainte = undefined; pune({ ...eveniment, active: i + 1 }) }}>{i + 1}</button>
+          {/each}
+        </div>
+        <h3 class="cu-buton" data-ghid="adrese">Adrese DMX
+          {#if !inOrdine}<button class="buton" onclick={adreseInOrdine} title="Din {profil.canale} în {profil.canale}, de la adresa primului beam">Adrese în ordine</button>{/if}
+        </h3>
+        <p class="ajutor">Aceeași adresă ca pe ecranul beam-ului. „Găsește-l” îl face să clipească alb, ca să vezi care e.</p>
+        <ul class="adrese">
+          {#each folosite as a, i (i)}
+            <li class:rau={peste[i] >= 0}>
+              <b>Beam {i + 1}</b>
+              <span class="numar">
+                <button aria-label="Adresa beam {i + 1} cu 1 mai mică" disabled={a <= 1} onclick={() => schimbaAdresa(i, a - 1)}>−</button>
+                <input type="number" min="1" max={ADRESA_MAX} value={a} aria-label="Adresa beam {i + 1}"
+                  onchange={(e) => { schimbaAdresa(i, e.currentTarget.valueAsNumber); e.currentTarget.value = String(adrese[i]) }} />
+                <button aria-label="Adresa beam {i + 1} cu 1 mai mare" disabled={a >= ADRESA_MAX} onclick={() => schimbaAdresa(i, a + 1)}>+</button>
+              </span>
+              <button class="buton gaseste" aria-pressed={cautat === i} onclick={() => cauta(i)}>Găsește-l</button>
+              {#if peste[i] >= 0}
+                <small>Folosește canalele lui Beam {peste[i] + 1} ({folosite[peste[i]]}–{folosite[peste[i]] + profil.canale - 1}). Nu primește nimic până îi schimbi adresa.</small>
+              {:else}
+                <small>canalele {a}–{a + profil.canale - 1}</small>
+              {/if}
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </div>
+  {/each}
 </section>
 
-<section data-ghid="adrese">
-  <h2>Adrese DMX
-    {#if !inOrdine}<button class="buton" onclick={adreseInOrdine} title="Din {profil.canale} în {profil.canale}, de la adresa primului beam">Adrese în ordine</button>{/if}
-  </h2>
-  <p class="ajutor">Aceeași adresă ca pe ecranul beam-ului. „Găsește-l” îl face să clipească alb, ca să vezi care e.</p>
-  <ul class="adrese">
-    {#each folosite as a, i (i)}
-      <li class:rau={peste[i] >= 0}>
-        <b>Beam {i + 1}</b>
-        <span class="numar">
-          <button aria-label="Adresa beam {i + 1} cu 1 mai mică" disabled={a <= 1} onclick={() => schimbaAdresa(i, a - 1)}>−</button>
-          <input type="number" min="1" max={ADRESA_MAX} value={a} aria-label="Adresa beam {i + 1}"
-            onchange={(e) => { schimbaAdresa(i, e.currentTarget.valueAsNumber); e.currentTarget.value = String(adrese[i]) }} />
-          <button aria-label="Adresa beam {i + 1} cu 1 mai mare" disabled={a >= ADRESA_MAX} onclick={() => schimbaAdresa(i, a + 1)}>+</button>
-        </span>
-        <button class="buton gaseste" aria-pressed={cautat === i} onclick={() => cauta(i)}>Găsește-l</button>
-        {#if peste[i] >= 0}
-          <small>Folosește canalele lui Beam {peste[i] + 1} ({folosite[peste[i]]}–{folosite[peste[i]] + profil.canale - 1}). Nu primește nimic până îi schimbi adresa.</small>
-        {:else}
-          <small>canalele {a}–{a + profil.canale - 1}</small>
-        {/if}
-      </li>
-    {/each}
-  </ul>
-</section>
-
+{#if beamuriFolosite}
 <section>
   <h2>Montaj <span>{pentru}</span></h2>
   <div class="alegere">
@@ -153,8 +169,17 @@
   <Reglaj nume="Stânga–dreapta" valoare={primul.corectie[0]} min={-20} max={20} pas={0.5} arata={semn} schimba={(v) => corecteaza(0, v)} />
   <Reglaj nume="Jos–sus" valoare={primul.corectie[1]} min={-20} max={20} pas={0.5} arata={semn} schimba={(v) => corecteaza(1, v)} />
 </section>
+{/if}
 
 <style>
+  .grup { margin-top: 10px; padding: 12px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--linie); }
+  .grup.oprit { opacity: 0.7; }
+  .cap { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .cap > span { display: flex; flex-direction: column; min-width: 0; }
+  .cap small { color: var(--text-2); font-size: 12px; }
+  .folosit { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 13px; white-space: nowrap; }
+  .grup h3 { margin-top: 12px; }
+  .cu-buton { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .adrese { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
   .adrese li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 4px 8px; padding: 6px 8px; border-radius: 9px; background: var(--fund); }
   .adrese li.rau { box-shadow: inset 0 0 0 2px var(--rau); }

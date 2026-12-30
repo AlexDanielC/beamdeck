@@ -359,6 +359,17 @@ impl Motor {
         self.gasit = (care < self.stare.eveniment.active).then_some((care, GASESTE));
     }
 
+    /// Canalele pe care scrie azi grupul, ca [început, sfârșit) din cadru: beam-urile folosite, fără cele suprapuse.
+    pub fn canale_proprii(&self) -> Vec<std::ops::Range<usize>> {
+        (0..self.stare.eveniment.active.min(self.stare.aparate.len()))
+            .filter(|&i| !self.suprapus(i))
+            .map(|i| {
+                let a = self.stare.aparate[i].adresa - 1;
+                a..(a + self.profil.canale).min(512)
+            })
+            .collect()
+    }
+
     /// Ultimul canal folosit: atât trebuie trimis simulatorului.
     pub fn canale_folosite(&self) -> usize {
         self.stare.aparate.iter().map(|a| a.adresa + self.profil.canale - 1).max().unwrap_or(0)

@@ -14,6 +14,14 @@ pub fn intre(i: Interval, f: f64) -> u8 {
     (i[0] as f64 + (i[1] as f64 - i[0] as f64) * f.clamp(0.0, 1.0)).round() as u8
 }
 
+/// Felurile de aparate pe care le știe aplicația. Wash-ul și mașina de baloane vin la etapele lor.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TipAparat {
+    #[default]
+    Beam,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Culoare {
     pub nume: String,
@@ -96,6 +104,15 @@ pub struct Lampa {
 pub struct Profil {
     pub id: String,
     pub nume: String,
+    /// Ce fel de aparat descrie configurația; după el se alege motorul și fila din Control live.
+    #[serde(default)]
+    pub tip: TipAparat,
+    /// Clientul pentru care e făcută configurația (vine cu licența); lipsește la cele din aplicație.
+    #[serde(default)]
+    pub pentru: Option<String>,
+    /// Semnătura configurației, verificată la etapa cu licențele.
+    #[serde(default)]
+    pub semnatura: Option<String>,
     /// Fals până când fiecare valoare e verificată pe aparatul real.
     pub confirmat: bool,
     pub canale: usize,

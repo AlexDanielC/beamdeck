@@ -3,9 +3,14 @@ import { Channel, invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 
 export interface Valoare { nume: string; interval: [number, number] }
+export type TipAparat = 'beam'
+/** Un grup de aparate de același fel, după configurația lui. */
+export interface DespreGrup { id: string; nume: string; tip: TipAparat; pentru: string | null; folosit: boolean }
 export interface Profil {
   id: string
   nume: string
+  tip: TipAparat
+  pentru: string | null
   confirmat: boolean
   canale: number
   pan_grade: number
@@ -131,7 +136,7 @@ export interface Lumina {
 export async function porneste(laCadru: (cadru: Uint8Array) => void) {
   const canal = new Channel<ArrayBuffer | number[]>()
   canal.onmessage = (m) => laCadru(m instanceof ArrayBuffer ? new Uint8Array(m) : Uint8Array.from(m))
-  return invoke<{ profil: Profil; stare: Stare; cutie: StareCutie; culori_manual: Profil['culori'] }>('porneste', { canal })
+  return invoke<{ profil: Profil; stare: Stare; cutie: StareCutie; culori_manual: Profil['culori']; grupuri: DespreGrup[] }>('porneste', { canal })
 }
 export const aplica = (care: number[], schimbare: Partial<Omit<Aparat, 'adresa'>>) =>
   invoke<Stare>('aplica', { care, schimbare })
@@ -169,6 +174,8 @@ export const ascultaCutia = (f: (c: StareCutie) => void) => listen<StareCutie>('
 export const alegeCutia = (preferinta: Preferinta) => invoke('alege_cutia', { preferinta })
 export const listaUsb = () => invoke<string[]>('lista_usb')
 export const pornesteTest = (care: number) => invoke<number[] | null>('porneste_test', { care })
+/** Bifa „folosit azi”: un grup nefolosit nu trimite nimic și dispare din Control live. */
+export const foloseste = (configuratie: string, da: boolean) => invoke<DespreGrup[]>('foloseste', { configuratie, da })
 export const puneAdresele = (adrese: number[]) => invoke<Stare>('pune_adresele', { adrese })
 /** Beam-ul clipește alb 3 secunde, celelalte se sting: ca să vezi la montaj care e. */
 export const gaseste = (care: number) => invoke('gaseste', { care })
