@@ -8,7 +8,7 @@ BeamDeck DMX transformă fiecare moment al evenimentului într-o singură comand
 
 ![Interfața principală, cu momentul Hora / Populară activ](docs/capturi/01-ecran-principal.png)
 
-> **Stadiul proiectului, versiunea 0.10.0:** toate funcțiile sunt implementate și validate în simulator. Urmează validarea pe aparate reale. Până atunci, la evenimente se folosește soluția actuală.
+> **Stadiul proiectului, versiunea 0.13.0:** prima probă pe aparatele reale a mers, iar corecturile ei sunt incluse (gobo-uri, focus, calibrarea culorilor). Urmează a doua probă și probele lungi. Până atunci, la evenimente se folosește soluția actuală.
 
 [Istoricul versiunilor](CHANGELOG.md) · [Planul și deciziile](PLAN.md)
 
