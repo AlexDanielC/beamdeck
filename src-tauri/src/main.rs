@@ -102,13 +102,46 @@ fn tine(comun: State<Comun>, strobo: bool, alb: bool, blitz: bool) {
     blocheaza(&comun.motor).tine(strobo, alb, blitz);
 }
 
+/// Unde era fereastra înainte de ecranul complet: poziția, mărimea și dacă era mărită.
+static INAINTE_DE_ECRAN: Mutex<Option<(tauri::PhysicalPosition<i32>, tauri::PhysicalSize<u32>, bool)>> = Mutex::new(None);
+
 /// Ecran complet: fără bara de activități Windows, doar BeamDeck. Întoarce starea nouă.
+/// Nu folosește ecranul complet clasic: acolo, cu simulatorul 3D, pe unele plăci video cursorul rămânea
+/// desenat pe loc (mouse-ul mergea, imaginea lui nu). Fereastra se face fără margini și cu un pixel mai înaltă
+/// decât ecranul: Windows ascunde tot bara, dar nu mai trece pe modul acela de afișare.
 #[tauri::command]
-fn ecran_complet(fereastra: tauri::WebviewWindow, da: Option<bool>) -> bool {
-    let acum = fereastra.is_fullscreen().unwrap_or(false);
+async fn ecran_complet(fereastra: tauri::WebviewWindow, da: Option<bool>) -> bool {
+    let mut inainte = blocheaza(&INAINTE_DE_ECRAN);
+    let acum = inainte.is_some();
     let vreau = da.unwrap_or(!acum);
-    if vreau != acum {
-        let _ = fereastra.set_fullscreen(vreau);
+    if vreau == acum {
+        return acum;
+    }
+    if vreau {
+        let Ok(Some(ecran)) = fereastra.current_monitor() else { return false };
+        let (Ok(loc), Ok(marime)) = (fereastra.outer_position(), fereastra.inner_size()) else { return false };
+        *inainte = Some((loc, marime, fereastra.is_maximized().unwrap_or(false)));
+        let _ = fereastra.unmaximize();
+        let _ = fereastra.set_decorations(false);
+        let colt = *ecran.position();
+        let _ = fereastra.set_position(colt);
+        let m = ecran.size();
+        let _ = fereastra.set_size(tauri::PhysicalSize::new(m.width, m.height + 1));
+        // Windows lasă o margine invizibilă de redimensionare: interiorul se mută exact în colțul ecranului.
+        if let (Ok(afara), Ok(inauntru)) = (fereastra.outer_position(), fereastra.inner_position()) {
+            let (dx, dy) = (inauntru.x - afara.x, inauntru.y - afara.y);
+            if dx != 0 || dy != 0 {
+                let _ = fereastra.set_position(tauri::PhysicalPosition::new(colt.x - dx, colt.y - dy));
+            }
+        }
+        let _ = fereastra.set_focus();
+    } else if let Some((loc, marime, marita)) = inainte.take() {
+        let _ = fereastra.set_decorations(true);
+        let _ = fereastra.set_size(marime);
+        let _ = fereastra.set_position(loc);
+        if marita {
+            let _ = fereastra.maximize();
+        }
     }
     vreau
 }

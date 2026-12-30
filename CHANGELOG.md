@@ -1,5 +1,8 @@
 # Istoricul versiunilor
 
+## 0.13.2 – 30.12.2026
+- **Cursorul nu mai rămâne înghețat pe ecranul complet.** Mouse-ul mergea (butoanele se aprindeau la trecere), dar cursorul rămânea desenat pe loc. Ecranul complet se face acum cu o fereastră fără margini care acoperă tot ecranul, iar bara Windows dispare ca înainte. F11, Esc și butonul merg la fel, iar fereastra revine exact unde și cât era.
+
 ## 0.13.1 – 30.12.2026
 - **Beam-urile adăugate în timpul funcționării fac ce fac celelalte:** preiau de la Beam 1 culoarea, gobo-ul, prisma și rotirea ei, difuzul, claritatea, intensitatea și direcția. Înainte porneau cu setările de la început (de exemplu fără prismă) și rămâneau așa până le alegeai pe fiecare.
 
