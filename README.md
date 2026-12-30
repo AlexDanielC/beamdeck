@@ -139,8 +139,12 @@ O culoare fixă se aplică direct din panoul de reglaje și oprește jocul de cu
 - **Întregi / Jumătăți:** modul „Jumătăți” afișează **două culori în același fascicul**.
 - **Viteză** și **Trecere lină:** la schimbarea culorii, lumina se atenuează scurt, pentru o tranziție curată.
 
+Sus în fila Culori sunt două moduri folosite des, cu butoane mari și câte o viteză proprie, ținută minte:
+- **Curcubeu:** roata fiecărui aparat trece lin, dus-întors, prin toate culorile, decalat față de vecini și în sens opus lor.
+- **Toate culorile, lent:** roata de culori se rotește continuu, încet.
+
 ## Efecte de lumină, strobo și blitz
-Fila **Lumini** conține efectele de intensitate: **Aprinse** (fără efect), **Pe rând**, **Alternativ**, **Pulsație** și **Aleatoriu**, cu viteză și amplitudine reglabile. Tot aici se reglează viteza efectelor Strobo și Blitz.
+Fila **Lumini** conține efectele de intensitate: **Aprinse** (fără efect), **Pe rând**, **Alternativ**, **Pulsație** și **Aleatoriu**, cu viteză și amplitudine reglabile. Tot aici se reglează viteza efectelor Strobo și Blitz: în prima jumătate a cursorului, strobo e generat de aplicație, între 1 și 8 clipiri pe secundă (valoarea apare sub cursor); în a doua jumătate se folosește stroboscopul aparatului. Blitzul coboară până la o pereche pe secundă.
 
 ![Fila Lumini](docs/capturi/06-lumini.png)
 
@@ -180,6 +184,7 @@ Reglajele se aplică aparatelor selectate: unul, mai multe sau toate.
 - **Direcție:** poziționarea prin tragere, cu aliniere automată la centru.
   - Cu **Alt**, poziționarea e liberă; cu săgețile tastaturii și Alt, în pași fini.
   - **Resetează pozițiile** aduce toate aparatele în poziția de bază, pe ring.
+  - **Poziții fixe:** Focus, Sus, Față, Jos, Sus/Față/Jos în X și Lumina pe ring (cu difuz). Alegerea uneia oprește mișcarea.
 - **Gobo**, inclusiv efectul „Tremurat”.
 - **Prismă** (cu rotație), **Difuz** și **Claritate (focus)**.
 
@@ -204,6 +209,7 @@ Secțiunea de pregătire și diagnosticare.
   - detaliile tehnice se pot copia, pentru asistență.
 - **Lămpile aparatelor:** aprinderea și stingerea cer o apăsare menținută 2 secunde, ca protecție împotriva comenzilor accidentale. **Aceste comenzi nu se trimit niciodată automat.**
 - **Testarea aparatelor:** verificarea individuală a culorilor, gobo-urilor și a celorlalte funcții, pe fiecare aparat.
+- **Calibrarea culorilor:** roțile de culori diferă de la un lot la altul, așa că valorile din manual nu se potrivesc mereu. Pe canalul Culoare, un cursor fin (cu pași de 1) caută fiecare culoare pe aparatul real; un clic pe numele ei o reține, iar culorile care lipsesc de pe roată se scot. După salvare, toată aplicația folosește valorile găsite; tabelul din manual se poate restabili oricând.
 
 ## Ajutor integrat
 Butonul **Ajutor** deschide o listă de întrebări frecvente, de exemplu:

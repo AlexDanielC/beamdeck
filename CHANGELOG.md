@@ -1,5 +1,15 @@
 # Istoricul versiunilor
 
+## 0.12.0 – 30.12.2026
+Culori potrivite cu beam-ul real, poziții fixe și strobo mai lent.
+- **Calibrarea culorilor** pe pagina „DMX și teste” (beam-ul ales, canalul Culoare): muți cursorul, cu − și + pentru pași de 1, până beam-ul arată o culoare curată, apoi apeși pe numele ei. Dacă o culoare nu există pe roată, apeși × și dispare din program. „Salvează culorile” le păstrează în aplicație; butoanele, jocurile de culori și momentele le folosesc de atunci. „Înapoi la tabelul din manual” anulează calibrarea.
+- **Curcubeu** și **Toate culorile, lent**: două butoane mari, sus în fila Culori, fiecare cu viteza lui ținută minte. La Curcubeu, roata fiecărui beam merge lin dus-întors prin toate culorile, decalat, cu vecinii în sensuri opuse.
+- **Strobo lent:** prima jumătate a cursorului Strobo clipește de 1 până la 8 ori pe secundă, cât scrie sub el; a doua jumătate e stroboscopul beam-ului. Blitzul poate merge și mult mai rar (până la o pereche pe secundă).
+- **Poziții fixe** sub Direcție: Focus, Sus, Față, Jos, Sus/Față/Jos în X și Lumina pe ring (cu difuz). Mișcarea se oprește când alegi una.
+- Butonul din dreapta sus care ascunde simulatorul are acum scris „Simulator”.
+- Bara de sus nu se mai suprapune pe nicio lățime de fereastră, nici la 1280 px, mărimea cu care pornește: pe ecranele înguste se scurtează întâi textul cutiei DMX.
+- Ajutorul are întrebări noi: strobo prea rapid, Curcubeu, calibrarea culorilor.
+
 ## 0.11.0 – 30.12.2026
 Jocuri de strobo și blitz fără mâna pe tastatură.
 - **Strobo, Strobo alb și Blitz cu clic rămân pornite**, iar butonul pulsează; al doilea clic le oprește. De la tastatură (Space, Shift, Ctrl) merg tot doar cât ții tasta. Merge un singur efect odată: clic pe altul îl înlocuiește direct. O tastă ținută trece peste efectul pornit, iar când îi dai drumul, revine el.
