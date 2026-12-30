@@ -13,13 +13,13 @@
   import EditareSecventa from './EditareSecventa.svelte'
   import Reglaj from './Reglaj.svelte'
   import {
-    alegeCutia, alegeMoment, aplica, ascultaCutia, citeste, inaltimi, insereazaMoment, joaca, puneCuloriMoment, misca, mutaMoment, porneste, puneEveniment, puneVariante,
+    alegeCutia, alegeMoment, aplica, ascultaCutia, citeste, citesteWash, inaltimi, insereazaMoment, joaca, puneCuloriMoment, misca, mutaMoment, porneste, puneEveniment, puneVariante,
     redenumesteMoment, reseteazaPozitiile, salveazaMoment, citesteStarea, stergeMoment, stinge, tine,
     ecranComplet, fixeaza, puneAdresele, foloseste, citesteInstalatia, puneWash, blinder, puneAsezare, type StareInstalatie, type StareWash, type LocAparat, pozitieFixa, POZITII_FIXE, opresteEfectele, pornesteSecventa, puneSecventa, rulare,
     type Aparat, type Efect, type Rulare, type Eveniment as DateEveniment, type Jocuri, type Miscare, type Profil, type Stare, type StareCutie,
   } from './motor'
   import type { Intrebare } from './ghid'
-  import { Scena } from './scena'
+  import { Scena, type LocScena } from './scena'
 
   let profil = $state.raw<Profil>()
   /** Culorile din manualul beam-ului, pentru unealta de calibrare. */
@@ -96,7 +96,10 @@
 
   $effect(() => {
     if (!scena || !stare) return
-    scena.aranjeaza(stare.eveniment.montaje.slice(0, vizibile))
+    // Ordinea de pe schelă: beam-urile și wash-ul, cum le-a tras utilizatorul.
+    const tip = (id: string) => instalatie.grupuri.find((g) => g.id === id)?.tip
+    const ordine: LocScena[] = instalatie.asezare.flatMap((l): LocScena[] => tip(l.grup) === 'wash' ? (wash ? [{ wash: l.i }] : []) : [{ beam: l.i }])
+    scena.aranjeaza(stare.eveniment.montaje.slice(0, vizibile), ordine)
     scena.marcheaza([...alese])
     deseneaza()
   })
@@ -109,6 +112,7 @@
       if (untrack(() => buline[i]) !== acum) buline[i] = acum
     })
     scena?.deseneaza(lumini)
+    if (wash) scena?.deseneazaWash(wash.adrese.slice(0, wash.active).map((a) => citesteWash(ultimulCadru!, a)))
   }
 
   onMount(async () => {
@@ -258,7 +262,7 @@
     ajutor = false
     gataBula()
     if (q.pagina) pagina = q.pagina
-    if (q.fila === 'momente') fila = 'momente'
+    if (q.fila === 'momente' || q.fila === 'wash') fila = q.fila
     else if (q.fila) { fila = 'straturi'; strat = q.fila }
     await tick()
     for (const t of q.tinte) {
@@ -314,7 +318,7 @@
         <button class="beam toate" aria-pressed={toate} onclick={() => (alese = [...Array(active).keys()])}>Toate</button>
       </div>
       {/if}
-      <div class="efecte" role="group" aria-label="Efecte și secvențe">
+      <div class="efecte" class:cu-wash={!!wash} role="group" aria-label="Efecte și secvențe">
         <Tinut nume="Strobo" tasta=" " eticheta="Space" apasat={strobo} fixat={stare.fixat === 'strobo'} pune={(da) => (strobo = da)} comuta={() => comuta('strobo')} ghid="tinut" />
         <Tinut nume="Strobo alb" tasta="Shift" eticheta="Shift" apasat={alb} fixat={stare.fixat === 'alb'} pune={(da) => (alb = da)} comuta={() => comuta('alb')} ghid="tinut" />
         <Tinut nume="Blitz" tasta="Control" eticheta="Ctrl" apasat={blitz} fixat={stare.fixat === 'blitz'} pune={(da) => (blitz = da)} comuta={() => comuta('blitz')} ghid="tinut" />
@@ -390,6 +394,8 @@
   .buton-mare { padding: 10px 18px; border-radius: 10px; background: var(--accent); color: var(--pe-accent); font-weight: 600; }
   .beamuri { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
   .efecte { display: grid; grid-template-columns: repeat(3, 1fr) 1px repeat(4, 1.15fr); gap: 8px; min-height: 54px; }
+  /* Cu Blinder, încă un buton ținut în același rând. */
+  .efecte.cu-wash { grid-template-columns: repeat(4, 1fr) 1px repeat(4, 1.15fr); }
   .despartitor { background: var(--linie); margin: 6px 0; }
   .fixe { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
   .fixe button { min-width: 0; padding: 5px 2px; border-radius: 7px; background: var(--panou-2); font-size: 12px; font-weight: 600; line-height: 1.15; }

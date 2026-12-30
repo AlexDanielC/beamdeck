@@ -220,6 +220,26 @@ export const culoriDinManual = () => invoke<{ profil: Profil; stare: Stare }>('c
 export const opresteTest = () => invoke('opreste_test')
 export const lampa = (care: number[], aprinde: boolean) => invoke('lampa', { care, aprinde })
 
+export interface LuminaWash {
+  hex: string
+  /** 0–1 */
+  intensitate: number
+  /** De câte ori clipește pe secundă; 0 = deloc. */
+  strobo: number
+}
+/** Ce trimite un wash, citit din semnal (canalele lui DespreGrup.canale, ca în configurație: dimmer, shutter, durata, roșu, verde, albastru). */
+export function citesteWash(cadru: Uint8Array, adresa: number): LuminaWash {
+  const v = (canal: number) => cadru[adresa - 1 + canal - 1] ?? 0
+  const [r, g, b] = [v(4), v(5), v(6)]
+  const s = v(2)
+  // Shutter: 6–10 închis, 11–250 strobo (lent → 30 pe secundă), restul deschis.
+  const inchis = s >= 6 && s <= 10
+  const strobo = s >= 11 && s <= 250 ? Math.min(12, 1 + (29 * (s - 11)) / 239) : 0
+  const max = Math.max(r, g, b)
+  const hex = '#' + [r, g, b].map((x) => Math.round(max ? (x / max) * 255 : 0).toString(16).padStart(2, '0')).join('')
+  return { hex, intensitate: inchis ? 0 : (v(1) / 255) * (max / 255), strobo }
+}
+
 export function citeste(cadru: Uint8Array, p: Profil, adresa: number, m: Montaj): Lumina {
   const v = (canal: number) => cadru[adresa - 1 + canal - 1] ?? 0
   const h = p.harta

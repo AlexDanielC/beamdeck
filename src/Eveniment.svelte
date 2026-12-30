@@ -56,7 +56,8 @@
   const acelasi = (a: LocAparat, b: LocAparat) => a.grup === b.grup && a.i === b.i
   function apuca(e: PointerEvent, loc: LocAparat) {
     if (e.button !== 0) return
-    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+    // Mișcarea se urmărește pe toată fereastra: cipurile își schimbă locul cât sunt trase.
+    e.preventDefault()
     tras = { loc, ordine: [...instalatie.asezare] }
   }
   function trage(e: PointerEvent) {
@@ -237,6 +238,8 @@
   {/each}
 </section>
 
+<svelte:window onpointermove={trage} onpointerup={lasa} onpointercancel={lasa} />
+
 {#if asezare.length > 1}
 <section data-ghid="schela">
   <h2>Pe schelă <span>privite din sală</span></h2>
@@ -245,7 +248,7 @@
     {#each asezare as l, k (l.grup + l.i)}
       <button class="cip" class:wash={grupuri.find((g) => g.id === l.grup)?.tip === 'wash'} class:tras={tras && acelasi(tras.loc, l)}
         aria-label="{numeLoc(l)}, locul {k + 1} din {asezare.length}. Săgețile stânga–dreapta îl mută."
-        onpointerdown={(e) => apuca(e, l)} onpointermove={trage} onpointerup={lasa} onpointercancel={lasa}
+        onpointerdown={(e) => apuca(e, l)}
         onkeydown={(e) => mutaCuTasta(e, k)}>{numeLoc(l)}</button>
     {/each}
   </div>

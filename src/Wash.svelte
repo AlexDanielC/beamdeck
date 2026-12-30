@@ -23,7 +23,7 @@
     <button class="urmeaza" aria-pressed={wash.culoare === null} onclick={() => pune({ ...wash, culoare: null })}>
       Urmează beam-urile
     </button>
-    <span class="ajutor">{wash.culoare === null ? 'Ia culoarea beam-ului de lângă el, și când se schimbă momentul.' : 'Rămâne pe culoarea aleasă până apeși „Urmează beam-urile”.'}</span>
+    <span class="ajutor">{wash.culoare === null ? 'Are culoarea beam-ului de lângă el și se schimbă odată cu momentul.' : 'Rămâne pe culoarea aleasă până apeși „Urmează beam-urile”.'}</span>
   </div>
   <div class="culori">
     {#each paleta as c (c.hex)}

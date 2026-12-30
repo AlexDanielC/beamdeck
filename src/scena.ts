@@ -2,7 +2,7 @@
 // Ținut intenționat ușor: fără umbre, fără texturi, desenează doar când se schimbă ceva.
 import * as T from 'three'
 import { GOBOURI } from './desene'
-import type { Lumina, Montaj } from './motor'
+import type { Lumina, LuminaWash, Montaj } from './motor'
 
 const RAD = Math.PI / 180
 const INALTIME = 4
@@ -66,6 +66,12 @@ const punctPata = /* glsl */ `
 const VITEZA_MAX = 250
 const ACCELERATIE = 2500
 
+/** Un loc pe schelă, de la stânga la dreapta: un beam sau un wash, după numărul lui. */
+export type LocScena = { beam: number } | { wash: number }
+/** Wash-ul bate larg, în jos și spre sală, la unghiul ăsta față de verticală. */
+const UNGHI_WASH = 32 * RAD
+interface Wash { lentila: T.MeshBasicMaterial; con: T.MeshBasicMaterial; pata: T.MeshBasicMaterial; lumina?: LuminaWash }
+
 interface Cap {
   lumina?: Lumina; culoare: string; rot: number
   /** Unde stă capul acum (lateral, înălțime), pe drumul spre ce cere semnalul, și cât de repede merge. */
@@ -77,6 +83,7 @@ export class Scena {
   private scena = new T.Scene()
   private camera = new T.PerspectiveCamera(46, 1, 0.1, 60)
   private capete: Cap[] = []
+  private washuri: Wash[] = []
   /** Tot ce ține de montaj: schela, case-urile și beam-urile. */
   private montaj = new T.Group()
   private asezare = ''
@@ -123,20 +130,78 @@ export class Scena {
     this.scena.add(podea, scenaJoasa)
   }
 
-  /** Pune beam-urile pe schelă sau pe case. Reface desenul doar dacă s-a schimbat așezarea. */
-  aranjeaza(montaje: Montaj[]) {
-    const asezare = montaje.map((m) => (m.pe_case ? 'c' : 's')).join('')
+  /** Pune aparatele pe schelă sau pe case, în ordinea de pe schelă. Reface desenul doar dacă s-a schimbat așezarea. */
+  aranjeaza(montaje: Montaj[], ordine?: LocScena[]) {
+    // Fără ordine (sau cu beam-uri lipsă din ea), beam-urile stau în ordinea numerelor.
+    const locuri = (ordine ?? []).filter((l) => !('beam' in l) || l.beam < montaje.length)
+    for (let i = 0; i < montaje.length; i++) if (!locuri.some((l) => 'beam' in l && l.beam === i)) locuri.push({ beam: i })
+    const asezare = locuri.map((l) => ('beam' in l ? (montaje[l.beam].pe_case ? 'c' : 's') + l.beam : 'w' + l.wash)).join(' ')
     if (asezare === this.asezare) return
     this.asezare = asezare
     this.montaj.traverse((o) => {
       if (o instanceof T.Mesh) { o.geometry.dispose(); (o.material as T.Material).dispose() }
     })
     this.montaj.clear()
-    // Până la 5 beam-uri, la 1,9 m unul de altul; mai multe se strâng, ca rândul să încapă tot în imagine.
-    const n = montaje.length
+    // Până la 5 aparate, la 1,9 m unul de altul; mai multe se strâng, ca rândul să încapă tot în imagine.
+    const n = locuri.length
     const pas = n > 1 ? Math.min(1.9, 7.6 / (n - 1)) : 0
-    if (asezare.includes('s')) this.schela(n > 2 ? Math.max(3.9, (pas * (n - 1)) / 2 + 1.05) : 2.2)
-    this.capete = montaje.map((m, i) => this.beam((i - (n - 1) / 2) * pas, m.pe_case))
+    const x = (l: LocScena) => (locuri.indexOf(l) - (n - 1) / 2) * pas
+    if (/[sw]/.test(asezare)) this.schela(n > 2 ? Math.max(3.9, (pas * (n - 1)) / 2 + 1.05) : 2.2)
+    this.capete = montaje.map((m, i) => this.beam(x(locuri.find((l) => 'beam' in l && l.beam === i)!), m.pe_case))
+    const washuri = locuri.filter((l): l is { wash: number } => 'wash' in l)
+    this.washuri = []
+    for (const l of washuri) this.washuri[l.wash] = this.wash(x(l))
+  }
+
+  /** Wash-ul: o cutie prinsă de schelă, cu lumina largă în jos și spre sală. */
+  private wash(x: number): Wash {
+    const aparat = new T.Group()
+    aparat.position.set(x, INALTIME, 0)
+    const corp = new T.MeshLambertMaterial({ color: '#2c323a' })
+    const prindere = new T.Mesh(new T.BoxGeometry(0.06, 0.2, 0.06), corp)
+    prindere.position.y = -0.1
+    const cutie = new T.Group()
+    cutie.position.y = -0.36
+    // Spre sală (+z): rotirea negativă pe x duce jos-ul spre public.
+    cutie.rotation.x = -UNGHI_WASH
+    const carcasa = new T.Mesh(new T.BoxGeometry(0.56, 0.24, 0.34), corp)
+    const lentila = new T.MeshBasicMaterial({ color: '#0d0f12' })
+    const fata = new T.Mesh(new T.PlaneGeometry(0.5, 0.3), lentila)
+    fata.rotation.x = Math.PI / 2
+    fata.position.y = -0.125
+    cutie.add(carcasa, fata)
+    aparat.add(prindere, cutie)
+    // Lumina: un con larg și transparent până la podea, plus pata de pe ring.
+    const lumina = () => new T.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0, side: T.DoubleSide })
+    const lung = (INALTIME - 0.36) / Math.cos(UNGHI_WASH)
+    const matCon = lumina()
+    const con = new T.Mesh(new T.CylinderGeometry(0.24, lung * Math.tan(22 * RAD), lung, 32, 1, true).translate(0, -lung / 2, 0), matCon)
+    con.position.y = -0.48
+    con.frustumCulled = false
+    cutie.add(con)
+    const matPata = lumina()
+    matPata.side = T.FrontSide
+    const pata = new T.Mesh(new T.CircleGeometry(1, 40), matPata)
+    pata.rotation.x = -Math.PI / 2
+    pata.scale.set(lung * Math.tan(22 * RAD), lung * Math.tan(22 * RAD) / Math.cos(UNGHI_WASH), 1)
+    pata.position.set(x, 0.03, (INALTIME - 0.36) * Math.tan(UNGHI_WASH))
+    this.montaj.add(aparat, pata)
+    return { lentila, con: matCon, pata: matPata }
+  }
+
+  /** Culoarea și puterea fiecărui wash, din semnalul trimis. */
+  deseneazaWash(lumini: LuminaWash[]) {
+    lumini.forEach((l, j) => { const w = this.washuri[j]; if (w) { w.lumina = l; this.aprindeWash(w, l.intensitate) } })
+    this.cere()
+  }
+
+  private aprindeWash(w: Wash, cat: number) {
+    const c = new T.Color(w.lumina?.hex ?? '#000000')
+    w.lentila.color.copy(c).multiplyScalar(0.05 + 0.95 * cat)
+    w.con.color.copy(c)
+    w.con.opacity = 0.13 * cat
+    w.pata.color.copy(c)
+    w.pata.opacity = 0.42 * cat
   }
 
   /** Schela: două picioare și grinda pe care sunt prinse beam-urile. */
@@ -382,6 +447,12 @@ export class Scena {
       c.mat.uniforms.rot.value = c.rot
       c.mat.uniforms.tremur.value = l.tremurat ? 0.12 * Math.sin(acum / 25) : 0
       merge ||= l.strobo > 0 || l.roata > 0 || l.tremurat || (l.prisma && l.rotire !== 0)
+    }
+    for (const w of this.washuri) {
+      const l = w?.lumina
+      if (!l?.strobo || !l.intensitate) continue
+      this.aprindeWash(w, ((acum / 1000) * l.strobo) % 1 < 0.4 ? l.intensitate : 0)
+      merge = true
     }
     return merge
   }

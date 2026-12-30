@@ -1,6 +1,6 @@
 // Ajutorul din program: întrebări scurte; un clic duce la butonul despre care e vorba și îl face să clipească.
 export type Pagina = 'lumini' | 'eveniment' | 'aparate'
-export type Fila = 'momente' | 'miscare' | 'culori' | 'lumini'
+export type Fila = 'momente' | 'wash' | 'miscare' | 'culori' | 'lumini'
 
 export interface Intrebare {
   intrebare: string
@@ -79,6 +79,12 @@ export const GHID: { grup: string; intrebari: Intrebare[] }[] = [
         raspuns: 'Da: în „Setup eveniment”, pe cardul lor, oprește „Folosite azi”. Nu mai primesc nimic și dispar din Control live și din simulator; le pornești la loc de acolo.' },
       { intrebare: 'Cum schimb adresa unui beam?', pagina: 'eveniment', tinte: g('adrese', 'nav-eveniment'),
         raspuns: 'În „Setup eveniment”, la Adrese DMX: pui aceeași adresă ca pe ecranul beam-ului. „Găsește-l” îl face să clipească alb 3 secunde, ca să vezi care e. Dacă două beam-uri își calcă canalele, rândul se face roșu.' },
+      { intrebare: 'Cum folosesc wash-ul?', pagina: 'lumini', fila: 'wash', tinte: g('wash', 'grup-wash'),
+        raspuns: 'Pornește-l în „Setup eveniment”, pe cardul Wash („Folosite azi”), cu aceeași adresă ca pe ecranul lui (modul „6 canale 2”). În Control live are fila lui: implicit ia culoarea beam-ului de lângă el; poți alege și o culoare fixă și intensitatea. Strobo, blitz, Blackout și secvențele merg și pe el, iar momentele țin minte culoarea lui.' },
+      { intrebare: 'Cum spun programului în ce ordine sunt aparatele pe schelă?', pagina: 'eveniment', tinte: g('schela', 'nav-eveniment'),
+        raspuns: 'În „Setup eveniment”, la „Pe schelă”: trage aparatele cu mouse-ul în ordinea în care le-ai montat, privite din sală (sau mută-le cu săgețile). Mișcările, pozițiile fixe, jocurile și blitz-ul pe perechi țin cont de locul real; simulatorul le desenează la fel. Ordinea rămâne și la „Eveniment nou”.' },
+      { intrebare: 'Ce face Blinder?', pagina: 'lumini', tinte: g('blinder'),
+        raspuns: 'Pune wash-ul pe alb, la maxim, cât ții tasta B: pentru momentele în care vrei să orbești sala (un drop, intrarea mirilor). Cu clic rămâne pornit până la al doilea clic. Apare doar când wash-ul e folosit azi.' },
       { intrebare: 'Cum verific cutia DMX și beam-urile?', tinte: g('nav-aparate'),
         raspuns: 'Pagina „DMX și teste”: ce cutie a găsit programul, aprinderea lămpilor și testul pe fiecare beam.' },
       { intrebare: 'Laptopul e slab. Pot ascunde simulatorul?', tinte: g('simulator'),
