@@ -1,5 +1,15 @@
 # Istoricul versiunilor
 
+## 0.15.0 – 31.12.2026
+Wash-ul de pe schelă și ordinea reală a aparatelor.
+- **Wash-ul** (Cameo Thunder Wash 600 RGB) are cardul lui în **Setup eveniment → Aparatele de azi**: „Folosite azi”, câte folosești (1–4), adresa DMX (implicit 129) cu − și +, **Găsește-l** și modul care trebuie ales pe aparat („6 canale 2”). Dacă își calcă canalele cu un beam, rândul se face roșu.
+- **Fila Wash** în Control live: implicit ia culoarea beam-ului de lângă el și se schimbă odată cu momentul; poți alege o culoare fixă (din paleta beam-urilor sau „Alta”) și intensitatea lui.
+- **Blinder** (tasta **B**, ținută, sau cu clic): wash-ul pe alb, la maxim.
+- **Strobo, strobo alb, blitz, Blackout, tap și secvențele Q W E R** merg și pe wash. **„Salvează în moment”** ține minte și culoarea lui.
+- **Pe schelă** (Setup eveniment): tragi aparatele cu mouse-ul în ordinea în care le-ai montat, privite din sală (sau le muți cu săgețile). Wash-ul stă implicit în mijloc. Mișcările, pozițiile fixe, jocurile de culori și blitz-ul pe perechi țin cont de locul real al fiecărui beam. Ordinea se ține minte, și după „Eveniment nou”.
+- **Simulatorul** desenează wash-ul, cu lumina lui largă pe ring, colorată după semnalul trimis, și așază aparatele în ordinea de pe schelă.
+- Pentru dezvoltare: `npm run configuratie` face configurația unui client nou într-un folder privat, în afara depozitului.
+
 ## 0.14.0 – 31.12.2026
 Fundația pentru mai multe tipuri de aparate (wash, mașina de baloane și configurațiile clienților vin la etapele următoare).
 - În **Setup eveniment**, secțiunea de sus se numește **„Aparatele de azi”** și are câte un card pentru fiecare tip de aparat. Deocamdată e unul: **Beam-uri** (Beam 230 7R), cu câte folosești și adresele lor.

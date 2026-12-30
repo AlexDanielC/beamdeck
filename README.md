@@ -8,11 +8,11 @@ BeamDeck DMX transformă fiecare moment al evenimentului într-o singură comand
 
 ![Interfața principală, cu momentul Hora / Populară activ](docs/capturi/01-ecran-principal.png)
 
-> **Stadiul proiectului, versiunea 0.13.0:** prima probă pe aparatele reale a mers, iar corecturile ei sunt incluse (gobo-uri, focus, calibrarea culorilor). Urmează a doua probă și probele lungi. Până atunci, la evenimente se folosește soluția actuală.
+> **Stadiul proiectului, versiunea 0.15.0:** prima probă pe aparatele reale a mers, iar corecturile ei sunt incluse (gobo-uri, focus, calibrarea culorilor). Nou: wash-ul și ordinea reală a aparatelor pe schelă, care trebuie încercate pe aparate. Urmează probele lungi. Până atunci, la evenimente se folosește soluția actuală.
 
 [Istoricul versiunilor](CHANGELOG.md) · [Planul și deciziile](PLAN.md)
 
-**Cuprins:** [Prezentare generală](#prezentare-generală) · [Interfața](#interfața) · [Momentele](#momentele) · [Funcționare autonomă](#funcționare-autonomă) · [Editarea momentelor](#editarea-momentelor) · [Mișcări](#mișcări) · [Culori](#culori) · [Efecte de lumină, strobo și blitz](#efecte-de-lumină-strobo-și-blitz) · [Secvențe de efecte](#secvențe-de-efecte) · [Blackout](#blackout) · [Panoul de reglaje](#panoul-de-reglaje) · [Setup eveniment](#setup-eveniment) · [DMX și teste](#dmx-și-teste) · [Ajutor integrat](#ajutor-integrat) · [Comenzi rapide](#comenzi-rapide) · [Fiabilitate și siguranță](#fiabilitate-și-siguranță) · [Pentru dezvoltare](#pentru-dezvoltare)
+**Cuprins:** [Prezentare generală](#prezentare-generală) · [Interfața](#interfața) · [Momentele](#momentele) · [Funcționare autonomă](#funcționare-autonomă) · [Editarea momentelor](#editarea-momentelor) · [Mișcări](#mișcări) · [Culori](#culori) · [Efecte de lumină, strobo și blitz](#efecte-de-lumină-strobo-și-blitz) · [Wash](#wash) · [Secvențe de efecte](#secvențe-de-efecte) · [Blackout](#blackout) · [Panoul de reglaje](#panoul-de-reglaje) · [Setup eveniment](#setup-eveniment) · [DMX și teste](#dmx-și-teste) · [Ajutor integrat](#ajutor-integrat) · [Comenzi rapide](#comenzi-rapide) · [Fiabilitate și siguranță](#fiabilitate-și-siguranță) · [Pentru dezvoltare](#pentru-dezvoltare)
 
 ---
 
@@ -21,6 +21,7 @@ BeamDeck DMX transformă fiecare moment al evenimentului într-o singură comand
 - **Optimizat pentru hardware modest:** rulează fluent și pe laptopuri mai vechi (reper: 8 GB RAM).
 - **Control DMX prin USB:** detectează automat interfața DMX (tip Open DMX sau Enttec Pro).
 - **Până la 8 × 7R Beam 230**, câte 16 canale fiecare; adresele DMX se aleg din aplicație (implicit 1, 17, 33, 49 și așa mai departe).
+- **Wash Cameo Thunder Wash 600 RGB** (până la 4, implicit la adresa 129): urmează culorile beam-urilor, cu fila lui și butonul Blinder.
 - **Simulator 3D integrat:** reproduce fidel ce primesc aparatele, inclusiv mișcarea reală a motoarelor. Permite pregătirea și instruirea fără echipament.
 - **11 momente predefinite:** pornesc dintr-un clic sau de la tastele 1–9 și pot fi personalizate complet.
 - **34 de mișcări**, jocuri de culori, efecte de lumină, strobo și blitz.
@@ -40,8 +41,9 @@ Interfața este organizată pe patru zone:
 2. **Simulatorul 3D:** scena cu aparatele pe schelă, într-o vizualizare fidelă a semnalului transmis. Capetele accelerează și frânează ca aparatele reale. Sub simulator se află:
    - **Beam 1–8 și Toate:** aparatele controlate. Indicatorul fiecăruia arată culoarea curentă.
    - **Strobo, Strobo alb și Blitz:** de la tastatură, active cât tasta e menținută; cu un clic, rămân pornite până la al doilea clic.
+   - **Blinder** (când wash-ul e folosit): wash-ul pe alb, la maxim, la fel, ținut sau cu clic.
    - **Secvențele de efecte (Q W E R):** jocuri de strobo și blitz care rulează singure pe tempoul piesei.
-3. **Panoul de control:** filele **Momente**, **Mișcare**, **Culori** și **Lumini**. Un indicator marchează filele cu efecte active.
+3. **Panoul de control:** filele **Momente**, **Mișcare**, **Culori**, **Lumini** și **Wash** (când wash-ul e folosit). Un indicator marchează filele cu efecte active.
 4. **Panoul de reglaje:** culoare, intensitate, direcție, gobo, prismă, difuz și claritate, pentru aparatele selectate.
 
 Pe laptopurile cu resurse reduse, simulatorul poate fi ascuns. Controlul luminilor rămâne neschimbat, iar reglajele ocupă tot ecranul.
@@ -154,6 +156,18 @@ Fila **Lumini** conține efectele de intensitate: **Aprinse** (fără efect), **
 
 **Esc** și **Blackout** opresc orice efect sau secvență.
 
+## Wash
+Wash-ul luminează larg ringul, de pe schelă. Se pornește din **Setup eveniment**, pe cardul **Wash**: pe aparat se alege modul DMX **„6 canale 2”** și aceeași adresă ca în aplicație (implicit 129).
+
+![Fila Wash, cu wash-ul pe schelă în simulator](docs/capturi/11-wash.png)
+
+Fila **Wash** din Control live:
+- **Urmează beam-urile** (implicit): wash-ul ia culoarea beam-ului de lângă el pe schelă și se schimbă odată cu momentul și cu jocurile de culori.
+- **O culoare fixă:** din paleta beam-urilor sau „Alta”, cu orice nuanță. Rămâne până apeși din nou „Urmează beam-urile”.
+- **Intensitate:** separată de a beam-urilor.
+
+**Strobo, Strobo alb, Blitz, Blackout, tap-ul și secvențele Q W E R** merg și pe wash. **Blinder** (tasta **B**) îl pune pe alb, la maxim, cât e ținut. **„Salvează în moment”** ține minte și culoarea wash-ului.
+
 ## Secvențe de efecte
 Pentru momentele energice (prerefren, refren, drop), secvențele înlănțuie automat efectele, fără ca operatorul să rămână la tastatură. Fiecare secvență este o listă de pași, fiecare cu un efect și o durată în măsuri; la final, secvența se oprește și rămâne momentul curent.
 
@@ -196,6 +210,7 @@ Configurarea se face o singură dată, la montaj, și se păstrează până la a
 - **Aparatele de azi:** câte un card pentru fiecare tip de aparat, cu bifa **„Folosite azi”**; un tip nefolosit nu primește semnal și nu apare în Control live.
 - **Număr de aparate:** 1–8. La 2 aparate se folosesc primele două din listă.
 - **Adrese DMX:** adresa fiecărui aparat, la fel ca pe ecranul lui; se păstrează de la un eveniment la altul. Suprapunerile de canale sunt semnalate în pagină, iar aparatul suprapus nu primește comenzi până la corectare. **Găsește-l** face aparatul ales să clipească alb 3 secunde, pentru identificare la montaj.
+- **Pe schelă:** ordinea aparatelor, de la stânga la dreapta, privite din sală; se trag cu mouse-ul (sau cu săgețile). Mișcările, pozițiile fixe, jocurile și blitz-ul pe perechi țin cont de locul real, iar simulatorul le desenează la fel.
 - **Montaj:** fiecare aparat poate fi **pe schelă** (suspendat) sau **pe case** (pe sol), în orice combinație. Mișcările se adaptează automat. Opțiunea „Întoarce stânga–dreapta” e pentru aparatele montate invers.
 - **Limite:** zona în care aparatele au voie să proiecteze, ca lumina să nu ajungă în ochii invitaților sau în obiectivul camerelor.
 - **Aliniere:** corecția fină a aparatelor montate imperfect.
@@ -232,6 +247,7 @@ La selectarea unei întrebări, aplicația navighează direct la comanda respect
 | **Space** (menținut) | Strobo |
 | **Shift** (menținut) | Strobo alb |
 | **Ctrl** (menținut) | Blitz |
+| **B** (menținut) | Blinder: wash-ul pe alb, la maxim |
 | **Q W E R** | Pornește sau oprește secvențele de efecte |
 | **Esc** | Oprește efectele și secvențele; apoi iese din ecranul complet |
 | **F11** | Ecran complet (fără bara de activități Windows) |

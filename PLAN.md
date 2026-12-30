@@ -75,7 +75,7 @@ Beam-urile „230 7R” sunt fabricate de mai multe firme, cu tabele DMX diferit
 | 0.13.0 ✅ | Până la 8 beam-uri, adresele alese din Setup eveniment, Găsește-l | da, la proba următoare |
 | 0.13.1 ✅ | Beam-urile adăugate preiau setările primului | – |
 | 0.14.0 ✅ | **Fundația pentru tipuri de aparate** (vezi secțiunea 7): motorul și Setup eveniment lucrează cu „configurații”, bifa „folosit azi”; cu doar 7R totul arată ca acum | da, la proba următoare (să meargă exact ca înainte) |
-| 0.15.0 | **Wash-ul** de pe schelă: configurația lui, fila Wash, partea lui din momente, efecte comune, simulator | da |
+| 0.15.0 ✅ | **Wash-ul** de pe schelă: configurația lui, fila Wash, Blinder, partea lui din momente, efecte comune, simulator; **„Pe schelă”**: ordinea reală a aparatelor | da, la proba următoare |
 | 0.16.0 | **Licențele:** ecranul de activare, unealta lui Alex de generat coduri (doar pe calculatorul lui), depozitul trece pe privat | nu |
 | 0.17.0 | **Activarea online și evidența clienților:** serverul de activare, mutarea singură pe alt calculator, pagina de evidență | nu |
 | apoi | Mașina de baloane (configurație), logo-ul firmei-client, controller MIDI, probe de câteva ore pe ambele laptopuri vechi | parțial |
@@ -125,6 +125,7 @@ Opțională; telefonul e doar o telecomandă a aplicației de pe laptop, care tr
 Din 0.12.0: **calibrarea culorilor** pe un beam (toate cele 15, apoi butoanele de culoare pe toate 4), strobo lent (1–8 clipiri/s) și blitz rar, Curcubeu și Toate culorile lent, pozițiile fixe pe ring (în special Focus și Lumina pe ring).
 Din 0.14.0: totul merge exact ca înainte (aceleași mișcări, culori, efecte); „Folosite azi” oprit = beam-urile nu mai primesc nimic.
 Din 0.13.0: un beam mutat pe altă adresă din aplicație și din meniul lui răspunde; „Găsește-l” clipește beam-ul corect; un beam pus intenționat peste altul nu primește nimic.
+Din 0.15.0: **wash-ul** pus pe modul „6 canale 2” și adresa 129 răspunde (dacă modul sau canalele diferă de manual, se corectează configurația); „Găsește-l” îl clipește; culoarea urmează beam-ul de lângă el și momentele; culoare fixă și intensitate din fila Wash; strobo (lent și rapid), blitz, Blackout și Blinder pe el; **„Pe schelă”**: cu wash-ul pus în ordinea reală, mișcările și blitz-ul pe perechi merg pe locul corect.
 
 **Unde am rămas (31.12.2026, după 0.14.0):** fundația pentru tipuri de aparate e gata: configurații separate, instalația cu grupuri (motorul de beam-uri neschimbat, comenzile comune la toate), cardul „Aparatele de azi” cu „Folosite azi”, calibrarea pe configurație. **Următorul pas: 0.15.0, wash-ul** (de la Alex: modelul și tabelul DMX). De făcut atunci: partea fiecărui tip din momente, așezarea amestecată pe schelă, Control live fără beam-uri (acum grupul de beam-uri e obligatoriu).
 
