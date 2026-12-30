@@ -1,5 +1,8 @@
 # Istoricul versiunilor
 
+## 0.13.1 – 30.12.2026
+- **Beam-urile adăugate în timpul funcționării fac ce fac celelalte:** preiau de la Beam 1 culoarea, gobo-ul, prisma și rotirea ei, difuzul, claritatea, intensitatea și direcția. Înainte porneau cu setările de la început (de exemplu fără prismă) și rămâneau așa până le alegeai pe fiecare.
+
 ## 0.13.0 – 30.12.2026
 Mai multe beam-uri, cu adresele alese din aplicație.
 - **Până la 8 beam-uri** în Setup eveniment. Programul pornește tot cu 4; câte folosești se ține minte și rămâne și după „Eveniment nou”.

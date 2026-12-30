@@ -551,7 +551,16 @@ impl Motor {
     }
 
     pub fn pune_eveniment(&mut self, e: Eveniment) {
+        let inainte = self.stare.eveniment.active;
         self.stare.eveniment = e.corecteaza(self.stare.aparate.len());
+        // Beam-urile adăugate fac ce face primul: culoare, gobo, prismă, difuz, focus, direcție.
+        // Altfel ar porni cu ce aveau de la început (sau de când au fost scoase ultima dată).
+        for i in inainte..self.stare.eveniment.active {
+            let adresa = self.stare.aparate[i].adresa;
+            self.stare.aparate[i] = StareAparat { adresa, ..self.stare.aparate[0].clone() };
+            self.centre[i] = self.centre[0];
+            self.raze[i] = self.raze[0];
+        }
     }
 
     // ---------- Momente ----------
@@ -1810,6 +1819,24 @@ mod tests {
         noi[7] = 600;
         m.pune_adresele(&noi);
         assert_eq!(m.stare().aparate[7].adresa, 513 - m.profil.canale);
+    }
+
+    #[test]
+    fn beamurile_adaugate_fac_ce_fac_celelalte() {
+        let adrese: Vec<usize> = (0..8).map(|i| 1 + 16 * i).collect();
+        let mut m = Motor::nou(motor().profil, &adrese).unwrap();
+        let toate: Vec<usize> = (0..4).collect();
+        m.aplica(&toate, &Schimbare { culoare: Some(3), gobo: Some(5), prisma: Some(true), rotire: Some(0.4), frost: Some(true), focus: Some(0.8), lateral: Some(20.0), ..Default::default() });
+        let mut e = m.stare().eveniment.clone();
+        e.active = 6;
+        m.pune_eveniment(e);
+        let a = &m.stare().aparate;
+        for i in 4..6 {
+            assert_eq!(StareAparat { adresa: a[0].adresa, ..a[i].clone() }, a[0], "beam {}", i + 1);
+            assert_eq!((a[i].adresa, m.centre[i]), (adrese[i], m.centre[0]));
+        }
+        // Cele încă nefolosite nu se ating.
+        assert!(!a[6].prisma);
     }
 
     #[test]
