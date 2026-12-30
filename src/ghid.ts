@@ -74,7 +74,9 @@ export const GHID: { grup: string; intrebari: Intrebare[] }[] = [
     grup: 'Înainte de eveniment',
     intrebari: [
       { intrebare: 'Unde spun câte beam-uri am azi și cum stau?', tinte: g('nav-eveniment'),
-        raspuns: 'Pagina „Setup eveniment”: câte beam-uri folosești, pe schelă sau pe case, și până unde au voie să se miște.' },
+        raspuns: 'Pagina „Setup eveniment”: câte beam-uri folosești (până la 8), pe schelă sau pe case, și până unde au voie să se miște.' },
+      { intrebare: 'Cum schimb adresa unui beam?', pagina: 'eveniment', tinte: g('adrese', 'nav-eveniment'),
+        raspuns: 'În „Setup eveniment”, la Adrese DMX: pui aceeași adresă ca pe ecranul beam-ului. „Găsește-l” îl face să clipească alb 3 secunde, ca să vezi care e. Dacă două beam-uri își calcă canalele, rândul se face roșu.' },
       { intrebare: 'Cum verific cutia DMX și beam-urile?', tinte: g('nav-aparate'),
         raspuns: 'Pagina „DMX și teste”: ce cutie a găsit programul, aprinderea lămpilor și testul pe fiecare beam.' },
       { intrebare: 'Laptopul e slab. Pot ascunde simulatorul?', tinte: g('simulator'),

@@ -93,8 +93,9 @@ export interface Rulare { care: number; pas: number; progres: number }
 export interface Zona { stanga: number; dreapta: number; jos: number; sus: number }
 export interface Montaj { pe_case: boolean; intoarce: boolean; corectie: [number, number]; zona: Zona | null }
 export interface Eveniment { active: number; montaje: Montaj[] }
-export const evenimentNou = (cate: number): Eveniment => ({
-  active: cate,
+/** Eveniment nou: montajul, limitele și alinierea se șterg; câte beam-uri folosești rămâne. */
+export const evenimentNou = (cate: number, active: number): Eveniment => ({
+  active,
   montaje: Array.from({ length: cate }, () => ({ pe_case: false, intoarce: false, corectie: [0, 0], zona: null })),
 })
 /** Înălțimile la care ajunge un beam, după cum e montat. */
@@ -168,6 +169,12 @@ export const ascultaCutia = (f: (c: StareCutie) => void) => listen<StareCutie>('
 export const alegeCutia = (preferinta: Preferinta) => invoke('alege_cutia', { preferinta })
 export const listaUsb = () => invoke<string[]>('lista_usb')
 export const pornesteTest = (care: number) => invoke<number[] | null>('porneste_test', { care })
+export const puneAdresele = (adrese: number[]) => invoke<Stare>('pune_adresele', { adrese })
+/** Beam-ul clipește alb 3 secunde, celelalte se sting: ca să vezi la montaj care e. */
+export const gaseste = (care: number) => invoke('gaseste', { care })
+/** Beam-urile care calcă peste canalele unuia dinaintea lor (la fel ca în motor): ele nu primesc nimic. */
+export const suprapuse = (adrese: number[], canale: number) =>
+  adrese.map((a, i) => adrese.slice(0, i).findIndex((b) => Math.abs(a - b) < canale))
 export const canalTest = (canal: number, valoare: number) => invoke('canal_test', { canal, valoare })
 /** Valoarea găsită pe beam-ul real pentru fiecare culoare din manual, în ordinea lui; null = nu există pe roată. */
 export const calibreazaCulori = (valori: (number | null)[]) =>

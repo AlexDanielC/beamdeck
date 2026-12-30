@@ -15,7 +15,7 @@
   import {
     alegeCutia, alegeMoment, aplica, ascultaCutia, citeste, inaltimi, insereazaMoment, joaca, puneCuloriMoment, misca, mutaMoment, porneste, puneEveniment, puneVariante,
     redenumesteMoment, reseteazaPozitiile, salveazaMoment, citesteStarea, stergeMoment, stinge, tine,
-    ecranComplet, fixeaza, pozitieFixa, POZITII_FIXE, opresteEfectele, pornesteSecventa, puneSecventa, rulare,
+    ecranComplet, fixeaza, puneAdresele, pozitieFixa, POZITII_FIXE, opresteEfectele, pornesteSecventa, puneSecventa, rulare,
     type Aparat, type Efect, type Rulare, type Eveniment as DateEveniment, type Jocuri, type Miscare, type Profil, type Stare, type StareCutie,
   } from './motor'
   import type { Intrebare } from './ghid'
@@ -260,8 +260,8 @@
   <main class:fara={!simulator}>
     <section class="stanga">
       {#if simulator}<div class="simulator" bind:this={gazda}></div>{/if}
-      <div class="beamuri" data-ghid="beamuri" role="group" aria-label="Ce beam-uri comanzi">
-        {#each stare.aparate.slice(0, active) as a, i (a.adresa)}
+      <div class="beamuri" class:multe={active > 5} data-ghid="beamuri" role="group" aria-label="Ce beam-uri comanzi">
+        {#each stare.aparate.slice(0, active) as a, i (i)}
           <button class="beam" aria-pressed={alese.includes(i)} onclick={() => alege(i)}>
             <b style:--c={buline[i]} class:stins={!buline[i]}></b>
             <span>Beam {i + 1}<small>{pagina === 'eveniment' ? (stare.eveniment.montaje[i].pe_case ? 'pe case' : 'pe schelă') : `adresa ${a.adresa}`}</small></span>
@@ -287,7 +287,8 @@
 
     <aside>
       {#if pagina === 'eveniment'}
-        <Eveniment {profil} eveniment={stare.eveniment} {alese} pune={schimbaEvenimentul} />
+        <Eveniment {profil} eveniment={stare.eveniment} {alese} pune={schimbaEvenimentul}
+          adrese={stare.aparate.map((a) => a.adresa)} puneAdrese={(a) => cere(puneAdresele(a))} />
       {:else}
       <section>
         <h2>Culoare <span>{stare.jocuri.culori.pornit ? 'merge jocul de culori' : profil.culori[primul.culoare].nume}</span></h2>
@@ -351,6 +352,10 @@
   .beam b.stins { background: none; box-shadow: inset 0 0 0 2px var(--linie); }
   .beam:hover { background: var(--panou-2); }
   .beam[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--accent); }
+  /* Peste 5 beam-uri: bulina deasupra, textul pe un rând, ca să încapă toate. */
+  .multe .beam { flex-direction: column; gap: 4px; padding: 6px 4px; font-size: 14px; text-align: center; white-space: nowrap; }
+  .multe .beam b { width: 14px; height: 14px; }
+  .multe .beam small { font-size: 11px; }
 
   aside { overflow-y: auto; border-radius: 12px; background: var(--panou); padding: 12px 16px; scrollbar-width: thin; scrollbar-color: var(--linie) transparent; }
 

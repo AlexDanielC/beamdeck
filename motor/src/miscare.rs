@@ -211,8 +211,13 @@ impl Importata {
         self.drumuri.first().map_or(0.0, |d| d.iter().map(|p| p.drum + p.sta).sum())
     }
 
-    pub fn forma(&self, faza: f64, i: usize) -> [f64; 2] {
-        let Some(d) = self.drumuri.get(i % self.drumuri.len().max(1)) else { return [0.0; 2] };
+    /// Beam-ul `i` din `n`. Mișcările sunt făcute pentru 4 beam-uri: până la 4, ca în original;
+    /// la mai multe, fiecare ia locul cel mai apropiat dintr-un rând de 4 (marginile ca marginile).
+    pub fn forma(&self, faza: f64, i: usize, n: usize) -> [f64; 2] {
+        let cate = self.drumuri.len().max(1);
+        let loc = if n > 4 { (i as f64 * 3.0 / (n - 1) as f64).round() as usize } else { i };
+        let k = loc % cate;
+        let Some(d) = self.drumuri.get(k) else { return [0.0; 2] };
         let p = drum::pozitie(d, faza.rem_euclid(1.0) * self.durata());
         [0, 1].map(|x| if self.raza[x] > 0.0 { (p[x] / self.raza[x]).clamp(-1.0, 1.0) } else { 0.0 })
     }
@@ -297,7 +302,7 @@ impl<'a> Forma<'a> {
     pub fn forma(self, m: Mod, faza: f64, decalaj: f64, i: usize, n: usize) -> [f64; 2] {
         match self {
             Forma::Proprie(f) => f.forma(m, faza, decalaj, i, n),
-            Forma::Importata(x) => x.forma(faza, i),
+            Forma::Importata(x) => x.forma(faza, i, n),
         }
     }
 }

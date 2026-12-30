@@ -179,7 +179,7 @@
   <section class="test">
     <h2>Testează un beam</h2>
     <div class="rand">
-      {#each aparate as a, i (a.adresa)}
+      {#each aparate as a, i (i)}
         <button class="buton" aria-pressed={testat === i} onclick={() => testeaza(i)}>Beam {i + 1}</button>
       {/each}
       {#if testat !== undefined}<button class="buton" onclick={opreste}>Oprește testul</button>{/if}

@@ -132,8 +132,11 @@ export class Scena {
       if (o instanceof T.Mesh) { o.geometry.dispose(); (o.material as T.Material).dispose() }
     })
     this.montaj.clear()
-    if (asezare.includes('s')) this.schela(montaje.length > 2 ? 3.9 : 2.2)
-    this.capete = montaje.map((m, i) => this.beam((i - (montaje.length - 1) / 2) * 1.9, m.pe_case))
+    // Până la 5 beam-uri, la 1,9 m unul de altul; mai multe se strâng, ca rândul să încapă tot în imagine.
+    const n = montaje.length
+    const pas = n > 1 ? Math.min(1.9, 7.6 / (n - 1)) : 0
+    if (asezare.includes('s')) this.schela(n > 2 ? Math.max(3.9, (pas * (n - 1)) / 2 + 1.05) : 2.2)
+    this.capete = montaje.map((m, i) => this.beam((i - (n - 1) / 2) * pas, m.pe_case))
   }
 
   /** Schela: două picioare și grinda pe care sunt prinse beam-urile. */

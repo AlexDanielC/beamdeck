@@ -38,6 +38,9 @@ pub const POZITII_FIXE: [(&str, [[f64; 2]; 4]); 8] = [
     ("Lumina pe ring", [[-0.7, 73.8]; 4]),
 ];
 
+/// Cât clipește un beam la „Găsește-l”, în secunde.
+const GASESTE: f64 = 3.0;
+
 /// Cât stă pe o variantă când e lăsat singur.
 const VARIANTA: f64 = 240.0;
 
@@ -152,6 +155,8 @@ pub struct Motor {
     test: Option<(usize, Vec<u8>)>,
     /// Pentru fiecare aparat: valoarea trimisă lămpii și câte secunde mai rămân.
     lampi: Vec<(u8, f64)>,
+    /// „Găsește-l”: beam-ul acesta clipește alb, celelalte stau stinse, cât mai sunt secunde.
+    gasit: Option<(usize, f64)>,
 }
 
 fn limita(v: f64, min: f64, max: f64) -> f64 {
@@ -207,12 +212,14 @@ impl Motor {
             arata: None,
             lampi: vec![(0, 0.0); aparate.len()],
             test: None,
+            gasit: None,
             stare: Stare {
                 aparate,
                 miscare,
                 jocuri: Jocuri::default().corecteaza(profil.culori.len()),
                 stins: false,
-                eveniment: Eveniment::nou(adrese.len()),
+                // Pornește cu 4 beam-uri folosite; restul se aleg din Setup eveniment.
+                eveniment: Eveniment { active: adrese.len().clamp(1, 4), ..Eveniment::nou(adrese.len()) },
                 importate: Vec::new(),
                 momente: Vec::new(),
                 moment: None,
@@ -324,6 +331,32 @@ impl Motor {
 
     pub fn stare(&self) -> &Stare {
         &self.stare
+    }
+
+    /// Adresele DMX ale beam-urilor, în ordine. Fiecare e adusă în cele 512 canale; suprapunerile sunt permise,
+    /// dar un beam care calcă peste canalele unuia dinaintea lui nu primește nimic până se corectează.
+    pub fn pune_adresele(&mut self, adrese: &[usize]) {
+        let max = 513usize.saturating_sub(self.profil.canale).max(1);
+        for (a, &x) in self.stare.aparate.iter_mut().zip(adrese) {
+            a.adresa = x.clamp(1, max);
+        }
+        if let Some((care, _)) = &self.test {
+            // Testul ținea valorile de la vechea adresă; pornește din nou de la cea nouă.
+            let care = *care;
+            self.porneste_test(care);
+        }
+    }
+
+    /// Beam-ul folosește canale pe care le are deja unul dinaintea lui (dintre cele folosite azi).
+    pub fn suprapus(&self, i: usize) -> bool {
+        let a = &self.stare.aparate;
+        let n = self.stare.eveniment.active.min(a.len());
+        i < n && a[..i].iter().any(|b| b.adresa.abs_diff(a[i].adresa) < self.profil.canale)
+    }
+
+    /// „Găsește-l”: 3 secunde, doar beam-ul acesta clipește alb, ca să se vadă care e la montaj.
+    pub fn gaseste(&mut self, care: usize) {
+        self.gasit = (care < self.stare.eveniment.active).then_some((care, GASESTE));
     }
 
     /// Ultimul canal folosit: atât trebuie trimis simulatorului.
@@ -802,6 +835,7 @@ impl Motor {
     /// Avansează timpul cu `dt` secunde.
     pub fn pas(&mut self, dt: f64) {
         self.pana_aprinde = (self.pana_aprinde - dt).max(0.0);
+        self.gasit = self.gasit.map(|(i, t)| (i, t - dt)).filter(|g| g.1 > 0.0);
         self.variaza(dt);
         // Pe blackout, mișcarea și jocurile stau pe loc și continuă de unde au rămas.
         let merge = if self.stare.stins { 0.0 } else { dt };
@@ -887,6 +921,9 @@ impl Motor {
             if i >= self.stare.eveniment.active {
                 break;
             }
+            if self.suprapus(i) {
+                continue;
+            }
             let baza = a.adresa - 1;
             let test = self.test.as_ref().filter(|t| t.0 == i);
             if let Some((_, valori)) = test {
@@ -941,6 +978,16 @@ impl Motor {
             });
             pune(h.frost, if a.frost { mijloc(p.frost.cu) } else { p.frost.fara[0] });
             pune(h.focus, (a.focus * 255.0).round() as u8);
+            if let Some((g, t)) = self.gasit {
+                // De două ori pe secundă, alb, doar beam-ul căutat; restul stau stinse.
+                let aprins = g == i && (t * 4.0) as usize % 2 == 1;
+                if g == i {
+                    pune(h.culoare, mijloc(p.culori[0].interval));
+                }
+                pune(h.dimmer, if aprins { 255 } else { 0 });
+                pune(h.shutter, if aprins { mijloc(p.shutter.deschis) } else { p.shutter.inchis[0] });
+                continue;
+            }
             // Strobo și blitz: peste orice altceva, fără să schimbe nimic din ce era ales.
             let efect = if self.intunecat() { None } else { self.efect_acum() };
             let o_pereche = |pas: f64| if self.stare.eveniment.active == 1 { pas as usize % 2 == 0 } else { i % 2 == pas as usize % 2 };
@@ -1731,6 +1778,75 @@ mod tests {
         assert!(Motor::nou(p.clone(), &[0]).is_err());
         assert!(Motor::nou(p.clone(), &[498]).is_err());
         assert!(Motor::nou(p, &[497]).is_ok());
+    }
+
+    #[test]
+    fn opt_beamuri_cu_adrese_alese_din_aplicatie() {
+        let adrese: Vec<usize> = (0..8).map(|i| 1 + 16 * i).collect();
+        let mut m = Motor::nou(motor().profil, &adrese).unwrap();
+        // Pornește cu 4 folosite; beam-urile 5–8 nu primesc nimic.
+        assert_eq!((m.stare().aparate.len(), m.stare().eveniment.active), (8, 4));
+        let dimmer = m.profil.harta.dimmer;
+        assert!(m.cadru()[64 + dimmer - 1] == 0);
+        let mut e = m.stare().eveniment.clone();
+        e.active = 6;
+        m.pune_eveniment(e);
+        m.pas(DT);
+        assert!(m.cadru()[64 + dimmer - 1] > 0, "beam-ul 5 e folosit acum");
+
+        // Beam 2 mutat pe 10: calcă peste beam 1, deci nu primește nimic; beam 1 merge mai departe.
+        let mut noi = adrese.clone();
+        noi[1] = 10;
+        m.pune_adresele(&noi);
+        assert!(m.suprapus(1) && !m.suprapus(0) && !m.suprapus(2));
+        let c = m.cadru();
+        assert!(c[dimmer - 1] > 0);
+        assert!(c[16..25].iter().all(|&v| v == 0), "canalele lui beam 2 de după beam 1 rămân goale");
+        // Pe 200 e liber: primește din nou.
+        noi[1] = 200;
+        m.pune_adresele(&noi);
+        assert!(!m.suprapus(1) && m.cadru()[199 + dimmer - 1] > 0);
+        // O adresă prea mare se aduce în cele 512 canale.
+        noi[7] = 600;
+        m.pune_adresele(&noi);
+        assert_eq!(m.stare().aparate[7].adresa, 513 - m.profil.canale);
+    }
+
+    #[test]
+    fn gaseste_il_clipeste_doar_beamul_cautat() {
+        let mut m = motor();
+        let (d, c) = (m.profil.harta.dimmer - 1, m.profil.harta.culoare - 1);
+        m.aplica(&[2], &Schimbare { culoare: Some(3), ..Default::default() });
+        m.gaseste(2);
+        let mut aprins = 0;
+        for _ in 0..(2.9 / DT) as usize {
+            m.pas(DT);
+            let x = m.cadru();
+            assert!([0, 1, 3].iter().all(|&i| x[16 * i + d] == 0), "celelalte stau stinse");
+            assert_eq!(x[32 + c], mijloc(m.profil.culori[0].interval), "alb");
+            aprins += (x[32 + d] == 255) as usize;
+        }
+        assert!(aprins > 30 && aprins < 90, "clipește, nu stă aprins: {aprins}");
+        for _ in 0..10 {
+            m.pas(DT);
+        }
+        let x = m.cadru();
+        assert!(x[d] > 0 && x[32 + d] > 0, "după 3 secunde, totul revine");
+        assert_eq!(x[32 + c], mijloc(m.profil.culori[3].interval));
+        m.gaseste(6);
+        assert!(m.gasit.is_none(), "doar beam-urile folosite azi");
+    }
+
+    #[test]
+    fn miscarile_clasice_pe_sase_beamuri_merg_dupa_locul_din_rand() {
+        let drum = |x: f64| vec![Punct { loc: [x, 0.0], drum: 1.0, sta: 0.0 }, Punct { loc: [-x, 0.0], drum: 1.0, sta: 0.0 }];
+        let x = Importata { nume: "P".into(), centru: [0.0, 90.0], raza: [10.0, 10.0], drumuri: (1..=4).map(|k| drum(k as f64)).collect() };
+        // Până la 4, fiecare are drumul lui, ca în original.
+        assert_eq!(x.forma(0.1, 1, 4), x.forma(0.1, 1, 2));
+        // La 6: marginile ca marginile, cele din mijloc ca mijlocul.
+        let la6: Vec<_> = (0..6).map(|i| x.forma(0.1, i, 6)).collect();
+        let la4: Vec<_> = (0..4).map(|i| x.forma(0.1, i, 4)).collect();
+        assert_eq!([la6[0], la6[1], la6[2], la6[3], la6[4], la6[5]], [la4[0], la4[1], la4[1], la4[2], la4[2], la4[3]]);
     }
 
     fn cu_montaj(f: impl Fn(&mut Eveniment)) -> Motor {

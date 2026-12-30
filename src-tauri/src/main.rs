@@ -14,9 +14,10 @@ use std::time::{Duration, Instant};
 use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{Emitter, Manager, State};
 
-/// Configurația de pornire: 4 beam-uri pe adresele lor obișnuite.
 const PROFIL: &str = include_str!("../../profiluri/beam-230-7r.json");
-const ADRESE: [usize; 4] = [1, 17, 33, 49];
+/// Până la 8 beam-uri, din 16 în 16; adresele se schimbă din Setup eveniment și se păstrează în ADRESE_SALVATE.
+const ADRESE: [usize; 8] = [1, 17, 33, 49, 65, 81, 97, 113];
+const ADRESE_SALVATE: &str = "adrese.json";
 const EVENIMENT: &str = "eveniment.json";
 const MISCARI: &str = "miscari.json";
 const JOCURI: &str = "jocuri.json";
@@ -131,6 +132,20 @@ fn culori_din_manual(comun: State<Comun>) -> Culori {
     let mut m = blocheaza(&comun.motor);
     m.culori_din_manual();
     Culori { profil: m.profil().clone(), stare: m.stare().clone() }
+}
+
+/// Adresele DMX ale tuturor beam-urilor, în ordine.
+#[tauri::command]
+fn pune_adresele(comun: State<Comun>, adrese: Vec<usize>) -> Stare {
+    let mut m = blocheaza(&comun.motor);
+    m.pune_adresele(&adrese);
+    m.stare().clone()
+}
+
+/// „Găsește-l”: beam-ul clipește alb 3 secunde, celelalte se sting.
+#[tauri::command]
+fn gaseste(comun: State<Comun>, care: usize) {
+    blocheaza(&comun.motor).gaseste(care);
 }
 
 #[tauri::command]
@@ -323,6 +338,7 @@ fn bucla_salvare(comun: Comun, folder: PathBuf) {
             Momente { momente: s.momente.clone(), moment: s.moment, proprii: s.momente_proprii },
             s.secvente.clone(),
             m.profil().culori.clone(),
+            s.aparate.iter().map(|a| a.adresa).collect::<Vec<_>>(),
         )
     };
     let mut salvat = de_salvat();
@@ -346,6 +362,9 @@ fn bucla_salvare(comun: Comun, folder: PathBuf) {
         }
         if acum.5 != salvat.5 && scrie(&folder.join(CULORI), &acum.5).is_ok() {
             salvat.5 = acum.5;
+        }
+        if acum.6 != salvat.6 && scrie(&folder.join(ADRESE_SALVATE), &acum.6).is_ok() {
+            salvat.6 = acum.6;
         }
     }
 }
@@ -428,6 +447,9 @@ fn main() {
                 if let Some(c) = citeste::<Vec<Culoare>>(&folder.join(CULORI)) {
                     blocheaza(&comun.motor).pune_culori(c);
                 }
+                if let Some(a) = citeste::<Vec<usize>>(&folder.join(ADRESE_SALVATE)) {
+                    blocheaza(&comun.motor).pune_adresele(&a);
+                }
                 if let Some(e) = citeste(&folder.join(EVENIMENT)) {
                     blocheaza(&comun.motor).pune_eveniment(e);
                 }
@@ -470,7 +492,7 @@ fn main() {
             porneste, aplica, misca, stinge, porneste_test, canal_test, opreste_test, lampa, alege_cutia, lista_usb,
             pune_eveniment, arata, joaca, tine, reseteaza_pozitiile, alege_moment, salveaza_moment,
             redenumeste_moment, stare, sterge_moment, insereaza_moment, muta_moment, pune_variante, pune_culori_moment,
-            ecran_complet, pozitie_fixa, calibreaza_culori, culori_din_manual, fixeaza, porneste_secventa, opreste_efectele, pune_tempo, rulare, pune_secventa
+            ecran_complet, pozitie_fixa, calibreaza_culori, culori_din_manual, pune_adresele, gaseste, fixeaza, porneste_secventa, opreste_efectele, pune_tempo, rulare, pune_secventa
         ])
         .run(tauri::generate_context!())
         .expect("pornirea ferestrei");
