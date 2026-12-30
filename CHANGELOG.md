@@ -1,5 +1,14 @@
 # Istoricul versiunilor
 
+## 0.13.0 – 30.12.2026
+Mai multe beam-uri, cu adresele alese din aplicație.
+- **Până la 8 beam-uri** în Setup eveniment. Programul pornește tot cu 4; câte folosești se ține minte și rămâne și după „Eveniment nou”.
+- **Adresa DMX a fiecărui beam** se schimbă din Setup eveniment, cu − și + sau tastată. Implicit sunt 1, 17, 33, 49, 65, 81, 97, 113. Adresele se păstrează, și după „Eveniment nou”.
+- Dacă două beam-uri își calcă canalele, rândul se face roșu și scrie cu cine se suprapune; beam-ul acela nu primește nimic până îi corectezi adresa. „Adrese în ordine” le pune din nou din 16 în 16.
+- **Găsește-l**: beam-ul ales clipește alb 3 secunde, iar celelalte se sting, ca să vezi la montaj care aparat e.
+- Pe 5–8 beam-uri, mișcările clasice dau fiecărui beam traseul locului cel mai apropiat dintr-un rând de 4 (marginile ca marginile). Mișcările BeamDeck, pozițiile fixe, jocurile și blitzul pe perechi merg pe tot rândul. Pe 1–4 beam-uri totul rămâne ca înainte.
+- Simulatorul strânge beam-urile pe schelă ca să încapă toate, iar butoanele Beam 1–8 stau pe un rând.
+
 ## 0.12.0 – 30.12.2026
 Culori potrivite cu beam-ul real, poziții fixe și strobo mai lent.
 - **Calibrarea culorilor** pe pagina „DMX și teste” (beam-ul ales, canalul Culoare): muți cursorul, cu − și + pentru pași de 1, până beam-ul arată o culoare curată, apoi apeși pe numele ei. Dacă o culoare nu există pe roată, apeși × și dispare din program. „Salvează culorile” le păstrează în aplicație; butoanele, jocurile de culori și momentele le folosesc de atunci. „Înapoi la tabelul din manual” anulează calibrarea.

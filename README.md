@@ -20,7 +20,7 @@ BeamDeck DMX transformă fiecare moment al evenimentului într-o singură comand
 - **Fără instalare:** un singur fișier executabil, gata de pornire pe orice laptop cu Windows 10 sau 11.
 - **Optimizat pentru hardware modest:** rulează fluent și pe laptopuri mai vechi (reper: 8 GB RAM).
 - **Control DMX prin USB:** detectează automat interfața DMX (tip Open DMX sau Enttec Pro).
-- **Configurat pentru 4 × 7R Beam 230:** adresele DMX 1, 17, 33 și 49, câte 16 canale fiecare.
+- **Până la 8 × 7R Beam 230**, câte 16 canale fiecare; adresele DMX se aleg din aplicație (implicit 1, 17, 33, 49 și așa mai departe).
 - **Simulator 3D integrat:** reproduce fidel ce primesc aparatele, inclusiv mișcarea reală a motoarelor. Permite pregătirea și instruirea fără echipament.
 - **11 momente predefinite:** pornesc dintr-un clic sau de la tastele 1–9 și pot fi personalizate complet.
 - **34 de mișcări**, jocuri de culori, efecte de lumină, strobo și blitz.
@@ -38,7 +38,7 @@ Interfața este organizată pe patru zone:
    - **BLACKOUT**, evidențiat permanent ca cea mai importantă comandă;
    - comenzile secundare: afișarea simulatorului (cubul), tema întunecată sau deschisă (comutatorul lună/soare) și **Ajutor**.
 2. **Simulatorul 3D:** scena cu aparatele pe schelă, într-o vizualizare fidelă a semnalului transmis. Capetele accelerează și frânează ca aparatele reale. Sub simulator se află:
-   - **Beam 1–4 și Toate:** aparatele controlate. Indicatorul fiecăruia arată culoarea curentă.
+   - **Beam 1–8 și Toate:** aparatele controlate. Indicatorul fiecăruia arată culoarea curentă.
    - **Strobo, Strobo alb și Blitz:** de la tastatură, active cât tasta e menținută; cu un clic, rămân pornite până la al doilea clic.
    - **Secvențele de efecte (Q W E R):** jocuri de strobo și blitz care rulează singure pe tempoul piesei.
 3. **Panoul de control:** filele **Momente**, **Mișcare**, **Culori** și **Lumini**. Un indicator marchează filele cu efecte active.
@@ -193,7 +193,8 @@ Configurarea se face o singură dată, la montaj, și se păstrează până la a
 
 ![Setup eveniment](docs/capturi/10-eveniment.png)
 
-- **Număr de aparate:** 1–4. La 2 aparate se folosesc primele două adrese.
+- **Număr de aparate:** 1–8. La 2 aparate se folosesc primele două din listă.
+- **Adrese DMX:** adresa fiecărui aparat, la fel ca pe ecranul lui; se păstrează de la un eveniment la altul. Suprapunerile de canale sunt semnalate în pagină, iar aparatul suprapus nu primește comenzi până la corectare. **Găsește-l** face aparatul ales să clipească alb 3 secunde, pentru identificare la montaj.
 - **Montaj:** fiecare aparat poate fi **pe schelă** (suspendat) sau **pe case** (pe sol), în orice combinație. Mișcările se adaptează automat. Opțiunea „Întoarce stânga–dreapta” e pentru aparatele montate invers.
 - **Limite:** zona în care aparatele au voie să proiecteze, ca lumina să nu ajungă în ochii invitaților sau în obiectivul camerelor.
 - **Aliniere:** corecția fină a aparatelor montate imperfect.
