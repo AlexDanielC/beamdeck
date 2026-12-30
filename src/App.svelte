@@ -15,7 +15,7 @@
   import {
     alegeCutia, alegeMoment, aplica, ascultaCutia, citeste, inaltimi, insereazaMoment, joaca, puneCuloriMoment, misca, mutaMoment, porneste, puneEveniment, puneVariante,
     redenumesteMoment, reseteazaPozitiile, salveazaMoment, citesteStarea, stergeMoment, stinge, tine,
-    ecranComplet, fixeaza, puneAdresele, foloseste, type DespreGrup, pozitieFixa, POZITII_FIXE, opresteEfectele, pornesteSecventa, puneSecventa, rulare,
+    ecranComplet, fixeaza, puneAdresele, foloseste, citesteInstalatia, puneWash, blinder, puneAsezare, type StareInstalatie, type StareWash, type LocAparat, pozitieFixa, POZITII_FIXE, opresteEfectele, pornesteSecventa, puneSecventa, rulare,
     type Aparat, type Efect, type Rulare, type Eveniment as DateEveniment, type Jocuri, type Miscare, type Profil, type Stare, type StareCutie,
   } from './motor'
   import type { Intrebare } from './ghid'
@@ -24,11 +24,24 @@
   let profil = $state.raw<Profil>()
   /** Culorile din manualul beam-ului, pentru unealta de calibrare. */
   let culoriManual = $state.raw<Profil['culori']>([])
-  /** Grupurile de aparate de azi; deocamdată doar beam-urile. */
-  let grupuri = $state.raw<DespreGrup[]>([])
-  const beamuriFolosite = $derived(grupuri.some((g) => g.tip === 'beam' && g.folosit))
-  async function schimbaFolosit(id: string, da: boolean) {
-    try { grupuri = await foloseste(id, da) } catch (e) { eroare = `Comanda nu a ajuns la motor: ${e}` }
+  /** Grupurile de aparate de azi, așezarea lor pe schelă și wash-ul. */
+  let instalatie = $state.raw<StareInstalatie>({ grupuri: [], asezare: [], wash: null })
+  const beamuriFolosite = $derived(instalatie.grupuri.some((g) => g.tip === 'beam' && g.folosit))
+  const wash = $derived(instalatie.grupuri.some((g) => g.tip === 'wash' && g.folosit) ? instalatie.wash : null)
+  let cereriInstalatie = 0
+  async function instal(c: Promise<StareInstalatie>) {
+    const aMea = ++cereriInstalatie
+    try { const s = await c; if (aMea === cereriInstalatie) instalatie = s } catch (e) { eroare = `Comanda nu a ajuns la motor: ${e}` }
+  }
+  const schimbaFolosit = (id: string, da: boolean) => instal(foloseste(id, da))
+  function schimbaWash(w: StareWash) {
+    // Se vede pe loc, ca reglajele să nu sară cât trage mouse-ul.
+    instalatie = { ...instalatie, wash: w }
+    instal(puneWash(w))
+  }
+  function schimbaAsezarea(a: LocAparat[]) {
+    instalatie = { ...instalatie, asezare: a }
+    instal(puneAsezare(a))
   }
   let stare = $state.raw<Stare>()
   let cutie = $state.raw<StareCutie>({ fel: '', port: null, tip: null, detalii: '', porturi: [] })
@@ -45,10 +58,12 @@
   /** Modul Editare: doar atunci se schimbă lista de momente. Programul pornește mereu fără el. */
   let editare = $state(false)
   /** Fila panoului de jos; se ține minte. */
-  let fila = $state<'momente' | 'straturi'>(localStorage.getItem('fila') === 'straturi' ? 'straturi' : 'momente')
+  let fila = $state<'momente' | 'straturi' | 'wash'>((['straturi', 'wash'] as const).find((f) => f === localStorage.getItem('fila')) ?? 'momente')
   let strat = $state<'miscare' | 'culori' | 'lumini'>('miscare')
   let ajutor = $state(false)
   $effect(() => localStorage.setItem('fila', fila))
+  // Fără wash azi, fila lui nu mai există.
+  $effect(() => { if (fila === 'wash' && instalatie.grupuri.length && !wash) fila = 'momente' })
 
   const active = $derived(stare?.eveniment.active ?? 0)
   /** Câte beam-uri apar în simulator și în butoane: niciunul când nu sunt folosite azi. */
@@ -107,7 +122,7 @@
       cutie = p.cutie
       profil = p.profil
       culoriManual = p.culori_manual
-      grupuri = p.grupuri
+      instalatie = p.instalatie
     } catch (e) { eroare = `Motorul de lumini nu răspunde: ${e}` }
   })
 
@@ -116,6 +131,8 @@
     // Un răspuns mai vechi nu are voie să anuleze o comandă dată între timp.
     const aMea = ++cereri
     try { const s = await c; if (aMea === cereri) stare = s; eroare = '' } catch (e) { eroare = `Comanda nu a ajuns la motor: ${e}` }
+    // Momentul schimbă culoarea wash-ului, numărul de beam-uri schimbă așezarea.
+    instal(citesteInstalatia())
   }
   function schimbaEvenimentul(e: DateEveniment) {
     // Când se schimbă numărul, alegerea rămâne valabilă: toate, dacă erau toate.
@@ -187,7 +204,18 @@
     const ceas = setInterval(() => tine(strobo, alb, blitz), 500)
     return () => clearInterval(ceas)
   })
-  const daDrumul = () => { strobo = alb = blitz = false }
+  const daDrumul = () => { strobo = alb = blitz = orb = false }
+
+  // ---------- Blinder: wash-ul pe alb, la maxim ----------
+  let orb = $state(false)
+  let orbFixat = $state(false)
+  $effect(() => {
+    const da = (orb || orbFixat) && !!wash
+    blinder(da)
+    if (!da) return
+    const ceas = setInterval(() => blinder(true), 500)
+    return () => clearInterval(ceas)
+  })
 
   // ---------- Pornite cu clic și secvențele de efecte (Q W E R) ----------
   /** Clic pe efectul pornit îl oprește; pe altul, îl înlocuiește. */
@@ -290,6 +318,9 @@
         <Tinut nume="Strobo" tasta=" " eticheta="Space" apasat={strobo} fixat={stare.fixat === 'strobo'} pune={(da) => (strobo = da)} comuta={() => comuta('strobo')} ghid="tinut" />
         <Tinut nume="Strobo alb" tasta="Shift" eticheta="Shift" apasat={alb} fixat={stare.fixat === 'alb'} pune={(da) => (alb = da)} comuta={() => comuta('alb')} ghid="tinut" />
         <Tinut nume="Blitz" tasta="Control" eticheta="Ctrl" apasat={blitz} fixat={stare.fixat === 'blitz'} pune={(da) => (blitz = da)} comuta={() => comuta('blitz')} ghid="tinut" />
+        {#if wash}
+          <Tinut nume="Blinder" tasta="b" eticheta="B" apasat={orb} fixat={orbFixat} pune={(da) => (orb = da)} comuta={() => (orbFixat = !orbFixat)} ghid="blinder" />
+        {/if}
         <span class="despartitor" aria-hidden="true"></span>
         <Secvente secvente={stare.secvente} {rul} {editare} {deEditat} porneste={pornesteSecv} editeaza={(i) => (deEditat = i)} />
       </div>
@@ -298,13 +329,13 @@
       {/if}
       {#if pagina === 'lumini'}
         <Panou {profil} miscare={stare.miscare} jocuri={stare.jocuri} clasice={stare.importate} momente={stare.momente} moment={stare.moment}
-          {puneMiscarea} {puneJocurile} {actiuni} bind:editare bind:fila bind:strat />
+          {puneMiscarea} {puneJocurile} {actiuni} {wash} puneWash={schimbaWash} bind:editare bind:fila bind:strat />
       {/if}
     </section>
 
     <aside>
       {#if pagina === 'eveniment'}
-        <Eveniment {profil} eveniment={stare.eveniment} {alese} pune={schimbaEvenimentul} {grupuri} foloseste={schimbaFolosit}
+        <Eveniment {profil} eveniment={stare.eveniment} {alese} pune={schimbaEvenimentul} {instalatie} foloseste={schimbaFolosit} puneWash={schimbaWash} puneAsezare={schimbaAsezarea}
           adrese={stare.aparate.map((a) => a.adresa)} puneAdrese={(a) => cere(puneAdresele(a))} />
       {:else}
       <section>

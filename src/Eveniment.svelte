@@ -3,18 +3,89 @@
   import { onDestroy } from 'svelte'
   import Directie from './Directie.svelte'
   import Reglaj from './Reglaj.svelte'
-  import { arata, evenimentNou, gaseste, inaltimi, suprapuse, type DespreGrup, type Eveniment, type Montaj, type Profil, type Zona } from './motor'
+  import { arata, evenimentNou, gaseste, gasesteIn, inaltimi, suprapuse, type DespreGrup, type Eveniment, type LocAparat, type Montaj, type Profil, type StareInstalatie, type StareWash, type Zona } from './motor'
 
-  let { profil, eveniment, alese, pune, adrese, puneAdrese, grupuri, foloseste }: {
+  let { profil, eveniment, alese, pune, adrese, puneAdrese, instalatie, foloseste, puneWash, puneAsezare }: {
     profil: Profil; eveniment: Eveniment; alese: number[]; pune: (e: Eveniment) => void
-    /** Grupurile de aparate (câte unul pe configurație) și bifa „folosit azi”. */
-    grupuri: DespreGrup[]; foloseste: (id: string, da: boolean) => void
+    /** Grupurile de aparate (câte unul pe configurație), așezarea lor și wash-ul; bifa „folosit azi”. */
+    instalatie: StareInstalatie; foloseste: (id: string, da: boolean) => void
+    puneWash: (w: StareWash) => void; puneAsezare: (a: LocAparat[]) => void
     /** Adresa DMX a fiecărui beam, și a celor nefolosite azi. */
     adrese: number[]; puneAdrese: (a: number[]) => void
   } = $props()
 
-  const TITLU: Record<DespreGrup['tip'], string> = { beam: 'Beam-uri' }
+  const TITLU: Record<DespreGrup['tip'], string> = { beam: 'Beam-uri', wash: 'Wash' }
+  const grupuri = $derived(instalatie.grupuri)
   const beamuriFolosite = $derived(grupuri.some((g) => g.tip === 'beam' && g.folosit))
+
+  // ---------- Wash ----------
+  const WASH_MAX = 4
+  const grupWash = $derived(grupuri.find((g) => g.tip === 'wash'))
+  const wash = $derived(instalatie.wash)
+  const canaleWash = $derived(grupWash?.canale ?? 6)
+  const washuri = $derived(wash ? wash.adrese.slice(0, wash.active) : [])
+  /** Peste ce aparat de dinainte calcă fiecare wash (beam-urile sunt primele, ca în motor). */
+  const pesteWash = $derived(washuri.map((a, j) => {
+    const b = beamuriFolosite ? folosite.findIndex((x) => a < x + profil.canale && x < a + canaleWash) : -1
+    if (b >= 0) return { nume: `Beam ${b + 1}`, de: folosite[b], la: folosite[b] + profil.canale - 1 }
+    const w = washuri.slice(0, j).findIndex((x) => Math.abs(a - x) < canaleWash)
+    return w >= 0 ? { nume: `Wash ${w + 1}`, de: washuri[w], la: washuri[w] + canaleWash - 1 } : null
+  }))
+  function adresaWash(j: number, v: number) {
+    if (!wash || !Number.isFinite(v)) return
+    puneWash({ ...wash, adrese: wash.adrese.map((a, k) => (k === j ? Math.min(513 - canaleWash, Math.max(1, Math.round(v))) : a)) })
+  }
+  let cautatWash = $state<number>()
+  function cautaWash(j: number) {
+    if (!grupWash) return
+    gasesteIn(grupWash.id, j)
+    cautatWash = j
+    cautat = undefined
+    setTimeout(() => { if (cautatWash === j) cautatWash = undefined }, 3000)
+  }
+
+  // ---------- Pe schelă: ordinea aparatelor, privite din sală ----------
+  const numeLoc = (l: LocAparat) => {
+    const g = grupuri.find((x) => x.id === l.grup)
+    if (g?.tip === 'wash') return (wash?.active ?? 1) > 1 ? `Wash ${l.i + 1}` : 'Wash'
+    return `B${l.i + 1}`
+  }
+  let tras = $state<{ loc: LocAparat; ordine: LocAparat[] }>()
+  const asezare = $derived(tras?.ordine ?? instalatie.asezare)
+  let banda = $state<HTMLElement>()
+  const acelasi = (a: LocAparat, b: LocAparat) => a.grup === b.grup && a.i === b.i
+  function apuca(e: PointerEvent, loc: LocAparat) {
+    if (e.button !== 0) return
+    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+    tras = { loc, ordine: [...instalatie.asezare] }
+  }
+  function trage(e: PointerEvent) {
+    if (!tras || !banda) return
+    const cipuri = [...banda.querySelectorAll<HTMLElement>('.cip')]
+    // Locul nou: câte cipuri (în afară de cel tras) au mijlocul la stânga mouse-ului.
+    const rest = tras.ordine.filter((l) => !acelasi(l, tras!.loc))
+    const mijloace = cipuri.map((c) => { const r = c.getBoundingClientRect(); return r.left + r.width / 2 })
+    const altele = tras.ordine.map((l, k) => [l, mijloace[k]] as const).filter(([l]) => !acelasi(l, tras!.loc))
+    const k = altele.filter(([, x]) => x < e.clientX).length
+    const ordine = [...rest.slice(0, k), tras.loc, ...rest.slice(k)]
+    if (ordine.some((l, i) => !acelasi(l, tras!.ordine[i]))) tras = { ...tras, ordine }
+  }
+  function lasa() {
+    if (!tras) return
+    const { ordine } = tras
+    tras = undefined
+    if (ordine.some((l, i) => !acelasi(l, instalatie.asezare[i]))) puneAsezare(ordine)
+  }
+  function mutaCuTasta(e: KeyboardEvent, k: number) {
+    const d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0
+    const la = k + d
+    if (!d || la < 0 || la >= asezare.length) return
+    e.preventDefault()
+    const ordine = [...asezare]
+    ;[ordine[k], ordine[la]] = [ordine[la], ordine[k]]
+    puneAsezare(ordine)
+    requestAnimationFrame(() => banda?.querySelectorAll<HTMLElement>('.cip')[la]?.focus())
+  }
 
   // ---------- Adrese ----------
   const ADRESA_MAX = $derived(513 - profil.canale)
@@ -34,6 +105,7 @@
   function cauta(i: number) {
     gaseste(i)
     cautat = i
+    cautatWash = undefined
     setTimeout(() => { if (cautat === i) cautat = undefined }, 3000)
   }
 
@@ -131,9 +203,54 @@
           {/each}
         </ul>
       {/if}
+      {#if g.folosit && g.tip === 'wash' && wash}
+        <h3>Câte folosești</h3>
+        <div class="alegere">
+          {#each Array(WASH_MAX) as _, j (j)}
+            <button aria-pressed={wash.active === j + 1} onclick={() => puneWash({ ...wash!, active: j + 1 })}>{j + 1}</button>
+          {/each}
+        </div>
+        <h3>Adrese DMX</h3>
+        <p class="ajutor">Pe ecranul wash-ului: MODE până apare modul DMX, apoi alege{g.mod_dmx ? ` „${g.mod_dmx}”` : ''} și aceeași adresă ca aici.</p>
+        <ul class="adrese">
+          {#each washuri as a, j (j)}
+            {@const rau = pesteWash[j]}
+            <li class:rau={!!rau}>
+              <b>{wash.active > 1 ? `Wash ${j + 1}` : 'Wash'}</b>
+              <span class="numar">
+                <button aria-label="Adresa wash {j + 1} cu 1 mai mică" disabled={a <= 1} onclick={() => adresaWash(j, a - 1)}>−</button>
+                <input type="number" min="1" max={513 - canaleWash} value={a} aria-label="Adresa wash {j + 1}"
+                  onchange={(e) => { adresaWash(j, e.currentTarget.valueAsNumber); e.currentTarget.value = String(wash!.adrese[j]) }} />
+                <button aria-label="Adresa wash {j + 1} cu 1 mai mare" disabled={a >= 513 - canaleWash} onclick={() => adresaWash(j, a + 1)}>+</button>
+              </span>
+              <button class="buton gaseste" aria-pressed={cautatWash === j} onclick={() => cautaWash(j)}>Găsește-l</button>
+              {#if rau}
+                <small>Folosește canalele lui {rau.nume} ({rau.de}–{rau.la}). Nu primește nimic până îi schimbi adresa.</small>
+              {:else}
+                <small>canalele {a}–{a + canaleWash - 1}</small>
+              {/if}
+            </li>
+          {/each}
+        </ul>
+      {/if}
     </div>
   {/each}
 </section>
+
+{#if asezare.length > 1}
+<section data-ghid="schela">
+  <h2>Pe schelă <span>privite din sală</span></h2>
+  <p class="ajutor">Trage-le în ordinea în care sunt montate, de la stânga la dreapta. Mișcările și jocurile țin cont de locul lor.</p>
+  <div class="banda" bind:this={banda} role="group" aria-label="Aparatele pe schelă, de la stânga la dreapta">
+    {#each asezare as l, k (l.grup + l.i)}
+      <button class="cip" class:wash={grupuri.find((g) => g.id === l.grup)?.tip === 'wash'} class:tras={tras && acelasi(tras.loc, l)}
+        aria-label="{numeLoc(l)}, locul {k + 1} din {asezare.length}. Săgețile stânga–dreapta îl mută."
+        onpointerdown={(e) => apuca(e, l)} onpointermove={trage} onpointerup={lasa} onpointercancel={lasa}
+        onkeydown={(e) => mutaCuTasta(e, k)}>{numeLoc(l)}</button>
+    {/each}
+  </div>
+</section>
+{/if}
 
 {#if beamuriFolosite}
 <section>
@@ -193,5 +310,10 @@
   .numar input { width: 46px; height: 30px; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; }
   .numar input::-webkit-inner-spin-button, .numar input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   .gaseste { padding: 6px 10px; font-size: 13px; }
+  .banda { display: flex; gap: 6px; margin-top: 10px; padding: 8px; border-radius: 10px; background: var(--fund); border-top: 3px solid var(--linie); }
+  .cip { flex: 1; min-width: 0; padding: 10px 4px; border-radius: 8px; background: var(--panou-2); font-weight: 650; cursor: grab; touch-action: none; user-select: none; }
+  .cip:hover { background: var(--linie); }
+  .cip.wash { box-shadow: inset 0 -3px 0 var(--accent); }
+  .cip.tras { background: var(--accent); color: var(--pe-accent); cursor: grabbing; }
   .gaseste[aria-pressed='true'] { background: var(--accent); color: var(--pe-accent); }
 </style>

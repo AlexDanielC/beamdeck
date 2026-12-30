@@ -5,7 +5,7 @@ mod cutie;
 mod lumidmx;
 
 use cutie::{Preferinta, StareCutie};
-use motor::{Cadru, Culoare, Efect, Eveniment, JocCulori, Jocuri, Miscare, Moment, DespreGrup, GrupSalvat, Instalatie, PasEfect, Profil, Rulare, Schimbare, Secventa, Stare, CADRE_PE_SECUNDA};
+use motor::{Cadru, Culoare, Efect, Eveniment, JocCulori, Jocuri, Miscare, Moment, Configuratie, GrupSalvat, Instalatie, LocAparat, StareInstalatie, StareWash, PasEfect, Profil, Rulare, Schimbare, Secventa, Stare, CADRE_PE_SECUNDA};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -15,6 +15,11 @@ use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{Emitter, Manager, State};
 
 const PROFIL: &str = include_str!("../../profiluri/beam-230-7r.json");
+/// Wash-ul de pe schelă. Până la etapa cu licențele, configurațiile vin cu aplicația.
+const PROFIL_WASH: &str = include_str!("../../profiluri/thunder-wash-600-rgb.json");
+/// Reglajele wash-urilor (adrese, câte, culoare, intensitate) și așezarea aparatelor pe schelă.
+const WASH: &str = "wash.json";
+const ASEZARE: &str = "asezare.json";
 /// Până la 8 beam-uri, din 16 în 16; adresele se schimbă din Setup eveniment și se păstrează în ADRESE_SALVATE.
 const ADRESE: [usize; 8] = [1, 17, 33, 49, 65, 81, 97, 113];
 const ADRESE_SALVATE: &str = "adrese.json";
@@ -65,7 +70,7 @@ struct Pornire {
     stare: Stare,
     cutie: StareCutie,
     culori_manual: Vec<Culoare>,
-    grupuri: Vec<DespreGrup>,
+    instalatie: StareInstalatie,
 }
 
 #[tauri::command]
@@ -78,7 +83,7 @@ fn porneste(comun: State<Comun>, canal: Channel<InvokeResponseBody>) -> Pornire 
         m.arata(vec![], None);
         // Primul cadru pleacă imediat; apoi bucla trimite doar când se schimbă ceva.
         let _ = canal.send(InvokeResponseBody::Raw(m.cadru()[..m.canale_folosite()].to_vec()));
-        Pornire { profil: m.profil().clone(), stare: m.stare().clone(), cutie: blocheaza(&comun.cutie).clone(), culori_manual: m.culori_manual().to_vec(), grupuri: m.grupuri() }
+        Pornire { profil: m.profil().clone(), stare: m.stare().clone(), cutie: blocheaza(&comun.cutie).clone(), culori_manual: m.culori_manual().to_vec(), instalatie: m.stare_instalatie() }
     };
     *blocheaza(&comun.simulator) = Some(canal);
     pornire
@@ -112,10 +117,42 @@ fn tine(comun: State<Comun>, strobo: bool, alb: bool, blitz: bool) {
 
 /// Bifa „folosit azi” a unui grup de aparate.
 #[tauri::command]
-fn foloseste(comun: State<Comun>, configuratie: String, da: bool) -> Vec<DespreGrup> {
+fn foloseste(comun: State<Comun>, configuratie: String, da: bool) -> StareInstalatie {
     let mut m = blocheaza(&comun.motor);
     m.foloseste(&configuratie, da);
-    m.grupuri()
+    m.stare_instalatie()
+}
+
+/// Grupurile, așezarea pe schelă și wash-urile, după o schimbare făcută altundeva (moment, eveniment).
+#[tauri::command]
+fn stare_instalatie(comun: State<Comun>) -> StareInstalatie {
+    blocheaza(&comun.motor).stare_instalatie()
+}
+
+#[tauri::command]
+fn pune_wash(comun: State<Comun>, wash: StareWash) -> StareInstalatie {
+    let mut m = blocheaza(&comun.motor);
+    m.pune_wash(wash);
+    m.stare_instalatie()
+}
+
+/// Blinderul merge cât e ținut; fereastra confirmă din când în când.
+#[tauri::command]
+fn blinder(comun: State<Comun>, da: bool) {
+    blocheaza(&comun.motor).blinder(da);
+}
+
+#[tauri::command]
+fn pune_asezare(comun: State<Comun>, asezare: Vec<LocAparat>) -> StareInstalatie {
+    let mut m = blocheaza(&comun.motor);
+    m.pune_asezare(asezare);
+    m.stare_instalatie()
+}
+
+/// „Găsește-l” pentru un aparat din orice grup.
+#[tauri::command]
+fn gaseste_in(comun: State<Comun>, configuratie: String, care: usize) {
+    blocheaza(&comun.motor).gaseste_in(&configuratie, care);
 }
 
 /// Unde era fereastra înainte de ecranul complet: poziția, mărimea și dacă era mărită.
@@ -389,6 +426,7 @@ fn bucla_salvare(comun: Comun, folder: PathBuf) {
             (m.profil().id.clone(), m.profil().culori.clone()),
             s.aparate.iter().map(|a| a.adresa).collect::<Vec<_>>(),
             m.salvate(),
+            (m.stare_instalatie().wash, m.asezare().to_vec()),
         )
     };
     let mut salvat = de_salvat();
@@ -418,6 +456,12 @@ fn bucla_salvare(comun: Comun, folder: PathBuf) {
         }
         if acum.7 != salvat.7 && scrie(&folder.join(APARATE), &acum.7).is_ok() {
             salvat.7 = acum.7;
+        }
+        if acum.8 .0 != salvat.8 .0 && acum.8 .0.as_ref().is_none_or(|w| scrie(&folder.join(WASH), w).is_ok()) {
+            salvat.8 .0 = acum.8 .0.clone();
+        }
+        if acum.8 .1 != salvat.8 .1 && scrie(&folder.join(ASEZARE), &acum.8 .1).is_ok() {
+            salvat.8 .1 = acum.8 .1;
         }
     }
 }
@@ -471,9 +515,9 @@ fn main() {
         mesaj("Pe acest calculator lipsește componenta Microsoft Edge WebView2.\n\nDescarc-o gratuit de la Microsoft (developer.microsoft.com/microsoft-edge/webview2), instaleaz-o și pornește din nou BeamDeck.");
         return;
     }
-    let profil = Profil::din_json(PROFIL).expect("profil valid");
+    let configuratii = vec![Configuratie::din_json(PROFIL).expect("profil valid"), Configuratie::din_json(PROFIL_WASH).expect("profil valid")];
     let comun = Comun {
-        motor: Arc::new(Mutex::new(Instalatie::noua(vec![profil], &ADRESE).expect("configurații valide"))),
+        motor: Arc::new(Mutex::new(Instalatie::noua(configuratii, &ADRESE).expect("configurații valide"))),
         simulator: Arc::default(),
         cadru: Arc::new(Mutex::new([0; 512])),
         preferinta: Arc::default(),
@@ -509,6 +553,13 @@ fn main() {
                 }
                 if let Some(e) = citeste(&folder.join(EVENIMENT)) {
                     blocheaza(&comun.motor).pune_eveniment(e);
+                }
+                if let Some(w) = citeste::<StareWash>(&folder.join(WASH)) {
+                    blocheaza(&comun.motor).pune_wash(w);
+                }
+                // Ultima: se potrivește cu ce aparate sunt folosite azi (citite mai sus).
+                if let Some(a) = citeste::<Vec<LocAparat>>(&folder.join(ASEZARE)) {
+                    blocheaza(&comun.motor).pune_asezare_salvata(a);
                 }
                 if let Some(m) = citeste::<Miscare>(&folder.join(MISCARI)) {
                     blocheaza(&comun.motor).misca(Miscare { pornita: false, ..m });
@@ -549,7 +600,7 @@ fn main() {
             porneste, aplica, misca, stinge, porneste_test, canal_test, opreste_test, lampa, alege_cutia, lista_usb,
             pune_eveniment, arata, joaca, tine, reseteaza_pozitiile, alege_moment, salveaza_moment,
             redenumeste_moment, stare, sterge_moment, insereaza_moment, muta_moment, pune_variante, pune_culori_moment,
-            ecran_complet, pozitie_fixa, calibreaza_culori, culori_din_manual, pune_adresele, gaseste, foloseste, fixeaza, porneste_secventa, opreste_efectele, pune_tempo, rulare, pune_secventa
+            ecran_complet, pozitie_fixa, calibreaza_culori, culori_din_manual, pune_adresele, gaseste, foloseste, stare_instalatie, pune_wash, blinder, pune_asezare, gaseste_in, fixeaza, porneste_secventa, opreste_efectele, pune_tempo, rulare, pune_secventa
         ])
         .run(tauri::generate_context!())
         .expect("pornirea ferestrei");

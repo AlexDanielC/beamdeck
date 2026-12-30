@@ -16,11 +16,12 @@
     /** Reperul pentru Ajutor. */
     ghid?: string
   } = $props()
-  const aMea = (e: KeyboardEvent) => e.key === tasta
+  // Literele merg și cu Shift ținut (strobo alb).
+  const aMea = (e: KeyboardEvent) => e.key.toLowerCase() === tasta.toLowerCase()
   // Tastele nu au voie să ajungă la câmpurile de text sau să apese butonul care are focusul.
   const inText = (e: KeyboardEvent) => e.target instanceof HTMLInputElement && e.target.type !== 'range' && e.target.type !== 'checkbox'
   function jos(e: KeyboardEvent) {
-    if (!aMea(e) || inText(e)) return
+    if (!aMea(e) || inText(e) || (tasta.length === 1 && (e.ctrlKey || e.altKey || e.metaKey))) return
     if (tasta === ' ') e.preventDefault()
     if (!e.repeat) pune(true)
   }

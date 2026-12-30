@@ -4,15 +4,18 @@
   import JocuriLumini from './JocuriLumini.svelte'
   import Miscari from './Miscari.svelte'
   import Momente, { type ActiuniMomente } from './Momente.svelte'
-  import { IMPORT, puneTempo, type DespreImport, type Jocuri, type Miscare, type Moment, type Profil, type Reglaje } from './motor'
+  import Wash from './Wash.svelte'
+  import { IMPORT, puneTempo, type DespreImport, type Jocuri, type Miscare, type Moment, type Profil, type Reglaje, type StareWash } from './motor'
 
   type Strat = 'miscare' | 'culori' | 'lumini'
-  let { profil, miscare, jocuri, clasice, momente, moment, puneMiscarea, puneJocurile, actiuni, editare = $bindable(), fila = $bindable(), strat = $bindable() }: {
+  let { profil, miscare, jocuri, clasice, momente, moment, puneMiscarea, puneJocurile, actiuni, wash, puneWash, editare = $bindable(), fila = $bindable(), strat = $bindable() }: {
     profil: Profil; miscare: Miscare; jocuri: Jocuri; clasice: DespreImport[]; momente: Moment[]; moment: number | null
     puneMiscarea: (m: Miscare) => void; puneJocurile: (j: Jocuri) => void
     actiuni: ActiuniMomente; editare: boolean
-    /** Fila deschisă: momentele sau unul dintre straturi. */
-    fila: 'momente' | 'straturi'; strat: Strat
+    /** Wash-ul, doar dacă e folosit azi. */
+    wash: StareWash | null; puneWash: (w: StareWash) => void
+    /** Fila deschisă: momentele, unul dintre straturi sau wash-ul. */
+    fila: 'momente' | 'straturi' | 'wash'; strat: Strat
   } = $props()
 
   const STRATURI: Record<Strat, { nume: string; pas: string; batai: number[]; initial: number; max: number }> = {
@@ -85,10 +88,15 @@
         <span>{STRATURI[s].nume}</span>
       </button>
     {/each}
+    {#if wash}
+      <button role="tab" aria-selected={fila === 'wash'} onclick={() => (fila = 'wash')}><span>Wash</span></button>
+    {/if}
   </div>
   <div class="continut" data-ghid={fila === 'momente' ? undefined : { miscare: 'miscari', culori: 'jocuri-culori', lumini: 'jocuri-lumini' }[strat]}>
     {#if fila === 'momente'}
       <Momente {profil} {momente} activ={moment} {clasice} {actiuni} bind:editare />
+    {:else if fila === 'wash'}
+      {#if wash}<Wash {profil} {wash} pune={puneWash} />{/if}
     {:else}
     {#if strat === 'miscare'}
       <Miscari {miscare} {clasice} pune={puneMiscarea} schimba={(x) => puneMiscarea(reglaje(x))} />

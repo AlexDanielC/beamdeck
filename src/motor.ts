@@ -3,9 +3,30 @@ import { Channel, invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 
 export interface Valoare { nume: string; interval: [number, number] }
-export type TipAparat = 'beam'
+export type TipAparat = 'beam' | 'wash'
 /** Un grup de aparate de același fel, după configurația lui. */
-export interface DespreGrup { id: string; nume: string; tip: TipAparat; pentru: string | null; folosit: boolean }
+export interface DespreGrup {
+  id: string; nume: string; tip: TipAparat; pentru: string | null; folosit: boolean
+  /** Câte canale DMX are fiecare aparat; modul care trebuie ales pe aparat, dacă are mai multe. */
+  canale: number; mod_dmx: string | null
+}
+/** Un aparat pe schelă: din ce grup e și al câtelea din grup. */
+export interface LocAparat { grup: string; i: number }
+export interface StareWash {
+  adrese: number[]
+  /** Câte sunt folosite azi, de la primul. */
+  active: number
+  /** Culoarea aleasă; nimic = urmează beam-ul de lângă el. */
+  culoare: [number, number, number] | null
+  /** 0–1 */
+  intensitate: number
+}
+export interface StareInstalatie {
+  grupuri: DespreGrup[]
+  /** Aparatele folosite azi, de la stânga la dreapta, privite din sală. */
+  asezare: LocAparat[]
+  wash: StareWash | null
+}
 export interface Profil {
   id: string
   nume: string
@@ -69,6 +90,8 @@ export interface Moment {
   variante: string[]
   /** Schimbat de utilizator; altfel vine mereu din versiunea curentă. */
   modificat: boolean
+  /** Culoarea wash-ului în moment; nimic = urmează beam-urile. */
+  wash?: [number, number, number] | null
 }
 export interface Stare {
   aparate: Aparat[]; miscare: Miscare; jocuri: Jocuri; stins: boolean; eveniment: Eveniment
@@ -136,7 +159,7 @@ export interface Lumina {
 export async function porneste(laCadru: (cadru: Uint8Array) => void) {
   const canal = new Channel<ArrayBuffer | number[]>()
   canal.onmessage = (m) => laCadru(m instanceof ArrayBuffer ? new Uint8Array(m) : Uint8Array.from(m))
-  return invoke<{ profil: Profil; stare: Stare; cutie: StareCutie; culori_manual: Profil['culori']; grupuri: DespreGrup[] }>('porneste', { canal })
+  return invoke<{ profil: Profil; stare: Stare; cutie: StareCutie; culori_manual: Profil['culori']; instalatie: StareInstalatie }>('porneste', { canal })
 }
 export const aplica = (care: number[], schimbare: Partial<Omit<Aparat, 'adresa'>>) =>
   invoke<Stare>('aplica', { care, schimbare })
@@ -175,7 +198,14 @@ export const alegeCutia = (preferinta: Preferinta) => invoke('alege_cutia', { pr
 export const listaUsb = () => invoke<string[]>('lista_usb')
 export const pornesteTest = (care: number) => invoke<number[] | null>('porneste_test', { care })
 /** Bifa „folosit azi”: un grup nefolosit nu trimite nimic și dispare din Control live. */
-export const foloseste = (configuratie: string, da: boolean) => invoke<DespreGrup[]>('foloseste', { configuratie, da })
+export const foloseste = (configuratie: string, da: boolean) => invoke<StareInstalatie>('foloseste', { configuratie, da })
+export const citesteInstalatia = () => invoke<StareInstalatie>('stare_instalatie')
+export const puneWash = (wash: StareWash) => invoke<StareInstalatie>('pune_wash', { wash })
+/** Wash-ul pe alb, la maxim, cât e ținut; fereastra confirmă din când în când. */
+export const blinder = (da: boolean) => invoke('blinder', { da })
+export const puneAsezare = (asezare: LocAparat[]) => invoke<StareInstalatie>('pune_asezare', { asezare })
+/** Ca „Găsește-l”, pentru un aparat din orice grup. */
+export const gasesteIn = (configuratie: string, care: number) => invoke('gaseste_in', { configuratie, care })
 export const puneAdresele = (adrese: number[]) => invoke<Stare>('pune_adresele', { adrese })
 /** Beam-ul clipește alb 3 secunde, celelalte se sting: ca să vezi la montaj care e. */
 export const gaseste = (care: number) => invoke('gaseste', { care })
