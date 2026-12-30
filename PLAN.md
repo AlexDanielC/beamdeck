@@ -73,10 +73,26 @@ Beam-urile „230 7R” sunt fabricate de mai multe firme, cu tabele DMX diferit
 | 0.11.0 ✅ | Efecte cu clic (rămân pornite), secvențe de efecte pe tempo (Q W E R, editabile), ecran complet F11; după prima probă: gobo-uri reale, focus/difuz reparat (0.10.1) | da, la proba următoare |
 | 0.12.0 ✅ | După proba a doua: calibrarea culorilor pe beam-ul real, Curcubeu și Toate culorile lent, strobo/blitz lent, poziții fixe, eticheta Simulator | da, la proba următoare |
 | 0.13.0 ✅ | Până la 8 beam-uri, adresele alese din Setup eveniment, Găsește-l | da, la proba următoare |
-| 0.14.0 | Adăugarea altor aparate, logo-ul firmei, controller MIDI | parțial |
-| 0.15.0 | Probe de câteva ore, pe ambele laptopuri vechi | **da** |
+| 0.13.1 ✅ | Beam-urile adăugate preiau setările primului | – |
+| 0.14.0 | **Fundația pentru tipuri de aparate** (vezi secțiunea 7): motorul și Setup eveniment lucrează cu „configurații”, bifa „folosit azi”; cu doar 7R totul arată ca acum | da, la proba următoare (să meargă exact ca înainte) |
+| 0.15.0 | **Wash-ul** de pe schelă: configurația lui, fila Wash, partea lui din momente, efecte comune, simulator | da |
+| 0.16.0 | **Licențele:** ecranul de activare, unealta lui Alex de generat coduri (doar pe calculatorul lui), depozitul trece pe privat | nu |
+| 0.17.0 | **Activarea online și evidența clienților:** serverul de activare, mutarea singură pe alt calculator, pagina de evidență | nu |
+| apoi | Mașina de baloane (configurație), logo-ul firmei-client, controller MIDI, probe de câteva ore pe ambele laptopuri vechi | parțial |
 | 1.0.0 | Primul eveniment, cu softul vechi ca rezervă | da |
-| după 1.0 | Mașina de baloane, telefon, sincron cu muzica, licență și perioadă de probă, semnătură digitală, Mac | – |
+| după 1.0 | Telefon, sincron cu muzica, semnătură digitală, Mac | – |
+
+## 7. Varianta comercială (aprobată 30.12.2026)
+Programul înlocuiește LumiDMX la noi și se vinde și altor firme.
+- **Configurație** = un tip de aparat (beam 7R, wash, mașina de baloane...): canalele, ce știe să facă, desenul din simulator, fila din Control live. O face Alex pentru fiecare client; e semnată, ca să nu poată fi modificată, și **vine cu licența** (nu e blocată în aplicație: aparate noi fără versiune nouă).
+- **Licență ONE TIME**, nimic pe abonament. La cumpărare, o configurație gratuită; fiecare în plus se plătește separat. Firma noastră e clientul nr. 1 (configurația 7R). Fără licența unei configurații, aparatul acela nu se poate folosi; cine schimbă aparatele primește configurația nouă și cea veche dispare din program.
+- **Pe câte calculatoare:** ales de Alex pentru fiecare client (de obicei 2). Clientul **își mută singur** licența: o activează pe calculatorul nou (internet o dată), iar cel vechi se dezactivează **doar când se conectează la internet**. **Niciodată după un termen**, fără internet merge oricât; dacă serverul nu răspunde, aplicația merge mai departe. Verificarea se face doar la pornire, niciodată în timpul unui eveniment. Mesajele apar în pagină, fără pop-up. (Decizia lui Alex: mai bine scapă o licență decât să-l sune clienții blocați.)
+- **Evidența clienților** (pentru Alex): caută după numele firmei și vede codul de licență, configurațiile cumpărate, câte calculatoare are voie și care sunt active acum (cu data ultimei activări); poate elibera un calculator. Datele stau pe serverul de activare, nu în depozit.
+- **Setup eveniment → „Aparatele de azi”:** câte un rând pe tip activat (câte bucăți, adrese, unde stau: schelă, case, jos) și bifa **„folosit azi”**: debifat, dispare din Control live și din simulator.
+- **Control live:** doar ce e bifat. Fiecare tip în plus are fila lui (ca Momente, Lumini), cu toate reglajele. Momentele au o parte pentru fiecare tip: implicit urmează culorile momentului, dar se pot regla separat și se salvează în moment. Strobo, blitz, Blackout, tap și secvențele merg pentru toate.
+- **Securitate:** cheia de semnare și unealta de coduri stau doar pe calculatorul lui Alex, niciodată în git. La etapa cu licențele depozitul devine privat.
+- **Sugestie de discutat:** mod de probă fără licență (doar simulator, fără semnal DMX), pentru clienții care vor să încerce.
+- De la Alex, pentru 0.15.0: modelul wash-ului și tabelul lui de canale DMX (poză din manual sau eticheta).
 
 ## 6. De stabilit
 ~~Modelul cutiei DMX~~: generică, „USB DMX 512 V1.0”, recunoscută pe loc (proba din 30.12.2026).
@@ -97,7 +113,7 @@ Beam-urile „230 7R” sunt fabricate de mai multe firme, cu tabele DMX diferit
 Din 0.12.0: **calibrarea culorilor** pe un beam (toate cele 15, apoi butoanele de culoare pe toate 4), strobo lent (1–8 clipiri/s) și blitz rar, Curcubeu și Toate culorile lent, pozițiile fixe pe ring (în special Focus și Lumina pe ring).
 Din 0.13.0: un beam mutat pe altă adresă din aplicație și din meniul lui răspunde; „Găsește-l” clipește beam-ul corect; un beam pus intenționat peste altul nu primește nimic.
 
-**Rămase pentru după probă:** probe de câteva ore pe ambele laptopuri vechi (0.15.0); alte aparate, logo-ul firmei-client, controller MIDI (0.14.0); apoi primul eveniment cu softul vechi ca rezervă (1.0.0).
+**Unde am rămas (30.12.2026, după 0.13.1, urcată cu release):** planul comercial e aprobat (secțiunea 7). **Următorul pas: 0.14.0, fundația pentru tipuri de aparate.** Apoi wash-ul, licențele, activarea online cu evidența clienților.
 
 **Rămas deschis la 21.12.2026, după 0.6.0:**
 - **Momentele (0.7.0, după):** Alex le încearcă și le reglează cu „Salvează în moment”; din 0.8.0 se și șterg, mută și își aleg variantele, în Editare.
