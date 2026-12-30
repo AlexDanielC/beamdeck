@@ -74,7 +74,20 @@ export interface Stare {
   moment: number | null
   /** Lista de momente a fost schimbată de utilizator (ordine, șterse, noi). */
   momente_proprii: boolean
+  /** Efectul pornit cu clic: merge până la al doilea clic. */
+  fixat: Efect | null
+  secvente: Secventa[]
 }
+
+export type Efect = 'strobo' | 'alb' | 'blitz' | 'blitz_tempo'
+export const NUME_EFECT: Record<Efect, string> = { strobo: 'Strobo', alb: 'Strobo alb', blitz: 'Blitz', blitz_tempo: 'Blitz pe tempo' }
+/** Un pas: un efect ținut câteva măsuri (o măsură = 4 bătăi). */
+export interface PasEfect { efect: Efect; masuri: number }
+export interface Secventa { nume: string; pasi: PasEfect[]; modificata: boolean }
+export const MASURI = [1, 2, 4, 8, 16]
+export const PASI_MAX = 8
+/** Secvența care merge: pasul la care a ajuns și cât din ea a trecut (0–1). */
+export interface Rulare { care: number; pas: number; progres: number }
 
 /** Direcții din sală: lateral 0 = în față, plus = dreapta; înălțime 0 = jos, 90 = orizontal, 180 = sus. */
 export interface Zona { stanga: number; dreapta: number; jos: number; sus: number }
@@ -135,6 +148,14 @@ export const mutaMoment = (din: number, la: number) => invoke<Stare>('muta_momen
 export const puneCuloriMoment = (i: number, culori: JocCulori, culoare: number) => invoke<Stare>('pune_culori_moment', { i, culori, culoare })
 export const puneVariante = (i: number, variante: string[]) => invoke<Stare>('pune_variante', { i, variante })
 export const citesteStarea = () => invoke<Stare>('stare')
+export const fixeaza = (efect: Efect | null) => invoke<Stare>('fixeaza', { efect })
+export const pornesteSecventa = (i: number) => invoke<Stare>('porneste_secventa', { i })
+export const opresteEfectele = () => invoke<Stare>('opreste_efectele')
+export const puneTempo = (batai: number) => invoke('pune_tempo', { batai })
+export const rulare = () => invoke<Rulare | null>('rulare')
+export const puneSecventa = (i: number, pasi: PasEfect[]) => invoke<Stare>('pune_secventa', { i, pasi })
+/** Fără argument comută; întoarce dacă fereastra a rămas pe tot ecranul. */
+export const ecranComplet = (da?: boolean) => invoke<boolean>('ecran_complet', { da: da ?? null })
 
 export const stinge = (stins: boolean) => invoke<Stare>('stinge', { stins })
 

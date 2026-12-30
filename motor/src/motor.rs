@@ -1,3 +1,4 @@
+use crate::efecte::{self, Efect, PasEfect, Rulare, Secventa, TEMPO_IMPLICIT};
 use crate::eveniment::Eveniment;
 use crate::jocuri::{Jocuri, PASI};
 use crate::miscare::{clasice, Forma, Importata, Miscare, Mod, PERIOADA};
@@ -70,6 +71,9 @@ pub struct Stare {
     pub moment: Option<usize>,
     /// Lista e a utilizatorului (a adăugat, a șters sau a mutat momente): nu se mai ia din versiunea nouă.
     pub momente_proprii: bool,
+    /// Efectul pornit cu clic pe buton: merge până la al doilea clic.
+    pub fixat: Option<Efect>,
+    pub secvente: Vec<Secventa>,
 }
 
 /// O modificare cerută din interfață; ce lipsește rămâne neschimbat.
@@ -105,8 +109,15 @@ pub struct Motor {
     strobo: f64,
     alb: f64,
     blitz: f64,
-    /// De cât timp e ținut blitzul.
-    blitz_timp: f64,
+    /// Efectul de acum și de cât timp merge (blitzul pulsează de la pornirea lui).
+    efect: Option<Efect>,
+    efect_timp: f64,
+    /// Bătăile piesei, numărate continuu după tempo; bătaia tap-ului cade pe un număr întreg.
+    batai: f64,
+    tempo: f64,
+    tapat: bool,
+    /// Secvența care merge și bătaia la care a pornit.
+    secventa: Option<(usize, f64)>,
     /// După blackout: câte secunde mai stau stinse, cât se întorc la loc.
     pana_aprinde: f64,
     /// De câte secunde nu a atins nimeni nimic.
@@ -189,6 +200,8 @@ impl Motor {
                 momente: Vec::new(),
                 moment: None,
                 momente_proprii: false,
+                fixat: None,
+                secvente: efecte::initiale(),
             },
             profil,
             faza: 0.0,
@@ -197,7 +210,12 @@ impl Motor {
             strobo: 0.0,
             alb: 0.0,
             blitz: 0.0,
-            blitz_timp: 0.0,
+            efect: None,
+            efect_timp: 0.0,
+            batai: 0.0,
+            tempo: TEMPO_IMPLICIT,
+            tapat: false,
+            secventa: None,
             pana_aprinde: 0.0,
             atins: 0.0,
             variat: 0.0,
@@ -297,6 +315,96 @@ impl Motor {
         self.strobo = if strobo { TINUT } else { 0.0 };
         self.alb = if alb { TINUT } else { 0.0 };
         self.blitz = if blitz { TINUT } else { 0.0 };
+    }
+
+    // ---------- Efecte pornite cu clic și secvențe ----------
+
+    /// Pornește sau oprește un efect cu clic; înlocuiește orice alt efect sau secvență.
+    pub fn fixeaza(&mut self, efect: Option<Efect>) {
+        self.atins = 0.0;
+        self.secventa = None;
+        self.stare.fixat = efect;
+    }
+
+    /// A doua apăsare pe aceeași secvență o oprește; alta o înlocuiește.
+    pub fn porneste_secventa(&mut self, i: usize) {
+        self.atins = 0.0;
+        self.stare.fixat = None;
+        if self.secventa.is_some_and(|(c, _)| c == i) || self.stare.secvente.get(i).is_none_or(|s| s.pasi.is_empty()) {
+            self.secventa = None;
+            return;
+        }
+        // După tap, secvența se socotește de la cea mai apropiată bătaie: efectul pornește imediat,
+        // iar schimbările cad pe muzică.
+        let b = self.batai;
+        let inceput = if !self.tapat { b } else if b.fract() < 0.5 { b.floor() } else { b.ceil() };
+        self.secventa = Some((i, inceput));
+    }
+
+    pub fn opreste_efectele(&mut self) {
+        self.stare.fixat = None;
+        self.secventa = None;
+    }
+
+    /// Tempoul bătut cu tap; ultima apăsare a fost chiar acum, deci acum e o bătaie.
+    pub fn pune_tempo(&mut self, batai_pe_minut: f64) {
+        if !(40.0..=250.0).contains(&batai_pe_minut) {
+            return;
+        }
+        self.tempo = batai_pe_minut;
+        self.batai = self.batai.round();
+        self.tapat = true;
+    }
+
+    pub fn rulare(&self) -> Option<Rulare> {
+        let (care, inceput) = self.secventa?;
+        let s = self.stare.secvente.get(care)?;
+        let trecut = self.batai - inceput;
+        Some(Rulare { care, pas: s.pas_la(trecut).unwrap_or(s.pasi.len() - 1), progres: (trecut / s.batai()).clamp(0.0, 1.0) })
+    }
+
+    /// Pașii noi ai unei secvențe, din Editare. Una fără niciun pas nu se poate.
+    pub fn pune_secventa(&mut self, i: usize, pasi: Vec<PasEfect>) {
+        let pasi = efecte::curata(pasi);
+        if pasi.is_empty() {
+            return;
+        }
+        if let Some(s) = self.stare.secvente.get_mut(i) {
+            s.pasi = pasi;
+            s.modificata = true;
+            if self.secventa.is_some_and(|(c, _)| c == i) {
+                self.secventa = None;
+            }
+        }
+    }
+
+    /// Secvențele salvate: ce n-a schimbat utilizatorul vine din versiunea de acum.
+    pub fn pune_secvente(&mut self, salvate: Vec<Secventa>) {
+        for s in &mut self.stare.secvente {
+            if let Some(x) = salvate.iter().find(|x| x.nume == s.nume && x.modificata) {
+                let pasi = efecte::curata(x.pasi.clone());
+                if !pasi.is_empty() {
+                    *s = Secventa { pasi, ..x.clone() };
+                }
+            }
+        }
+    }
+
+    /// Ce efect se vede acum: tasta ținută are întâietate, apoi efectul pornit cu clic, apoi secvența.
+    fn efect_acum(&self) -> Option<Efect> {
+        if self.blitz > 0.0 {
+            Some(Efect::Blitz)
+        } else if self.alb > 0.0 {
+            Some(Efect::Alb)
+        } else if self.strobo > 0.0 {
+            Some(Efect::Strobo)
+        } else if self.stare.fixat.is_some() {
+            self.stare.fixat
+        } else {
+            let (care, inceput) = self.secventa?;
+            let s = self.stare.secvente.get(care)?;
+            s.pas_la(self.batai - inceput).map(|p| s.pasi[p].efect)
+        }
     }
 
     pub fn pune_eveniment(&mut self, e: Eveniment) {
@@ -533,6 +641,7 @@ impl Motor {
         }
         if stins {
             self.pana_aprinde = 0.0;
+            self.opreste_efectele();
         }
         self.stare.stins = stins;
     }
@@ -595,7 +704,15 @@ impl Motor {
         self.strobo = (self.strobo - dt).max(0.0);
         self.alb = (self.alb - dt).max(0.0);
         self.blitz = (self.blitz - dt).max(0.0);
-        self.blitz_timp = if self.blitz > 0.0 { self.blitz_timp + dt } else { 0.0 };
+        self.batai += self.tempo / 60.0 * dt;
+        if let Some((care, inceput)) = self.secventa {
+            if self.stare.secvente.get(care).is_none_or(|s| self.batai - inceput >= s.batai()) {
+                self.secventa = None;
+            }
+        }
+        let efect = self.efect_acum();
+        self.efect_timp = if efect.is_some() && efect == self.efect { self.efect_timp + dt } else { 0.0 };
+        self.efect = efect;
         let k = 1.0 - (-dt / INTRARE).exp();
         for (cheie, x) in &m.reglaje {
             let efect = Forma::din(cheie, &self.importate).map_or(1.0, |f| f.efect_decalaj());
@@ -714,22 +831,34 @@ impl Motor {
             pune(h.frost, if a.frost { mijloc(p.frost.cu) } else { p.frost.fara[0] });
             pune(h.focus, (a.focus * 255.0).round() as u8);
             // Strobo și blitz: peste orice altceva, fără să schimbe nimic din ce era ales.
-            if !self.intunecat() && self.blitz > 0.0 {
-                // Câte o pereche pe rând (1 și 3, apoi 2 și 4), cu strobo rapid și o pulsație care se stinge.
-                let jumatate = 0.30 - 0.22 * jocuri.blitz;
-                let pas = self.blitz_timp / jumatate;
-                let aprins = if self.stare.eveniment.active == 1 { pas as usize % 2 == 0 } else { i % 2 == pas as usize % 2 };
-                pune(h.dimmer, if aprins { (255.0 * (1.0 - 0.6 * pas.fract())).round() as u8 } else { 0 });
-                pune(h.shutter, if aprins { intre(p.shutter.strobo, 0.92) } else { p.shutter.inchis[0] });
-                continue;
-            }
-            if !self.intunecat() && (self.strobo > 0.0 || self.alb > 0.0) {
-                if self.alb > 0.0 {
-                    pune(h.culoare, mijloc(p.culori[0].interval));
+            let efect = if self.intunecat() { None } else { self.efect_acum() };
+            let o_pereche = |pas: f64| if self.stare.eveniment.active == 1 { pas as usize % 2 == 0 } else { i % 2 == pas as usize % 2 };
+            match efect {
+                Some(Efect::Blitz) => {
+                    // Câte o pereche pe rând (1 și 3, apoi 2 și 4), cu strobo rapid și o pulsație care se stinge.
+                    let jumatate = 0.30 - 0.22 * jocuri.blitz;
+                    let pas = self.efect_timp / jumatate;
+                    let aprins = o_pereche(pas);
+                    pune(h.dimmer, if aprins { (255.0 * (1.0 - 0.6 * pas.fract())).round() as u8 } else { 0 });
+                    pune(h.shutter, if aprins { intre(p.shutter.strobo, 0.92) } else { p.shutter.inchis[0] });
+                    continue;
                 }
-                pune(h.dimmer, 255);
-                pune(h.shutter, intre(p.shutter.strobo, jocuri.strobo));
-                continue;
+                Some(Efect::BlitzTempo) => {
+                    // Pe fiecare bătaie, altă pereche: aprinsă în prima jumătate a bătăii, apoi stinsă.
+                    let aprins = o_pereche(self.batai) && self.batai.fract() < 0.5;
+                    pune(h.dimmer, if aprins { (255.0 * (1.0 - self.batai.fract())).round() as u8 } else { 0 });
+                    pune(h.shutter, if aprins { intre(p.shutter.strobo, 0.92) } else { p.shutter.inchis[0] });
+                    continue;
+                }
+                Some(e @ (Efect::Strobo | Efect::Alb)) => {
+                    if e == Efect::Alb {
+                        pune(h.culoare, mijloc(p.culori[0].interval));
+                    }
+                    pune(h.dimmer, 255);
+                    pune(h.shutter, intre(p.shutter.strobo, jocuri.strobo));
+                    continue;
+                }
+                None => {}
             }
             let intensitate = a.intensitate;
             let aprins = !self.intunecat() && intensitate > 0.0;
@@ -1151,6 +1280,89 @@ mod tests {
         assert_eq!(m.cadru()[2], 128, "pulsația scade doar cât s-a cerut");
         m.stinge(true);
         assert_eq!(m.cadru()[2], 0);
+    }
+
+    #[test]
+    fn efect_pornit_cu_clic_ramane_si_tasta_trece_peste_el() {
+        let mut m = motor();
+        m.aplica(&[0, 1, 2, 3], &Schimbare { culoare: Some(3), ..Default::default() });
+        let inainte = m.cadru();
+        m.fixeaza(Some(Efect::Alb));
+        asteapta(&mut m, 5.0);
+        assert_eq!((m.cadru()[0], m.cadru()[2]), (2, 255), "strobo alb, fără să mai confirme fereastra");
+        // Tasta ținută trece peste; când îi dai drumul, revine efectul pornit cu clic.
+        m.tine(true, false, false);
+        assert_eq!(m.cadru()[0], 32);
+        m.tine(false, false, false);
+        assert_eq!(m.cadru()[0], 2);
+        // Alt efect îl înlocuiește; al doilea clic (None) îl oprește.
+        m.fixeaza(Some(Efect::Strobo));
+        assert_eq!(m.cadru()[0], 32);
+        assert!((4..=207).contains(&m.cadru()[1]));
+        m.fixeaza(None);
+        assert_eq!(m.cadru(), inainte);
+        m.fixeaza(Some(Efect::Blitz));
+        m.stinge(true);
+        m.stinge(false);
+        assert_eq!(m.stare().fixat, None, "blackout oprește efectele");
+    }
+
+    #[test]
+    fn secventa_merge_singura_pe_tempo_si_se_opreste() {
+        let mut m = motor();
+        m.aplica(&[0, 1, 2, 3], &Schimbare { culoare: Some(3), ..Default::default() });
+        let inainte = m.cadru();
+        m.pune_tempo(120.0);
+        // „Refren”: Blitz 4 măsuri, Strobo alb 8, Strobo 4 = 64 de bătăi = 32 de secunde la 120.
+        m.porneste_secventa(0);
+        m.pas(DT);
+        assert_eq!(m.rulare().map(|r| r.pas), Some(0));
+        assert_eq!(m.cadru()[1 + 16], 0, "blitz: a doua pereche stinsă la început");
+        asteapta(&mut m, 9.0);
+        assert_eq!(m.rulare().map(|r| r.pas), Some(1));
+        assert_eq!(m.cadru()[0], 2, "strobo alb");
+        asteapta(&mut m, 16.0);
+        assert_eq!(m.rulare().map(|r| r.pas), Some(2));
+        assert_eq!(m.cadru()[0], 32, "strobo clasic, culoarea rămâne");
+        asteapta(&mut m, 7.5);
+        assert_eq!(m.rulare(), None, "s-a terminat singură");
+        assert_eq!(m.cadru(), inainte);
+        // A doua apăsare o oprește; un clic pe un efect o înlocuiește.
+        m.porneste_secventa(2);
+        assert!(m.rulare().is_some());
+        m.porneste_secventa(2);
+        assert_eq!(m.rulare(), None);
+        m.porneste_secventa(1);
+        m.fixeaza(Some(Efect::Strobo));
+        assert_eq!(m.rulare(), None);
+    }
+
+    #[test]
+    fn blitz_pe_tempo_schimba_perechea_pe_fiecare_bataie() {
+        let mut m = motor();
+        m.pune_tempo(120.0);
+        m.fixeaza(Some(Efect::BlitzTempo));
+        let aprinse = |m: &Motor| [0, 16, 32, 48].map(|b| m.cadru()[b + 2] > 0);
+        m.pas(0.05);
+        assert_eq!(aprinse(&m), [true, false, true, false]);
+        asteapta(&mut m, 0.3);
+        assert_eq!(aprinse(&m), [false; 4], "stinse în a doua jumătate a bătăii");
+        asteapta(&mut m, 0.25);
+        assert_eq!(aprinse(&m), [false, true, false, true]);
+    }
+
+    #[test]
+    fn secventele_se_editeaza_si_se_pastreaza() {
+        let mut m = motor();
+        m.pune_secventa(1, vec![PasEfect { efect: Efect::Strobo, masuri: 3 }, PasEfect { efect: Efect::Blitz, masuri: 99 }]);
+        assert_eq!(m.stare().secvente[1].pasi.iter().map(|p| p.masuri).collect::<Vec<_>>(), [2, 16]);
+        m.pune_secventa(1, vec![]);
+        assert_eq!(m.stare().secvente[1].pasi.len(), 2, "o secvență fără pași nu se poate");
+        let salvate = m.stare().secvente.clone();
+        let mut n = motor();
+        n.pune_secvente(salvate);
+        assert_eq!(n.stare().secvente, m.stare().secvente);
+        assert_eq!(n.stare().secvente[0], efecte::initiale()[0], "cea neatinsă vine din versiunea nouă");
     }
 
     #[test]

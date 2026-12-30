@@ -9,11 +9,14 @@
   import type { ActiuniMomente } from './Momente.svelte'
   import Panou from './Panou.svelte'
   import Tinut from './Tinut.svelte'
+  import Secvente from './Secvente.svelte'
+  import EditareSecventa from './EditareSecventa.svelte'
   import Reglaj from './Reglaj.svelte'
   import {
     alegeCutia, alegeMoment, aplica, ascultaCutia, citeste, inaltimi, insereazaMoment, joaca, puneCuloriMoment, misca, mutaMoment, porneste, puneEveniment, puneVariante,
     redenumesteMoment, reseteazaPozitiile, salveazaMoment, citesteStarea, stergeMoment, stinge, tine,
-    type Aparat, type Eveniment as DateEveniment, type Jocuri, type Miscare, type Profil, type Stare, type StareCutie,
+    ecranComplet, fixeaza, opresteEfectele, pornesteSecventa, puneSecventa, rulare,
+    type Aparat, type Efect, type Rulare, type Eveniment as DateEveniment, type Jocuri, type Miscare, type Profil, type Stare, type StareCutie,
   } from './motor'
   import type { Intrebare } from './ghid'
   import { Scena } from './scena'
@@ -174,6 +177,33 @@
   })
   const daDrumul = () => { strobo = alb = blitz = false }
 
+  // ---------- Pornite cu clic și secvențele de efecte (Q W E R) ----------
+  /** Clic pe efectul pornit îl oprește; pe altul, îl înlocuiește. */
+  const comuta = (e: Efect) => { cere(fixeaza(stare!.fixat === e ? null : e)); urmareste() }
+  let rul = $state.raw<Rulare | null>(null)
+  let deEditat = $state<number | null>(null)
+  let ceasRulare: ReturnType<typeof setInterval> | undefined
+  /** Cât merge o secvență, fereastra întreabă des unde a ajuns, ca să arate progresul. */
+  async function urmareste() {
+    clearInterval(ceasRulare)
+    rul = await rulare()
+    if (rul) ceasRulare = setInterval(async () => { rul = await rulare(); if (!rul) clearInterval(ceasRulare) }, 100)
+  }
+  async function pornesteSecv(i: number) { await cere(pornesteSecventa(i)); urmareste() }
+  async function opresteTot() { await cere(opresteEfectele()); urmareste() }
+  $effect(() => { if (!editare) deEditat = null })
+
+  // ---------- Ecran complet: F11 intră și iese; Esc oprește întâi efectele, apoi iese ----------
+  let ecran = $state(false)
+  const comutaEcran = async (da?: boolean) => { ecran = await ecranComplet(da) }
+  function tastaEcran(e: KeyboardEvent) {
+    if (e.key === 'F11') { e.preventDefault(); comutaEcran() }
+    else if (e.key === 'Escape' && !ajutor && deEditat === null) {
+      if (stare?.fixat || rul) opresteTot()
+      else if (ecran) comutaEcran(false)
+    }
+  }
+
   // ---------- Ajutor: duce la butonul despre care e vorba și îl face să clipească ----------
   let bula = $state<{ text: string; left: number; top?: number; bottom?: number } | null>(null)
   let clipesc: HTMLElement[] = []
@@ -216,11 +246,11 @@
   }
 </script>
 
-<svelte:window onblur={daDrumul} onkeydown={tastaMoment} onpointerdown={() => { if (bula) gataBula() }} />
+<svelte:window onblur={daDrumul} onkeydown={(e) => { tastaMoment(e); tastaEcran(e) }} onpointerdown={() => { if (bula) gataBula() }} />
 
 {#if stare && profil && primul && limite}
-  <Antet {cutie} stins={stare.stins} {pagina} alegePagina={(p) => { pagina = p; gataBula() }} stinge={() => cere(stinge(!stare!.stins))}
-    bind:simulator bind:tema bind:ajutor />
+  <Antet {cutie} stins={stare.stins} {pagina} alegePagina={(p) => { pagina = p; gataBula() }} stinge={() => { cere(stinge(!stare!.stins)); setTimeout(urmareste, 50) }}
+    {ecran} {comutaEcran} bind:simulator bind:tema bind:ajutor />
   {#if ajutor}<Ajutor inchide={() => (ajutor = false)} arata={arataGhid} />{/if}
 
   {#if pagina === 'aparate'}<Aparate {profil} aparate={stare.aparate.slice(0, active)} {cutie} />{:else}
@@ -235,10 +265,17 @@
           </button>
         {/each}
         <button class="beam toate" aria-pressed={toate} onclick={() => (alese = [...Array(active).keys()])}>Toate</button>
-        <Tinut nume="Strobo" tasta=" " eticheta="Space" apasat={strobo} pune={(da) => (strobo = da)} ghid="tinut" />
-        <Tinut nume="Strobo alb" tasta="Shift" eticheta="Shift" apasat={alb} pune={(da) => (alb = da)} ghid="tinut" />
-        <Tinut nume="Blitz" tasta="Control" eticheta="Ctrl" apasat={blitz} pune={(da) => (blitz = da)} ghid="tinut" />
       </div>
+      <div class="efecte" role="group" aria-label="Efecte și secvențe">
+        <Tinut nume="Strobo" tasta=" " eticheta="Space" apasat={strobo} fixat={stare.fixat === 'strobo'} pune={(da) => (strobo = da)} comuta={() => comuta('strobo')} ghid="tinut" />
+        <Tinut nume="Strobo alb" tasta="Shift" eticheta="Shift" apasat={alb} fixat={stare.fixat === 'alb'} pune={(da) => (alb = da)} comuta={() => comuta('alb')} ghid="tinut" />
+        <Tinut nume="Blitz" tasta="Control" eticheta="Ctrl" apasat={blitz} fixat={stare.fixat === 'blitz'} pune={(da) => (blitz = da)} comuta={() => comuta('blitz')} ghid="tinut" />
+        <span class="despartitor" aria-hidden="true"></span>
+        <Secvente secvente={stare.secvente} {rul} {editare} {deEditat} porneste={pornesteSecv} editeaza={(i) => (deEditat = i)} />
+      </div>
+      {#if editare && deEditat !== null && pagina === 'lumini'}
+        <EditareSecventa secventa={stare.secvente[deEditat]} pune={(pasi) => cere(puneSecventa(deEditat!, pasi))} inchide={() => (deEditat = null)} />
+      {/if}
       {#if pagina === 'lumini'}
         <Panou {profil} miscare={stare.miscare} jocuri={stare.jocuri} clasice={stare.importate} momente={stare.momente} moment={stare.moment}
           {puneMiscarea} {puneJocurile} {actiuni} bind:editare bind:fila bind:strat />
@@ -292,6 +329,8 @@
   .simulator :global(canvas) { display: block; }
 
   .beamuri { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+  .efecte { display: grid; grid-template-columns: repeat(3, 1fr) 1px repeat(4, 1.15fr); gap: 8px; min-height: 54px; }
+  .despartitor { background: var(--linie); margin: 6px 0; }
   /* Fără simulator, reglajele primesc tot ecranul. */
   main.fara { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .fara aside { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 32px; align-content: start; }

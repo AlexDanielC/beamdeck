@@ -12,7 +12,7 @@ BeamDeck DMX transformă fiecare moment al evenimentului într-o singură comand
 
 [Istoricul versiunilor](CHANGELOG.md) · [Planul și deciziile](PLAN.md)
 
-**Cuprins:** [Prezentare generală](#prezentare-generală) · [Interfața](#interfața) · [Momentele](#momentele) · [Funcționare autonomă](#funcționare-autonomă) · [Editarea momentelor](#editarea-momentelor) · [Mișcări](#mișcări) · [Culori](#culori) · [Efecte de lumină, strobo și blitz](#efecte-de-lumină-strobo-și-blitz) · [Blackout](#blackout) · [Panoul de reglaje](#panoul-de-reglaje) · [Setup eveniment](#setup-eveniment) · [DMX și teste](#dmx-și-teste) · [Ajutor integrat](#ajutor-integrat) · [Comenzi rapide](#comenzi-rapide) · [Fiabilitate și siguranță](#fiabilitate-și-siguranță) · [Pentru dezvoltare](#pentru-dezvoltare)
+**Cuprins:** [Prezentare generală](#prezentare-generală) · [Interfața](#interfața) · [Momentele](#momentele) · [Funcționare autonomă](#funcționare-autonomă) · [Editarea momentelor](#editarea-momentelor) · [Mișcări](#mișcări) · [Culori](#culori) · [Efecte de lumină, strobo și blitz](#efecte-de-lumină-strobo-și-blitz) · [Secvențe de efecte](#secvențe-de-efecte) · [Blackout](#blackout) · [Panoul de reglaje](#panoul-de-reglaje) · [Setup eveniment](#setup-eveniment) · [DMX și teste](#dmx-și-teste) · [Ajutor integrat](#ajutor-integrat) · [Comenzi rapide](#comenzi-rapide) · [Fiabilitate și siguranță](#fiabilitate-și-siguranță) · [Pentru dezvoltare](#pentru-dezvoltare)
 
 ---
 
@@ -39,7 +39,8 @@ Interfața este organizată pe patru zone:
    - comenzile secundare: afișarea simulatorului (cubul), tema întunecată sau deschisă (comutatorul lună/soare) și **Ajutor**.
 2. **Simulatorul 3D:** scena cu aparatele pe schelă, într-o vizualizare fidelă a semnalului transmis. Capetele accelerează și frânează ca aparatele reale. Sub simulator se află:
    - **Beam 1–4 și Toate:** aparatele controlate. Indicatorul fiecăruia arată culoarea curentă.
-   - **Strobo, Strobo alb și Blitz:** efecte active doar cât sunt menținute apăsate.
+   - **Strobo, Strobo alb și Blitz:** de la tastatură, active cât tasta e menținută; cu un clic, rămân pornite până la al doilea clic.
+   - **Secvențele de efecte (Q W E R):** jocuri de strobo și blitz care rulează singure pe tempoul piesei.
 3. **Panoul de control:** filele **Momente**, **Mișcare**, **Culori** și **Lumini**. Un indicator marchează filele cu efecte active.
 4. **Panoul de reglaje:** culoare, intensitate, direcție, gobo, prismă, difuz și claritate, pentru aparatele selectate.
 
@@ -143,12 +144,27 @@ Fila **Lumini** conține efectele de intensitate: **Aprinse** (fără efect), **
 
 ![Fila Lumini](docs/capturi/06-lumini.png)
 
-**Strobo, Strobo alb și Blitz** sunt active doar cât sunt menținute apăsate, din interfață sau de la tastatură:
-- **Space:** strobo, în culoarea curentă;
-- **Shift:** strobo alb;
-- **Ctrl:** blitz, aparatele alternativ, câte două.
+**Strobo, Strobo alb și Blitz** funcționează în două feluri:
+- **De la tastatură**, sunt active doar cât tasta e menținută: **Space** pentru strobo în culoarea curentă, **Shift** pentru strobo alb, **Ctrl** pentru blitz (aparatele alternativ, câte două). Dacă fereastra își pierde focusul, efectul se oprește.
+- **Cu un clic pe buton**, efectul rămâne pornit, iar butonul pulsează; un al doilea clic îl oprește. Rulează un singur efect odată: un clic pe alt efect îl înlocuiește direct. O tastă menținută are prioritate, iar la eliberare revine efectul pornit cu clic.
 
-Dacă fereastra aplicației își pierde focusul, efectele se opresc automat.
+**Esc** și **Blackout** opresc orice efect sau secvență.
+
+## Secvențe de efecte
+Pentru momentele energice (prerefren, refren, drop), secvențele înlănțuie automat efectele, fără ca operatorul să rămână la tastatură. Fiecare secvență este o listă de pași, fiecare cu un efect și o durată în măsuri; la final, secvența se oprește și rămâne momentul curent.
+
+| Tasta | Secvența | Pași |
+|---|---|---|
+| **Q** | Refren | Blitz 4 măsuri → Strobo alb 8 → Strobo 4 |
+| **W** | Drop | Strobo alb 4 → Blitz pe tempo 4 |
+| **E** | Blitz pe tempo | Blitz pe tempo 8 |
+| **R** | Final de piesă | Strobo 2 → Strobo alb 2 → Blitz 4 |
+
+- Durata urmează **tempoul bătut cu T** (implicit 128 BPM); după tap, schimbările de pas cad pe bătaie.
+- **Blitz pe tempo** aprinde câte o pereche de aparate pe fiecare bătaie a piesei.
+- Butonul secvenței arată pasul curent și o bară de progres; a doua apăsare o oprește, iar altă secvență sau un efect o înlocuiește.
+- Secvențele rulează în motorul aplicației, deci sincronizarea rămâne exactă și pe calculatoare modeste.
+- În modul **Editare**, un clic pe secvență deschide pașii ei: efectul și durata (1, 2, 4, 8 sau 16 măsuri) fiecărui pas, cu până la 8 pași.
 
 ## Blackout
 Comanda **BLACKOUT** stinge instantaneu toate aparatele:
@@ -208,6 +224,9 @@ La selectarea unei întrebări, aplicația navighează direct la comanda respect
 | **Space** (menținut) | Strobo |
 | **Shift** (menținut) | Strobo alb |
 | **Ctrl** (menținut) | Blitz |
+| **Q W E R** | Pornește sau oprește secvențele de efecte |
+| **Esc** | Oprește efectele și secvențele; apoi iese din ecranul complet |
+| **F11** | Ecran complet (fără bara de activități Windows) |
 | **T** | Tap tempo |
 | **Alt** (pe Direcție) | Poziționare liberă; cu săgețile, pași fini |
 

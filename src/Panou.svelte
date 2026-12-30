@@ -4,7 +4,7 @@
   import JocuriLumini from './JocuriLumini.svelte'
   import Miscari from './Miscari.svelte'
   import Momente, { type ActiuniMomente } from './Momente.svelte'
-  import { IMPORT, type DespreImport, type Jocuri, type Miscare, type Moment, type Profil, type Reglaje } from './motor'
+  import { IMPORT, puneTempo, type DespreImport, type Jocuri, type Miscare, type Moment, type Profil, type Reglaje } from './motor'
 
   type Strat = 'miscare' | 'culori' | 'lumini'
   let { profil, miscare, jocuri, clasice, momente, moment, puneMiscarea, puneJocurile, actiuni, editare = $bindable(), fila = $bindable(), strat = $bindable() }: {
@@ -60,6 +60,8 @@
     // Primele două apăsări nu ajung pentru un ritm sigur.
     if (apasari.length < 3) return
     tempo = 60000 / ((acum - apasari[0]) / (apasari.length - 1))
+    // Secvențele de efecte merg și ele pe tempoul ăsta, cu bătaia pe ultima apăsare.
+    puneTempo(tempo)
     const v: Partial<Record<Strat, number>> = {}
     for (const [s, n] of urmeaza) if (n) v[s] = tempo / (merge(s, n) ? n : batai(s)[3])
     puneViteze(v)

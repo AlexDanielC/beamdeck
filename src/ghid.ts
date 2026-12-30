@@ -34,7 +34,11 @@ export const GHID: { grup: string; intrebari: Intrebare[] }[] = [
     grup: 'În timpul petrecerii',
     intrebari: [
       { intrebare: 'Cum dau strobo sau blitz?', pagina: 'lumini', tinte: g('tinut'),
-        raspuns: 'Ține apăsat Space pentru strobo, Shift pentru strobo alb și Ctrl pentru blitz. Merg doar cât ții apăsat.' },
+        raspuns: 'Cu tastele: ține Space pentru strobo, Shift pentru strobo alb, Ctrl pentru blitz; merg doar cât ții apăsat. Cu clic pe buton, efectul rămâne pornit până la al doilea clic (sau Esc).' },
+      { intrebare: 'Cum fac un joc de strobo și blitz fără să stau pe tastatură?', pagina: 'lumini', tinte: g('secvente'),
+        raspuns: 'Folosește secvențele: Q, W, E, R sau clic pe ele. Merg singure pe tempoul bătut cu T (de exemplu blitz, apoi strobo alb, apoi strobo) și se opresc la final. A doua apăsare sau Esc le oprește.' },
+      { intrebare: 'Cum schimb pașii unei secvențe?', pagina: 'lumini', fila: 'momente', tinte: g('secvente'),
+        raspuns: 'Apasă „Editează momentele”, apoi clic pe secvență: alegi efectul și câte măsuri ține fiecare pas, adaugi sau scoți pași.' },
       { intrebare: 'Cum sting tot, repede?', tinte: g('blackout'),
         raspuns: 'Blackout: totul se stinge, mișcările stau pe pauză și beam-urile se așază drepte. „Aprinde la loc” le întoarce exact unde erau.' },
       { intrebare: 'Cum aduc beam-urile în față, pe ring?', pagina: 'lumini', tinte: g('reseteaza'),
@@ -69,6 +73,8 @@ export const GHID: { grup: string; intrebari: Intrebare[] }[] = [
         raspuns: 'Pagina „DMX și teste”: ce cutie a găsit programul, aprinderea lămpilor și testul pe fiecare beam.' },
       { intrebare: 'Laptopul e slab. Pot ascunde simulatorul?', tinte: g('simulator'),
         raspuns: 'Da: butonul cu cubul, din dreapta sus. Luminile merg la fel, doar desenul 3D nu se mai face, iar reglajele primesc tot ecranul.' },
+      { intrebare: 'Cum pun programul pe tot ecranul?', tinte: g('ecran'),
+        raspuns: 'Apasă F11 sau butonul cu colțurile, din dreapta sus: dispare bara Windows și rămâne doar BeamDeck. Ieși tot cu F11 sau cu Esc.' },
     ],
   },
 ]

@@ -1,5 +1,14 @@
 # Istoricul versiunilor
 
+## 0.11.0 – 30.12.2026
+Jocuri de strobo și blitz fără mâna pe tastatură.
+- **Strobo, Strobo alb și Blitz cu clic rămân pornite**, iar butonul pulsează; al doilea clic le oprește. De la tastatură (Space, Shift, Ctrl) merg tot doar cât ții tasta. Merge un singur efect odată: clic pe altul îl înlocuiește direct. O tastă ținută trece peste efectul pornit, iar când îi dai drumul, revine el.
+- **Secvențe de efecte**, pe tastele **Q W E R** sau cu clic: pași de strobo, strobo alb, blitz și **blitz pe tempo** (câte o pereche pe fiecare bătaie), fiecare ținut câteva măsuri. Merg singure pe tempoul bătut cu T (128 BPM fără tap), cu schimbările pe bătaie, și se opresc la final. Pe buton se vede pasul și o bară de progres.
+- Patru secvențe de pornire: Refren, Drop, Blitz pe tempo, Final de piesă. **Pașii se schimbă din Editare** (clic pe secvență): efectul, 1–16 măsuri, până la 8 pași.
+- **Esc** oprește orice efect sau secvență; **Blackout** la fel.
+- **Ecran complet cu F11** (sau butonul cu colțurile, din dreapta sus): dispare bara Windows. Se iese cu F11 sau Esc.
+- Bara de sus se strânge puțin pe ecranele de 1366 px, ca meniul să nu atingă Blackout.
+
 ## 0.10.1 – 30.12.2026
 După prima probă pe beam-urile reale.
 - **Gobo-urile sunt desenate după pozele de pe beam-urile noastre**, atât pe butoane, cât și în simulator.

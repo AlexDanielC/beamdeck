@@ -5,11 +5,13 @@
   import { textCutie, type StareCutie } from './motor'
 
   type Pagina = 'lumini' | 'eveniment' | 'aparate'
-  let { cutie, stins, pagina, alegePagina, stinge, simulator = $bindable(), tema = $bindable(), ajutor = $bindable() }: {
+  let { cutie, stins, pagina, alegePagina, stinge, ecran, comutaEcran, simulator = $bindable(), tema = $bindable(), ajutor = $bindable() }: {
     cutie: StareCutie; stins: boolean; pagina: Pagina
     alegePagina: (p: Pagina) => void
     stinge: () => void
     simulator: boolean; tema: string; ajutor: boolean
+    /** Fereastra e pe tot ecranul (F11). */
+    ecran: boolean; comutaEcran: () => void
   } = $props()
 
   const PAGINI: { p: Pagina; nume: string; desen: string; ajutor: string }[] = [
@@ -55,6 +57,13 @@
   </button>
 
   <div class="unelte">
+    <button class="icon" aria-pressed={ecran} data-ghid="ecran" onclick={() => comutaEcran()}
+      title={ecran ? 'Ieși din ecranul complet (F11 sau Esc)' : 'Ecran complet, fără bara Windows (F11)'}
+      aria-label={ecran ? 'Ieși din ecranul complet' : 'Ecran complet'}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        {#if ecran}<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />{:else}<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />{/if}
+      </svg>
+    </button>
     <button class="icon" aria-pressed={simulator} style:visibility={pagina === 'aparate' ? 'hidden' : undefined}
       title={simulator ? 'Ascunde simulatorul (pentru laptopurile slabe)' : 'Arată simulatorul'}
       aria-label={simulator ? 'Ascunde simulatorul' : 'Arată simulatorul'} data-ghid="simulator" onclick={() => (simulator = !simulator)}>
@@ -142,4 +151,13 @@
   .buton-tema { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); transition: translate 0.18s ease; }
   .tema[aria-checked='true'] .buton-tema { translate: 30px; }
   .tema:hover { box-shadow: inset 0 0 0 1px var(--sant); }
+
+  /* Pe laptopurile cu ecran îngust (1366 px), totul se strânge puțin ca meniul să nu atingă Blackout. */
+  @media (max-width: 1500px) {
+    header { gap: 10px; padding: 0 12px; }
+    nav button { padding: 0 10px 0 9px; gap: 6px; }
+    .blackout { width: 158px; }
+    .unelte { gap: 2px; padding-left: 8px; }
+    .ajutor { padding: 0 8px; }
+  }
 </style>

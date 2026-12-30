@@ -5,7 +5,7 @@ mod cutie;
 mod lumidmx;
 
 use cutie::{Preferinta, StareCutie};
-use motor::{Cadru, Eveniment, JocCulori, Jocuri, Miscare, Moment, Motor, Profil, Schimbare, Stare, CADRE_PE_SECUNDA};
+use motor::{Cadru, Efect, Eveniment, JocCulori, Jocuri, Miscare, Moment, Motor, PasEfect, Profil, Rulare, Schimbare, Secventa, Stare, CADRE_PE_SECUNDA};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -21,6 +21,7 @@ const EVENIMENT: &str = "eveniment.json";
 const MISCARI: &str = "miscari.json";
 const JOCURI: &str = "jocuri.json";
 const MOMENTE: &str = "momente.json";
+const SECVENTE: &str = "secvente.json";
 
 /// Momentele, cu cel pornit ultima dată: după o repornire, luminile revin pe el.
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -95,6 +96,55 @@ fn joaca(comun: State<Comun>, jocuri: Jocuri) -> Stare {
 #[tauri::command]
 fn tine(comun: State<Comun>, strobo: bool, alb: bool, blitz: bool) {
     blocheaza(&comun.motor).tine(strobo, alb, blitz);
+}
+
+/// Ecran complet: fără bara de activități Windows, doar BeamDeck. Întoarce starea nouă.
+#[tauri::command]
+fn ecran_complet(fereastra: tauri::WebviewWindow, da: Option<bool>) -> bool {
+    let acum = fereastra.is_fullscreen().unwrap_or(false);
+    let vreau = da.unwrap_or(!acum);
+    if vreau != acum {
+        let _ = fereastra.set_fullscreen(vreau);
+    }
+    vreau
+}
+
+#[tauri::command]
+fn fixeaza(comun: State<Comun>, efect: Option<Efect>) -> Stare {
+    let mut m = blocheaza(&comun.motor);
+    m.fixeaza(efect);
+    m.stare().clone()
+}
+
+#[tauri::command]
+fn porneste_secventa(comun: State<Comun>, i: usize) -> Stare {
+    let mut m = blocheaza(&comun.motor);
+    m.porneste_secventa(i);
+    m.stare().clone()
+}
+
+#[tauri::command]
+fn opreste_efectele(comun: State<Comun>) -> Stare {
+    let mut m = blocheaza(&comun.motor);
+    m.opreste_efectele();
+    m.stare().clone()
+}
+
+#[tauri::command]
+fn pune_tempo(comun: State<Comun>, batai: f64) {
+    blocheaza(&comun.motor).pune_tempo(batai);
+}
+
+#[tauri::command]
+fn rulare(comun: State<Comun>) -> Option<Rulare> {
+    blocheaza(&comun.motor).rulare()
+}
+
+#[tauri::command]
+fn pune_secventa(comun: State<Comun>, i: usize, pasi: Vec<PasEfect>) -> Stare {
+    let mut m = blocheaza(&comun.motor);
+    m.pune_secventa(i, pasi);
+    m.stare().clone()
 }
 
 #[tauri::command]
@@ -240,6 +290,7 @@ fn bucla_salvare(comun: Comun, folder: PathBuf) {
             Miscare { pornita: false, ..s.miscare.clone() },
             s.jocuri.clone().opreste(),
             Momente { momente: s.momente.clone(), moment: s.moment, proprii: s.momente_proprii },
+            s.secvente.clone(),
         )
     };
     let mut salvat = de_salvat();
@@ -257,6 +308,9 @@ fn bucla_salvare(comun: Comun, folder: PathBuf) {
         }
         if acum.3 != salvat.3 && scrie(&folder.join(MOMENTE), &acum.3).is_ok() {
             salvat.3 = acum.3;
+        }
+        if acum.4 != salvat.4 && scrie(&folder.join(SECVENTE), &acum.4).is_ok() {
+            salvat.4 = acum.4;
         }
     }
 }
@@ -352,6 +406,9 @@ fn main() {
                         m.alege_moment(i);
                     }
                 }
+                if let Some(s) = citeste::<Vec<Secventa>>(&folder.join(SECVENTE)) {
+                    blocheaza(&comun.motor).pune_secvente(s);
+                }
                 let pentru_salvare = comun.clone();
                 std::thread::Builder::new()
                     .name("salvare".into())
@@ -373,7 +430,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             porneste, aplica, misca, stinge, porneste_test, canal_test, opreste_test, lampa, alege_cutia, lista_usb,
             pune_eveniment, arata, joaca, tine, reseteaza_pozitiile, alege_moment, salveaza_moment,
-            redenumeste_moment, stare, sterge_moment, insereaza_moment, muta_moment, pune_variante, pune_culori_moment
+            redenumeste_moment, stare, sterge_moment, insereaza_moment, muta_moment, pune_variante, pune_culori_moment,
+            ecran_complet, fixeaza, porneste_secventa, opreste_efectele, pune_tempo, rulare, pune_secventa
         ])
         .run(tauri::generate_context!())
         .expect("pornirea ferestrei");

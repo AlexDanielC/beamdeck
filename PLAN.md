@@ -70,8 +70,9 @@ Beam-urile „230 7R” sunt fabricate de mai multe firme, cu tabele DMX diferit
 | 0.8.0 ✅ | Modul Editare (șterge, mută, variante; PIN-ul scos în 0.8.1), momente noi, Ajutorul cu evidențiere | nu |
 | 0.9.0 ✅ | Interfață: bara de sus refăcută (Control live, Setup eveniment, DMX și teste; Blackout mereu evidențiat), simulator cu mișcarea motoarelor | nu |
 | 0.10.0 ✅ | Identitatea: numele BeamDeck DMX, sigla și logo-ul din branding kit (Desktop\BeamDeck_Brand_Kit) | nu |
-| 0.11.0 | Adăugarea altor aparate, logo-ul firmei, controller MIDI | parțial |
-| 0.12.0 | Probe de câteva ore, pe ambele laptopuri vechi | **da** |
+| 0.11.0 ✅ | Efecte cu clic (rămân pornite), secvențe de efecte pe tempo (Q W E R, editabile), ecran complet F11; după prima probă: gobo-uri reale, focus/difuz reparat (0.10.1) | da, la proba următoare |
+| 0.12.0 | Adăugarea altor aparate, logo-ul firmei, controller MIDI | parțial |
+| 0.13.0 | Probe de câteva ore, pe ambele laptopuri vechi | **da** |
 | 1.0.0 | Primul eveniment, cu softul vechi ca rezervă | da |
 | după 1.0 | Mașina de baloane, telefon, sincron cu muzica, licență și perioadă de probă, semnătură digitală, Mac | – |
 
@@ -90,9 +91,9 @@ Modelul cutiei DMX (probabil una generică, fără marcă).
 7. **Lăsat singur:** un moment pornit 15–20 de minute fără atingere: variază după 10 minute, laptopul nu adoarme.
 8. **Gobo-urile:** se fotografiază cele reale și se înlocuiesc desenele inventate din program.
 
-**De verificat la proba următoare (0.10.1):** cu un gobo pe perete, sliderul Claritate (focus) trebuie să facă imaginea clară/neclară pe toată plaja; butonul Difuz trebuie să facă diferență mare (pornit = ceață, oprit = imagine clară).
+**De verificat la proba următoare (0.10.1):** cu un gobo pe perete, sliderul Claritate (focus) trebuie să facă imaginea clară/neclară pe toată plaja; butonul Difuz trebuie să facă diferență mare (pornit = ceață, oprit = imagine clară). Din 0.11.0: secvențele Q W E R pe beam-uri, cu tap pe o piesă (blitz pe tempo pe bătăi), strobo/blitz cu clic.
 
-**Rămase pentru după probă:** ecran complet cu F11 și ieșire cu ESC, ascunzând bara de activități (la următoarea actualizare, cerut 26.12.2026); probe de câteva ore pe ambele laptopuri vechi (0.12.0); alte aparate, logo-ul firmei-client, controller MIDI (0.11.0); apoi primul eveniment cu softul vechi ca rezervă (1.0.0).
+**Rămase pentru după probă:** probe de câteva ore pe ambele laptopuri vechi (0.13.0); alte aparate, logo-ul firmei-client, controller MIDI (0.12.0); apoi primul eveniment cu softul vechi ca rezervă (1.0.0).
 
 **Rămas deschis la 21.12.2026, după 0.6.0:**
 - **Momentele (0.7.0, după):** Alex le încearcă și le reglează cu „Salvează în moment”; din 0.8.0 se și șterg, mută și își aleg variantele, în Editare.
