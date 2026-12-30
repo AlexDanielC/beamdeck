@@ -80,7 +80,7 @@ Beam-urile „230 7R” sunt fabricate de mai multe firme, cu tabele DMX diferit
 | 0.17.0 | **Activarea online și evidența clienților:** serverul de activare, mutarea singură pe alt calculator, pagina de evidență | nu |
 | apoi | Mașina de baloane (configurație), logo-ul firmei-client, controller MIDI, probe de câteva ore pe ambele laptopuri vechi | parțial |
 | 1.0.0 | Primul eveniment, cu softul vechi ca rezervă | da |
-| după 1.0 | Telefon, sincron cu muzica, semnătură digitală, Mac | – |
+| după 1.0 | Telecomanda pe telefon (secțiunea 8), sincron cu muzica, semnătură digitală, Mac | – |
 
 ## 7. Varianta comercială (aprobată 30.12.2026)
 Programul înlocuiește LumiDMX la noi și se vinde și altor firme.
@@ -93,6 +93,15 @@ Programul înlocuiește LumiDMX la noi și se vinde și altor firme.
 - **Securitate:** cheia de semnare și unealta de coduri stau doar pe calculatorul lui Alex, niciodată în git. La etapa cu licențele depozitul devine privat.
 - **Sugestie de discutat:** mod de probă fără licență (doar simulator, fără semnal DMX), pentru clienții care vor să încerce.
 - De la Alex, pentru 0.15.0: modelul wash-ului și tabelul lui de canale DMX (poză din manual sau eticheta).
+
+## 8. Telecomanda pe telefon (aleasă 30.12.2026, după 1.0)
+Opțională; telefonul e doar o telecomandă a aplicației de pe laptop, care trimite în continuare semnalul la lumini.
+- **În browser, cu cod QR:** pe laptop apeși „Telefon”, apare un cod QR; îl scanezi și se deschide telecomanda. Nimic de instalat, fără App Store / Google Play; se poate pune pe ecranul principal ca o aplicație. Merge la fel pe iPhone și Android.
+- **Pe Wi-Fi local, fără internet.** Wi-Fi-ul sălii nu e de încredere, așa că laptopul poate face el rețeaua (Hotspot mobil din Windows, aplicația ajută la pornire); variantă sigură: un router mic de voiaj lângă laptop. Nu Bluetooth (rază mică, împerechere grea), nu prin internet (lipsă la evenimente, întârziere).
+- **Pe telefon doar comenzile de petrecere:** momente, Blackout, strobo/blitz, secvențe Q W E R, tap, intensitate, culori, poziții fixe, pentru toate tipurile de aparate. Setup eveniment, calibrarea și testele rămân pe laptop.
+- **Siguranță:** comandă doar telefonul care a scanat codul QR (invitații din aceeași rețea nu pot face nimic). Dacă legătura cade, luminile merg mai departe, iar un strobo ținut pe telefon se oprește singur. Laptopul are ultimul cuvânt; ce se apasă pe unul se vede pe celălalt.
+- **Idei pentru mai târziu:** mai multe telefoane odată (de exemplu DJ-ul doar cu strobo, blitz și tap), tabletă cu butoane mai mari, aplicație în magazine doar la cerere (Tauri poate face și aplicații de telefon).
+- De stabilit atunci: opțiune plătită separat (ca o configurație) sau inclusă.
 
 ## 6. De stabilit
 ~~Modelul cutiei DMX~~: generică, „USB DMX 512 V1.0”, recunoscută pe loc (proba din 30.12.2026).
