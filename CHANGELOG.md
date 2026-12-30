@@ -1,5 +1,11 @@
 # Istoricul versiunilor
 
+## 0.10.1 – 30.12.2026
+După prima probă pe beam-urile reale.
+- **Gobo-urile sunt desenate după pozele de pe beam-urile noastre**, atât pe butoane, cât și în simulator.
+- Roata are **12 gobo-uri**, nu 17 cum scria în manual (de la al 13-lea modelele se repetă). Gobo 1 e cercul plin, care arată la fel ca fără gobo.
+- Butoanele gobo-urilor stau pe două rânduri egale.
+
 ## 0.10.0 – 22.12.2026
 Identitatea nouă.
 - Numele oficial e **BeamDeck DMX**: apare în titlul ferestrei și în descriere. Pe logo scrie doar „BeamDeck”.

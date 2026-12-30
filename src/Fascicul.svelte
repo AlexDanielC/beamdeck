@@ -42,7 +42,7 @@
 </section>
 
 <style>
-  .gobouri { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; }
+  .gobouri { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
   .gobouri button { display: grid; place-items: center; height: 30px; padding: 0; border-radius: 7px; background: var(--fund); color: var(--text-2); }
   .gobouri button:hover { color: var(--text); background: var(--panou-2); }
   .gobouri button[aria-pressed='true'] { background: var(--accent); color: var(--pe-accent); }

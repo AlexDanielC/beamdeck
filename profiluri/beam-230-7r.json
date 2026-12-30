@@ -52,12 +52,7 @@
     {"nume": "Gobo 9", "interval": [45, 49], "tremurat": [211, 215]},
     {"nume": "Gobo 10", "interval": [50, 54], "tremurat": [216, 220]},
     {"nume": "Gobo 11", "interval": [55, 59], "tremurat": [221, 225]},
-    {"nume": "Gobo 12", "interval": [60, 64], "tremurat": [226, 230]},
-    {"nume": "Gobo 13", "interval": [65, 69], "tremurat": [231, 235]},
-    {"nume": "Gobo 14", "interval": [70, 74], "tremurat": [236, 240]},
-    {"nume": "Gobo 15", "interval": [75, 79], "tremurat": [241, 245]},
-    {"nume": "Gobo 16", "interval": [80, 84], "tremurat": [246, 250]},
-    {"nume": "Gobo 17", "interval": [85, 89], "tremurat": [251, 255]}
+    {"nume": "Gobo 12", "interval": [60, 64], "tremurat": [226, 230]}
   ],
   "prisma": {"fara": [0, 127], "cu": [128, 255], "fixa": [0, 63], "spre_stanga": [128, 191], "spre_dreapta": [192, 255]},
   "frost": {"fara": [0, 127], "cu": [128, 255]},
@@ -109,11 +104,6 @@
         {"nume": "Gobo 10", "interval": [50, 54]},
         {"nume": "Gobo 11", "interval": [55, 59]},
         {"nume": "Gobo 12", "interval": [60, 64]},
-        {"nume": "Gobo 13", "interval": [65, 69]},
-        {"nume": "Gobo 14", "interval": [70, 74]},
-        {"nume": "Gobo 15", "interval": [75, 79]},
-        {"nume": "Gobo 16", "interval": [80, 84]},
-        {"nume": "Gobo 17", "interval": [85, 89]},
         {"nume": "Rotire, rapid spre lent", "interval": [90, 129]},
         {"nume": "Rotire, lent spre rapid", "interval": [135, 170]},
         {"nume": "Gobo 1 tremurat", "interval": [171, 175]},
@@ -127,12 +117,7 @@
         {"nume": "Gobo 9 tremurat", "interval": [211, 215]},
         {"nume": "Gobo 10 tremurat", "interval": [216, 220]},
         {"nume": "Gobo 11 tremurat", "interval": [221, 225]},
-        {"nume": "Gobo 12 tremurat", "interval": [226, 230]},
-        {"nume": "Gobo 13 tremurat", "interval": [231, 235]},
-        {"nume": "Gobo 14 tremurat", "interval": [236, 240]},
-        {"nume": "Gobo 15 tremurat", "interval": [241, 245]},
-        {"nume": "Gobo 16 tremurat", "interval": [246, 250]},
-        {"nume": "Gobo 17 tremurat", "interval": [251, 255]}
+        {"nume": "Gobo 12 tremurat", "interval": [226, 230]}
       ]
     },
     {

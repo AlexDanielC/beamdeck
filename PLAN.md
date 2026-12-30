@@ -96,5 +96,5 @@ Modelul cutiei DMX (probabil una generică, fără marcă).
 - **Momentele (0.7.0, după):** Alex le încearcă și le reglează cu „Salvează în moment”; din 0.8.0 se și șterg, mută și își aleg variantele, în Editare.
 - **Pe beam-ul real:** pozițiile de jumătate de culoare (între două culori) și viteza roții care se rotește singură (canalul de culoare 200–255); cât de repede ajung beam-urile la loc după blackout.
 - **Proba pe un beam real**, cu pagina „DMX și teste”. De confirmat: sensul stânga–dreapta pe schelă și pe case, canalele, culorile, ce face canalul de claritate, sensul de rotire a prismei.
-- **Desenele gobo-urilor** sunt inventate; se înlocuiesc cu cele adevărate.
+- **Desenele gobo-urilor** ✅ refăcute după pozele de pe beam-urile reale (0.10.1); roata are 12 gobo-uri, Gobo 1 = cerc plin.
 - **Schimbarea culorii pe întuneric:** dacă se văd culorile intermediare ale roții, lumina se stinge o clipă la fiecare schimbare.
