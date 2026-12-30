@@ -29,7 +29,7 @@ export interface Aparat {
   rotire: number; frost: boolean; focus: number
 }
 export interface JocCulori {
-  pornit: boolean; fel: 'toate' | 'alternativ' | 'alearga' | 'roata'
+  pornit: boolean; fel: 'toate' | 'alternativ' | 'alearga' | 'roata' | 'curcubeu'
   /** Culori întregi (indexuri din profil). */
   culori: number[]
   /** Jumătăți de roată: k = între culoarea k și k+1 din profil. */

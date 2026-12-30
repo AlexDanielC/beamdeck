@@ -4,8 +4,10 @@
   import Reglaj from './Reglaj.svelte'
   import type { JocCulori, Profil } from './motor'
 
-  let { profil, joc, pune, culoare, puneCuloare }: {
+  let { profil, joc, pune, culoare, puneCuloare, preferate = false }: {
     profil: Profil; joc: JocCulori; pune: (j: JocCulori) => void
+    /** Butoanele mari Curcubeu și Toate culorile lent (doar în fila Culori). */
+    preferate?: boolean
     /** Culoarea simplă, aleasă aici când jocul e oprit (la momente). */
     culoare?: number; puneCuloare?: (c: number) => void
   } = $props()
@@ -15,8 +17,24 @@
     { fel: 'alternativ', nume: 'Alternativ', desen: 'M4 4v8M9.3 12v8M14.7 4v8M20 12v8' },
     { fel: 'alearga', nume: 'Aleargă', desen: 'M3 17l5-5l-5-5M10 17l5-5l-5-5M17 17l5-5l-5-5' },
     { fel: 'roata', nume: 'Roata se rotește', desen: 'M12 3a9 9 0 1 1-9 9M12 3l-3-2M12 3l-3 2M12 8a4 4 0 1 1 0 8a4 4 0 1 1 0-8' },
+    { fel: 'curcubeu', nume: 'Curcubeu', desen: 'M3 18a9 9 0 0 1 18 0M6.5 18a5.5 5.5 0 0 1 11 0M10 18a2 2 0 0 1 4 0' },
   ]
-  const roata = $derived(joc.fel === 'roata')
+  /** Roata și curcubeul nu folosesc lista de culori: trec singure prin toată roata. */
+  const roata = $derived(joc.fel === 'roata' || joc.fel === 'curcubeu')
+
+  // ---------- Preferatele: Curcubeu și Toate culorile lent, ca în LumiDMX, cu viteza ținută minte ----------
+  const PREFERATE = [
+    { fel: 'curcubeu' as const, nume: 'Curcubeu', text: 'Fiecare beam trece încet prin toate culorile, decalat', viteza: 30 },
+    { fel: 'roata' as const, nume: 'Toate culorile, lent', text: 'Roata se rotește lin, culorile trec una în alta', viteza: 1 },
+  ]
+  const vitezaPref = (fel: string, implicit: number) => +(localStorage.getItem('viteza-' + fel) ?? implicit)
+  function preferata(fel: 'curcubeu' | 'roata', implicit: number, viteza?: number) {
+    if (viteza !== undefined) localStorage.setItem('viteza-' + fel, String(viteza))
+    const aleasa = joc.pornit && joc.fel === fel
+    // Clic pe cea care merge o oprește; cursorul doar schimbă viteza (și o pornește dacă era oprită).
+    if (aleasa && viteza === undefined) pune({ ...joc, pornit: false })
+    else pune({ ...joc, pornit: true, fel, viteza: viteza ?? vitezaPref(fel, implicit) })
+  }
   const lista = $derived(joc.pe_jumatati ? joc.jumatati : joc.culori)
   /** Jumătățile: între fiecare culoare și următoarea de pe roată. */
   const jumatati = $derived(profil.culori.slice(0, -1).map((c, k) => ({ nume: `${c.nume} + ${profil.culori[k + 1].nume}`, a: c.hex, b: profil.culori[k + 1].hex })))
@@ -31,6 +49,21 @@
   }
 </script>
 
+{#if preferate}
+  <div class="preferate" data-ghid="preferate">
+    {#each PREFERATE as p (p.fel)}
+      {@const merge = joc.pornit && joc.fel === p.fel}
+      <div class="pref" class:merge>
+        <button class="mare" aria-pressed={merge} onclick={() => preferata(p.fel, p.viteza)}>
+          <span class="dunga" class:curcubeu={p.fel === 'curcubeu'}></span>
+          <b>{p.nume}</b><small>{merge ? 'Merge · clic ca să-l oprești' : p.text}</small>
+        </button>
+        <Reglaj nume="Viteză" valoare={merge ? joc.viteza : vitezaPref(p.fel, p.viteza)} min={1} max={180} fin
+          arata={(v) => `${Math.round((Math.log(v) / Math.log(180)) * 100)}%`} schimba={(v) => preferata(p.fel, p.viteza, v)} />
+      </div>
+    {/each}
+  </div>
+{/if}
 <Feluri eticheta="Joc de culori" oprit="Fără joc" feluri={FELURI} ales={joc.pornit ? joc.fel : null}
   alege={(fel) => pune(fel ? { ...joc, pornit: true, fel } : { ...joc, pornit: false })} />
 {#if !joc.pornit && puneCuloare}
@@ -45,7 +78,9 @@
 {:else}
 <fieldset class="rand" disabled={!joc.pornit}>
   {#if roata}
-    <p class="text">Roata de culori se învârte continuu, iar culorile trec una în alta, cu jumătăți între ele. Viteza o alegi din dreapta.</p>
+    <p class="text">{joc.fel === 'curcubeu'
+      ? 'Roata fiecărui beam se plimbă încet înainte și înapoi prin toate culorile, decalat de la un beam la altul. Viteza o alegi din dreapta.'
+      : 'Roata de culori se învârte continuu, iar culorile trec una în alta, cu jumătăți între ele. Viteza o alegi din dreapta.'}</p>
   {:else}
     <div>
       <div class="sus">
@@ -77,6 +112,16 @@
 
 <style>
   .simpla { display: grid; gap: 6px; }
+  .preferate { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .pref { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; align-items: center; padding: 8px 10px; border-radius: 12px; background: var(--panou-2); }
+  .pref.merge { box-shadow: inset 0 0 0 2px var(--accent); }
+  .mare { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; text-align: left; padding: 2px; background: none; }
+  .mare b { font-size: 15px; }
+  .mare small { grid-column: 2; color: var(--text-2); font-size: 12px; }
+  .dunga { grid-row: 1 / 3; width: 34px; height: 34px; border-radius: 50%; background: conic-gradient(#fff, #ffe3b0, #ff8a1a, #ff1a1a, #ff6fb5, #ff1ad9, #b48cff, #2a20ff, #2f7bff, #1ae8ff, #12c93a, #b9ff1a, #ffe21a, #fff); }
+  .dunga.curcubeu { background: linear-gradient(90deg, #ff1a1a, #ff8a1a, #ffe21a, #12c93a, #1ae8ff, #2f7bff, #b48cff, #ff1ad9); }
+  .merge .dunga { animation: invarte 6s linear infinite; }
+  @keyframes invarte { to { rotate: 360deg; } }
   .rand { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: start; }
   .text { color: var(--text-2); }
   p.text { align-self: center; max-width: 520px; }

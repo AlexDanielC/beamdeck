@@ -8,6 +8,8 @@
     joc: JocLumini; strobo: number; blitz: number; pune: (j: JocLumini) => void
     puneStrobo: (v: number) => void; puneBlitz: (v: number) => void
   } = $props()
+  // La fel ca în motor: prima jumătate e strobo lent făcut de aplicație (1–8 clipiri/s), a doua e stroboscopul beam-ului.
+  const textStrobo = (v: number) => (v < 50 ? `${(8 ** (v / 50)).toFixed(1).replace('.', ',')} clipiri/s` : `stroboscopul beam-ului, ${Math.round((v - 50) * 2)}%`)
 
   const FELURI: { fel: JocLumini['fel']; nume: string; desen: string }[] = [
     { fel: 'pe_rand', nume: 'Pe rând', desen: 'M3 20h4v-5h5v-5h5v-5h4' },
@@ -28,8 +30,8 @@
     <Reglaj nume="Cât scade lumina" valoare={Math.round(joc.adancime * 100)} min={10} arata={(v) => (v === 100 ? 'până la stins' : `${v}%`)}
       schimba={(v) => pune({ ...joc, adancime: v / 100 })} />
   </fieldset>
-  <Reglaj nume="Viteza la Strobo" valoare={Math.round(strobo * 100)} arata={(v) => `${v}%`} schimba={(v) => puneStrobo(v / 100)} />
-  <Reglaj nume="Viteza la Blitz" valoare={Math.round(blitz * 100)} arata={(v) => `${v}%`} schimba={(v) => puneBlitz(v / 100)} />
+  <Reglaj nume="Viteza la Strobo" valoare={Math.round(strobo * 200) / 2} pas={0.5} arata={textStrobo} schimba={(v) => puneStrobo(v / 100)} />
+  <Reglaj nume="Viteza la Blitz" valoare={Math.round(blitz * 200) / 2} pas={0.5} arata={(v) => `o pereche la ${(0.08 ** (v / 100)).toFixed(2).replace('.', ',')} s`} schimba={(v) => puneBlitz(v / 100)} />
 </div>
 
 <style>

@@ -93,7 +93,7 @@
     {#if strat === 'miscare'}
       <Miscari {miscare} {clasice} pune={puneMiscarea} schimba={(x) => puneMiscarea(reglaje(x))} />
     {:else if strat === 'culori'}
-      <JocuriCulori {profil} joc={jocuri.culori} pune={(culori) => puneJocurile({ ...jocuri, culori })} />
+      <JocuriCulori {profil} joc={jocuri.culori} pune={(culori) => puneJocurile({ ...jocuri, culori })} preferate />
     {:else}
       <JocuriLumini joc={jocuri.lumini} strobo={jocuri.strobo} blitz={jocuri.blitz} pune={(lumini) => puneJocurile({ ...jocuri, lumini })}
         puneStrobo={(strobo) => puneJocurile({ ...jocuri, strobo })} puneBlitz={(blitz) => puneJocurile({ ...jocuri, blitz })} />

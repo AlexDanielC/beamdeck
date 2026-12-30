@@ -125,6 +125,8 @@ pub struct Motor {
     /// Efectul de acum și de cât timp merge (blitzul pulsează de la pornirea lui).
     efect: Option<Efect>,
     efect_timp: f64,
+    /// Faza stroboscopului lent făcut de aplicație (clipiri numărate).
+    faza_strobo: f64,
     /// Bătăile piesei, numărate continuu după tempo; bătaia tap-ului cade pe un număr întreg.
     batai: f64,
     tempo: f64,
@@ -225,6 +227,7 @@ impl Motor {
             blitz: 0.0,
             efect: None,
             efect_timp: 0.0,
+            faza_strobo: 0.0,
             batai: 0.0,
             tempo: TEMPO_IMPLICIT,
             tapat: false,
@@ -744,6 +747,7 @@ impl Motor {
         let efect = self.efect_acum();
         self.efect_timp = if efect.is_some() && efect == self.efect { self.efect_timp + dt } else { 0.0 };
         self.efect = efect;
+        self.faza_strobo = (self.faza_strobo + strobo_lent(self.stare.jocuri.strobo).unwrap_or(0.0) * dt) % 1000.0;
         let k = 1.0 - (-dt / INTRARE).exp();
         for (cheie, x) in &m.reglaje {
             let efect = Forma::din(cheie, &self.importate).map_or(1.0, |f| f.efect_decalaj());
@@ -867,7 +871,8 @@ impl Motor {
             match efect {
                 Some(Efect::Blitz) => {
                     // Câte o pereche pe rând (1 și 3, apoi 2 și 4), cu strobo rapid și o pulsație care se stinge.
-                    let jumatate = 0.30 - 0.22 * jocuri.blitz;
+                    // De la o pereche pe secundă (0%) la una la 0,08 s (100%), în proporții egale.
+                    let jumatate = 1.0 * 0.08f64.powf(jocuri.blitz);
                     let pas = self.efect_timp / jumatate;
                     let aprins = o_pereche(pas);
                     pune(h.dimmer, if aprins { (255.0 * (1.0 - 0.6 * pas.fract())).round() as u8 } else { 0 });
@@ -886,7 +891,11 @@ impl Motor {
                         pune(h.culoare, mijloc(p.culori[0].interval));
                     }
                     pune(h.dimmer, 255);
-                    pune(h.shutter, intre(p.shutter.strobo, jocuri.strobo));
+                    pune(h.shutter, match strobo_lent(jocuri.strobo) {
+                        // Strobo lent: aplicația deschide și închide obturatorul, cam o treime din fiecare clipire aprins.
+                        Some(_) => if self.faza_strobo.fract() < 0.3 { mijloc(p.shutter.deschis) } else { p.shutter.inchis[0] },
+                        None => intre(p.shutter.strobo, (jocuri.strobo - 0.5) * 2.0),
+                    });
                     continue;
                 }
                 None => {}
@@ -907,6 +916,12 @@ impl Motor {
         }
         c
     }
+}
+
+/// Prima jumătate a cursorului de strobo e făcută de aplicație: 1–8 clipiri pe secundă, mai încet decât poate beam-ul.
+/// A doua jumătate trece pe stroboscopul beam-ului, de la cel mai lent al lui la cel mai rapid.
+pub fn strobo_lent(viteza: f64) -> Option<f64> {
+    (viteza < 0.5).then(|| 8f64.powf(viteza / 0.5))
 }
 
 fn pe_16_biti(fractie: f64) -> [u8; 2] {
@@ -1311,6 +1326,28 @@ mod tests {
         assert_eq!(m.cadru()[2], 128, "pulsația scade doar cât s-a cerut");
         m.stinge(true);
         assert_eq!(m.cadru()[2], 0);
+    }
+
+    #[test]
+    fn strobo_lent_e_facut_de_aplicatie() {
+        let mut m = motor();
+        let mut j = m.stare().jocuri.clone();
+        j.strobo = 0.0;
+        m.joaca(j.clone());
+        m.fixeaza(Some(Efect::Strobo));
+        // O clipire pe secundă: aprins cam 0,3 s, apoi stins.
+        let mut aprins = 0;
+        for _ in 0..40 {
+            m.pas(DT);
+            if m.cadru()[1] >= 252 {
+                aprins += 1;
+            }
+        }
+        assert!((10..=14).contains(&aprins), "{aprins} cadre aprinse din 40");
+        j.strobo = 0.75;
+        m.joaca(j);
+        m.pas(DT);
+        assert_eq!(m.cadru()[1], intre(m.profil().shutter.strobo, 0.5), "a doua jumătate: stroboscopul beam-ului");
     }
 
     #[test]

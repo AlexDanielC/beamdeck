@@ -20,7 +20,13 @@ pub enum FelCulori {
     Alearga,
     /// Roata de culori se rotește continuu; culorile alunecă una în alta.
     Roata,
+    /// Ca „Curcubeu” din LumiDMX: roata fiecărui beam se plimbă încet înainte și înapoi prin toate culorile,
+    /// decalat de la un beam la altul și în sens opus la vecini, cu jumătățile dintre culori.
+    Curcubeu,
 }
+
+/// La Curcubeu: câți pași de joc ține o plimbare dus-întors prin roată (la 30 pe minut, cam 32 de secunde).
+const TURA_CURCUBEU: f64 = 16.0;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -138,6 +144,13 @@ impl JocCulori {
         if self.fel == FelCulori::Roata {
             return intre(p.roata, self.viteza.max(1.0).ln() / 180f64.ln());
         }
+        if self.fel == FelCulori::Curcubeu {
+            let (jos, sus) = (p.culori[1.min(p.culori.len() - 1)].interval[0] as f64, p.culori[p.culori.len() - 1].interval[1] as f64);
+            let t = (faza / TURA_CURCUBEU + i as f64 * 0.3).fract();
+            let dus = if t < 0.5 { 2.0 * t } else { 2.0 - 2.0 * t };
+            let x = if i % 2 == 1 { 1.0 - dus } else { dus };
+            return (jos + (sus - jos) * x).round() as u8;
+        }
         let decalaj = match self.fel {
             FelCulori::Alternativ => i % 2,
             FelCulori::Alearga => i,
@@ -154,7 +167,7 @@ impl JocCulori {
 
     /// Cât din lumină rămâne acum: la trecerea lină, se stinge în jurul fiecărei schimbări.
     pub fn lumina(&self, faza: f64) -> f64 {
-        if !self.lin || self.fel == FelCulori::Roata || self.lista().len() < 2 {
+        if !self.lin || matches!(self.fel, FelCulori::Roata | FelCulori::Curcubeu) || self.lista().len() < 2 {
             return 1.0;
         }
         let f = faza.fract();
@@ -196,4 +209,27 @@ fn zar(pas: usize, i: usize) -> usize {
     x ^= x >> 15;
     x = x.wrapping_mul(0xC2B2_AE35);
     (x ^ (x >> 13)) as usize
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn curcubeul_plimba_roata_lin_si_decalat() {
+        let p = Profil::din_json(include_str!("../../profiluri/beam-230-7r.json")).unwrap();
+        let j = JocCulori { pornit: true, fel: FelCulori::Curcubeu, ..Default::default() };
+        let mut vazute = std::collections::BTreeSet::new();
+        let mut inainte = j.valoare(&p, 0.0, 0);
+        for k in 1..=1600 {
+            let v = j.valoare(&p, k as f64 * 0.01, 0);
+            assert!((v as i16 - inainte as i16).abs() <= 2, "trece lin prin roată");
+            assert!((10..=144).contains(&v), "doar culori, fără rotirea roții");
+            vazute.insert(v / 10);
+            inainte = v;
+        }
+        assert!(vazute.len() >= 13, "trece prin toate culorile");
+        assert_ne!(j.valoare(&p, 3.0, 0), j.valoare(&p, 3.0, 1), "beam-urile vecine sunt decalate");
+        assert_eq!(j.lumina(3.5), 1.0);
+    }
 }
