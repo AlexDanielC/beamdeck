@@ -113,6 +113,7 @@
     try {
       const r = await calibreazaCulori(v)
       culoriNoi(r.profil, r.stare)
+      ultima = undefined
       ciorna = {}
       pastreaza()
       arataMesaj('Culorile s-au salvat. Butoanele de culoare folosesc de acum valorile tale.')
@@ -121,6 +122,7 @@
   async function dinManual() {
     const r = await culoriDinManual()
     culoriNoi(r.profil, r.stare)
+    ultima = undefined
     arataMesaj('Culorile sunt din nou cele din manual.')
   }
   const mijloc = (c: Valoare) => Math.floor((c.interval[0] + c.interval[1]) / 2)
@@ -202,6 +204,27 @@
             <button class="buton" aria-label="Cu 1 mai puțin" disabled={valori[canal - 1] <= 0} onclick={() => pune(valori[canal - 1] - 1)}>−</button>
             <button class="buton" aria-label="Cu 1 mai mult" disabled={valori[canal - 1] >= 255} onclick={() => pune(valori[canal - 1] + 1)}>+</button>
           </div>
+          <div class="valori">
+            {#each intervale as v (v.interval[0])}
+              {@const n = note[id(canal, v)]}
+              <button class="buton" aria-pressed={ultima === v} class:corect={n?.ok} class:gresit={n && !n.ok}
+                onclick={() => pune(mijloc(v))}>
+                {#if v.hex}<i style:background={v.hex}></i>{/if}{v.nume}
+              </button>
+            {/each}
+          </div>
+          {#if ultima}
+            <div class="intrebare">
+              <p>Beam-ul arată „{ultima.nume}”?</p>
+              <div class="rand">
+                <button class="buton" aria-pressed={nota?.ok === true} onclick={() => noteaza(nota?.ok ? undefined : { ok: true, text: '' })}>Da</button>
+                <button class="buton" aria-pressed={nota?.ok === false} onclick={() => noteaza(nota?.ok === false ? undefined : { ok: false, text: '' })}>Nu, altceva</button>
+                {#if nota && !nota.ok}
+                  <input placeholder="Ce vezi? De exemplu: verde, tremură" value={nota.text} oninput={(e) => noteaza({ ok: false, text: e.currentTarget.value })} />
+                {/if}
+              </div>
+            </div>
+          {/if}
           {#if eCuloare}
             <div class="calibrare" data-ghid="calibrare">
               <h3>Culorile beam-ului tău <span>{gasite} din {culoriManual.length} verificate</span></h3>
@@ -222,27 +245,6 @@
                 <button class="buton principal" disabled={!gasite} onclick={salveazaCulori}>Salvează culorile</button>
                 {#if calibrate}<button class="buton" onclick={dinManual}>Înapoi la tabelul din manual</button>{/if}
                 <p class="ajutor" role="status">{mesajCulori}</p>
-              </div>
-            </div>
-          {/if}
-          <div class="valori">
-            {#each intervale as v (v.interval[0])}
-              {@const n = note[id(canal, v)]}
-              <button class="buton" aria-pressed={ultima === v} class:corect={n?.ok} class:gresit={n && !n.ok}
-                onclick={() => pune(mijloc(v))}>
-                {#if v.hex}<i style:background={v.hex}></i>{/if}{v.nume}
-              </button>
-            {/each}
-          </div>
-          {#if ultima}
-            <div class="intrebare">
-              <p>Beam-ul arată „{ultima.nume}”?</p>
-              <div class="rand">
-                <button class="buton" aria-pressed={nota?.ok === true} onclick={() => noteaza(nota?.ok ? undefined : { ok: true, text: '' })}>Da</button>
-                <button class="buton" aria-pressed={nota?.ok === false} onclick={() => noteaza(nota?.ok === false ? undefined : { ok: false, text: '' })}>Nu, altceva</button>
-                {#if nota && !nota.ok}
-                  <input placeholder="Ce vezi? De exemplu: verde, tremură" value={nota.text} oninput={(e) => noteaza({ ok: false, text: e.currentTarget.value })} />
-                {/if}
               </div>
             </div>
           {/if}

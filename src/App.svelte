@@ -340,7 +340,7 @@
   .efecte { display: grid; grid-template-columns: repeat(3, 1fr) 1px repeat(4, 1.15fr); gap: 8px; min-height: 54px; }
   .despartitor { background: var(--linie); margin: 6px 0; }
   .fixe { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
-  .fixe button { min-width: 0; padding: 5px 2px; border-radius: 7px; background: var(--panou-2); font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fixe button { min-width: 0; padding: 5px 2px; border-radius: 7px; background: var(--panou-2); font-size: 12px; font-weight: 600; line-height: 1.15; }
   .fixe button:hover { background: var(--linie); }
   /* Fără simulator, reglajele primesc tot ecranul. */
   main.fara { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }

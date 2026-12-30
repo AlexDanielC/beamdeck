@@ -156,11 +156,25 @@
   .tema:hover { box-shadow: inset 0 0 0 1px var(--sant); }
 
   /* Pe laptopurile cu ecran îngust (1366 px), totul se strânge puțin ca meniul să nu atingă Blackout. */
-  @media (max-width: 1500px) {
+  @media (max-width: 1640px) {
     header { gap: 10px; padding: 0 12px; }
-    nav button { padding: 0 10px 0 9px; gap: 6px; }
-    .blackout { width: 158px; }
+    nav button { padding: 0 9px 0 8px; gap: 6px; }
+    .blackout { width: 146px; }
+    .icon.cu-text { padding: 0 8px 0 6px; gap: 4px; }
     .unelte { gap: 2px; padding-left: 8px; }
     .ajutor { padding: 0 8px; }
+  }
+  /* Fereastra pornește la 1280: se ascund întâi detaliile cutiei, apoi desenele din meniu. Eticheta Simulator rămâne. */
+  @media (max-width: 1380px) {
+    .cutie span { display: none; }
+    .blackout { width: 132px; }
+  }
+  @media (max-width: 1320px) {
+    /* Meniul nu mai stă fix la mijloc: se scurtează partea din stânga, nu se suprapune nimic. */
+    header { grid-template-columns: minmax(0, 1fr) auto auto; }
+  }
+  @media (max-width: 1180px) {
+    nav button svg { display: none; }
+    nav button { padding: 0 10px; }
   }
 </style>
