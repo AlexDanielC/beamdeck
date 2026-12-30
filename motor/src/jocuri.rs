@@ -172,9 +172,15 @@ impl JocCulori {
         }
         let f = faza.fract();
         let pana_la_schimbare = f.min(1.0 - f);
-        let fereastra = (STINS_LA_SCHIMBARE * self.viteza / 60.0).min(0.4);
-        let x = (pana_la_schimbare / fereastra).clamp(0.0, 1.0);
+        let x = (pana_la_schimbare / self.fereastra()).clamp(0.0, 1.0);
         x * x * (3.0 - 2.0 * x)
+    }
+}
+
+impl JocCulori {
+    /// La trecerea lină: cât din pas, de fiecare parte a schimbării, ține trecerea.
+    pub fn fereastra(&self) -> f64 {
+        (STINS_LA_SCHIMBARE * self.viteza / 60.0).min(0.4)
     }
 }
 

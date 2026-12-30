@@ -1,6 +1,6 @@
 use crate::efecte::{self, Efect, PasEfect, Rulare, Secventa, TEMPO_IMPLICIT};
 use crate::eveniment::Eveniment;
-use crate::jocuri::{Jocuri, PASI};
+use crate::jocuri::{FelCulori, Jocuri, PASI};
 use crate::miscare::{clasice, Forma, Importata, Miscare, Mod, PERIOADA};
 use crate::momente::{self, Moment, MOMENTE_MAX};
 use std::collections::BTreeMap;
@@ -133,6 +133,8 @@ pub struct Motor {
     efect_timp: f64,
     /// Faza stroboscopului lent făcut de aplicație (clipiri numărate).
     faza_strobo: f64,
+    /// La „Toate culorile, lent”: cât din tura prin culori a făcut wash-ul (0–1).
+    faza_roata: f64,
     /// Bătăile piesei, numărate continuu după tempo; bătaia tap-ului cade pe un număr întreg.
     batai: f64,
     tempo: f64,
@@ -243,6 +245,7 @@ impl Motor {
             efect: None,
             efect_timp: 0.0,
             faza_strobo: 0.0,
+            faza_roata: 0.0,
             batai: 0.0,
             tempo: TEMPO_IMPLICIT,
             tapat: false,
@@ -373,7 +376,8 @@ impl Motor {
         }
     }
 
-    /// Culoarea pe care o arată acum un beam (roșu, verde, albastru), cu jocul de culori cu tot.
+    /// Culoarea pe care o arată acum un beam (roșu, verde, albastru), cu jocul de culori cu tot,
+    /// pentru wash-ul de lângă el. Wash-ul are LED-uri, așa că trece lin acolo unde roata beam-ului sare.
     pub fn culoare_beam(&self, i: usize) -> [u8; 3] {
         let p = &self.profil;
         let Some(a) = self.stare.aparate.get(i) else { return [255; 3] };
@@ -381,18 +385,40 @@ impl Motor {
             return din_hex(&p.culori[0].hex);
         }
         let j = &self.stare.jocuri.culori;
-        let k = if !j.pornit {
-            a.culoare
-        } else {
-            let v = j.valoare(p, self.pas_culori, self.loc(i));
-            if v >= p.roata[0] {
-                // Roata se rotește: culorile trec pe rând.
-                self.pas_culori as usize % p.culori.len()
-            } else {
-                (0..p.culori.len()).min_by_key(|&k| mijloc(p.culori[k].interval).abs_diff(v)).unwrap_or(0)
+        if !j.pornit {
+            return din_hex(&p.culori[a.culoare.min(p.culori.len() - 1)].hex);
+        }
+        match j.fel {
+            FelCulori::Roata => {
+                // Nu se știe unde e roata beam-ului: wash-ul trece lin prin aceleași culori, în ritmul lui.
+                let mut lista: Vec<[u8; 3]> = Vec::new();
+                for c in &p.culori {
+                    let c = din_hex(&c.hex);
+                    if !lista.contains(&c) {
+                        lista.push(c);
+                    }
+                }
+                let x = self.faza_roata * lista.len() as f64;
+                let k = x as usize % lista.len();
+                amesteca(lista[k], lista[(k + 1) % lista.len()], x.fract())
             }
-        };
-        din_hex(&p.culori[k.min(p.culori.len() - 1)].hex)
+            // Curcubeul plimbă roata lin: wash-ul arată exact amestecul de acolo.
+            FelCulori::Curcubeu => pe_roata(p, j.valoare(p, self.pas_culori, self.loc(i))),
+            _ => {
+                let la = |faza: f64| pe_roata(p, j.valoare(p, faza.rem_euclid(PASI), self.loc(i)));
+                let (faza, f, w) = (self.pas_culori, self.pas_culori.fract(), j.fereastra());
+                // Trecerea lină: beam-ul se stinge scurt la schimbare, wash-ul trece direct în culoarea următoare.
+                if !j.lin || w <= 0.0 {
+                    la(faza)
+                } else if f > 1.0 - w {
+                    amesteca(la(faza), la(faza + 1.0), (f - (1.0 - w)) / (2.0 * w))
+                } else if f < w {
+                    amesteca(la(faza - 1.0), la(faza), 0.5 + f / (2.0 * w))
+                } else {
+                    la(faza)
+                }
+            }
+        }
     }
 
     /// Canalele fiecărui beam folosit azi (și ale celor suprapuse), ca [început, sfârșit) din cadru.
@@ -942,6 +968,9 @@ impl Motor {
         let j = &self.stare.jocuri;
         self.pas_culori = (self.pas_culori + j.culori.viteza / 60.0 * merge) % PASI;
         self.pas_lumini = (self.pas_lumini + j.lumini.viteza / 60.0 * merge) % PASI;
+        if j.culori.pornit && j.culori.fel == FelCulori::Roata {
+            self.faza_roata = (self.faza_roata + merge / tura_roata(j.culori.viteza)).fract();
+        }
         self.strobo = (self.strobo - dt).max(0.0);
         self.alb = (self.alb - dt).max(0.0);
         self.blitz = (self.blitz - dt).max(0.0);
@@ -1135,6 +1164,34 @@ impl Motor {
             pune(h.shutter, if aprins { mijloc(p.shutter.deschis) } else { p.shutter.inchis[0] });
         }
         c
+    }
+}
+
+/// La „Toate culorile, lent”: în câte secunde trece wash-ul prin toate culorile. Cursorul de viteză
+/// (1–180) o duce de la 90 de secunde la 6; un singur număr de potrivit după probă, fără cronometru.
+pub fn tura_roata(viteza: f64) -> f64 {
+    const LENT: f64 = 90.0;
+    const REPEDE: f64 = 6.0;
+    let x = viteza.clamp(1.0, 180.0).ln() / 180f64.ln();
+    LENT * (REPEDE / LENT).powf(x)
+}
+
+/// Între două culori: `t` = 0 e prima, 1 e a doua.
+fn amesteca(a: [u8; 3], b: [u8; 3], t: f64) -> [u8; 3] {
+    let t = t.clamp(0.0, 1.0);
+    std::array::from_fn(|k| (a[k] as f64 + (b[k] as f64 - a[k] as f64) * t).round() as u8)
+}
+
+/// Culoarea de pe roata beam-ului la o valoare a canalului: întreagă în mijlocul unei culori,
+/// amestecată lin între două culori vecine.
+fn pe_roata(p: &Profil, v: u8) -> [u8; 3] {
+    let mut centre: Vec<(f64, [u8; 3])> = p.culori.iter().map(|c| (mijloc(c.interval) as f64, din_hex(&c.hex))).collect();
+    centre.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let v = v as f64;
+    let Some(k) = centre.iter().rposition(|c| c.0 <= v) else { return centre[0].1 };
+    match centre.get(k + 1) {
+        Some(urm) if urm.0 > centre[k].0 => amesteca(centre[k].1, urm.1, (v - centre[k].0) / (urm.0 - centre[k].0)),
+        _ => centre[k].1,
     }
 }
 
@@ -1989,6 +2046,41 @@ mod tests {
         f(&mut e);
         m.pune_eveniment(e);
         m
+    }
+
+    #[test]
+    fn washul_trece_lin_prin_culorile_beamurilor() {
+        use crate::jocuri::JocCulori;
+        let mut m = motor();
+        let p = m.profil.clone();
+        let culoare = |k: usize| din_hex(&p.culori[k].hex);
+        // Curcubeu: între două culori ale roții, wash-ul arată amestecul lor, nu sare.
+        let (a, b) = (mijloc(p.culori[1].interval), mijloc(p.culori[2].interval));
+        let la_mijloc = pe_roata(&p, ((a as u16 + b as u16) / 2) as u8);
+        assert!(la_mijloc != culoare(1) && la_mijloc != culoare(2), "{la_mijloc:?}");
+        assert_eq!(pe_roata(&p, a), culoare(1));
+        // Toate culorile, lent: culoarea se schimbă puțin câte puțin, iar la viteza mică o tură e lungă.
+        assert!((tura_roata(1.0) - 90.0).abs() < 1e-9 && (tura_roata(180.0) - 6.0).abs() < 1e-9);
+        let mut j = m.stare().jocuri.clone();
+        j.culori = JocCulori { pornit: true, fel: FelCulori::Roata, viteza: 1.0, ..Default::default() };
+        m.joaca(j.clone());
+        asteapta(&mut m, 4.0);
+        let inainte = m.culoare_beam(0);
+        m.pas(DT);
+        let dupa = m.culoare_beam(0);
+        let salt = inainte.iter().zip(&dupa).map(|(x, y)| x.abs_diff(*y)).max().unwrap();
+        assert!(salt <= 3, "{inainte:?} {dupa:?}");
+        asteapta(&mut m, 10.0);
+        assert_ne!(m.culoare_beam(0), inainte);
+        // Trecere lină: chiar la schimbare, wash-ul e între cele două culori, nu stins.
+        j.culori = JocCulori { pornit: true, fel: FelCulori::Toate, culori: vec![1, 5], lin: true, viteza: 30.0, ..Default::default() };
+        m.joaca(j);
+        m.pas_culori = 1.0 - 1e-6;
+        let schimbare = m.culoare_beam(0);
+        assert!(schimbare != culoare(1) && schimbare != culoare(5), "{schimbare:?}");
+        m.pas_culori = 0.5;
+        // La mijlocul pasului, culoarea e întreagă.
+        assert_eq!(m.culoare_beam(0), culoare(1));
     }
 
     fn asteapta(m: &mut Motor, secunde: f64) {

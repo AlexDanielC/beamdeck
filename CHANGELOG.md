@@ -1,5 +1,11 @@
 # Istoricul versiunilor
 
+## 0.15.1 – 31.12.2026
+Wash-ul trece lin prin culori, cu „Urmează beam-urile” pornit:
+- **Curcubeu:** wash-ul trece prin aceleași culori ca beam-ul de lângă el și arată amestecul dintre ele, nu mai sare de la o culoare la alta.
+- **Toate culorile, lent:** wash-ul trece lin prin culorile beam-urilor, una în alta, în ritmul lui. Cursorul de viteză îl face mai lent (o tură în 90 de secunde) sau mai rapid (o tură în 6 secunde).
+- **Trecere lină** (la Toate, Alternativ, Aleargă): beam-urile se sting scurt la schimbare, iar wash-ul trece direct în culoarea următoare, fără să se stingă.
+
 ## 0.15.0 – 31.12.2026
 Wash-ul de pe schelă și ordinea reală a aparatelor.
 - **Wash-ul** (Cameo Thunder Wash 600 RGB) are cardul lui în **Setup eveniment → Aparatele de azi**: „Folosite azi”, câte folosești (1–4), adresa DMX (implicit 129) cu − și +, **Găsește-l** și modul care trebuie ales pe aparat („6 canale 2”). Dacă își calcă canalele cu un beam, rândul se face roșu.

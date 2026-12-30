@@ -162,7 +162,7 @@ Wash-ul luminează larg ringul, de pe schelă. Se pornește din **Setup evenimen
 ![Fila Wash, cu wash-ul pe schelă în simulator](docs/capturi/11-wash.png)
 
 Fila **Wash** din Control live:
-- **Urmează beam-urile** (implicit): wash-ul ia culoarea beam-ului de lângă el pe schelă și se schimbă odată cu momentul și cu jocurile de culori.
+- **Urmează beam-urile** (implicit): wash-ul ia culoarea beam-ului de lângă el pe schelă și se schimbă odată cu momentul și cu jocurile de culori. La Curcubeu, la „Toate culorile, lent” și la trecerea lină, wash-ul trece lin dintr-o culoare în alta, fără să se stingă.
 - **O culoare fixă:** din paleta beam-urilor sau „Alta”, cu orice nuanță. Rămâne până apeși din nou „Urmează beam-urile”.
 - **Intensitate:** separată de a beam-urilor.
 
