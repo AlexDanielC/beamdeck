@@ -4,7 +4,7 @@ use crate::jocuri::{Jocuri, PASI};
 use crate::miscare::{clasice, Forma, Importata, Miscare, Mod, PERIOADA};
 use crate::momente::{self, Moment, MOMENTE_MAX};
 use std::collections::BTreeMap;
-use crate::profil::{intre, mijloc, Profil};
+use crate::profil::{intre, mijloc, Culoare, Profil};
 use crate::Cadru;
 use serde::{Deserialize, Serialize};
 
@@ -106,6 +106,8 @@ pub struct Schimbare {
 
 pub struct Motor {
     profil: Profil,
+    /// Culorile din manual, ca să se poată reveni la ele după calibrare.
+    culori_manual: Vec<Culoare>,
     stare: Stare,
     /// Unde a ajuns fiecare beam, fără mișcarea adăugată: [lateral, înălțime].
     centre: Vec<[f64; 2]>,
@@ -218,6 +220,7 @@ impl Motor {
                 fixat: None,
                 secvente: efecte::initiale(),
             },
+            culori_manual: profil.culori.clone(),
             profil,
             faza: 0.0,
             pas_culori: 0.0,
@@ -244,6 +247,79 @@ impl Motor {
 
     pub fn profil(&self) -> &Profil {
         &self.profil
+    }
+
+    // ---------- Calibrarea culorilor ----------
+
+    /// Culorile găsite pe beam-ul real: pentru fiecare culoare de acum (în ordinea de acum), valoarea DMX la care
+    /// se vede curat, sau nimic dacă roata nu o are. Culorile se reașază în ordinea de pe roată, iar tot ce
+    /// le folosește (beam-uri, jocuri, momente) le urmează după nume.
+    pub fn calibreaza_culori(&mut self, valori: &[Option<u8>]) -> Result<(), String> {
+        // Valorile vin în ordinea manualului, chiar dacă o calibrare de dinainte a scos culori.
+        let vechi = self.culori_manual.clone();
+        let mut gasite: Vec<(usize, u8)> = valori.iter().enumerate().take(vechi.len()).filter_map(|(i, v)| Some((i, (*v)?))).collect();
+        gasite.sort_by_key(|x| x.1);
+        if gasite.is_empty() {
+            return Err("Nicio culoare găsită".into());
+        }
+        let roata = self.profil.roata[0];
+        if gasite.windows(2).any(|w| w[1].1 - w[0].1 < 2) || gasite.last().is_some_and(|x| x.1 >= roata) {
+            return Err("Două culori au aceeași valoare, sau una e peste rotirea roții".into());
+        }
+        let n = gasite.len();
+        let noi: Vec<Culoare> = (0..n)
+            .map(|k| {
+                let v = gasite[k].1;
+                // Interval în jurul valorii găsite, ca mijlocul lui să fie exact ea, fără să atingă vecinii.
+                let spre = |alta: Option<u8>| alta.map_or(4, |a: u8| (a.abs_diff(v) as u16 / 2).saturating_sub(1).min(4) as u8);
+                let w = spre(k.checked_sub(1).map(|j| gasite[j].1)).min(spre(gasite.get(k + 1).map(|x| x.1))).min(v).min(roata - 1 - v);
+                Culoare { interval: [v - w, v + w], ..vechi[gasite[k].0].clone() }
+            })
+            .collect();
+        self.pune_culori(noi);
+        Ok(())
+    }
+
+    /// Culorile din tabelul manualului, toate, chiar și cele care nu există pe roată.
+    pub fn culori_manual(&self) -> &[Culoare] {
+        &self.culori_manual
+    }
+
+    /// Înapoi la tabelul din manual.
+    pub fn culori_din_manual(&mut self) {
+        self.pune_culori(self.culori_manual.clone());
+    }
+
+    /// Culorile salvate după o calibrare (la pornire) sau cele noi: tot ce folosea o culoare o păstrează după nume.
+    pub fn pune_culori(&mut self, noi: Vec<Culoare>) {
+        if noi.is_empty() {
+            return;
+        }
+        let vechi = std::mem::replace(&mut self.profil.culori, noi);
+        let alb = self.profil.culori.iter().position(|c| c.nume == "Alb").unwrap_or(0);
+        let harta = |i: usize| vechi.get(i).and_then(|c| self.profil.culori.iter().position(|x| x.nume == c.nume)).unwrap_or(alb);
+        for a in &mut self.stare.aparate {
+            a.culoare = harta(a.culoare);
+        }
+        let remapeaza = |j: &mut crate::JocCulori| {
+            j.culori = j.culori.iter().map(|&i| harta(i)).collect();
+            j.jumatati.clear();
+        };
+        remapeaza(&mut self.stare.jocuri.culori);
+        self.stare.jocuri = self.stare.jocuri.clone().corecteaza(self.profil.culori.len());
+        let mut momente = std::mem::take(&mut self.stare.momente);
+        for m in &mut momente {
+            remapeaza(&mut m.culori);
+            m.culori = Jocuri { culori: m.culori.clone(), ..Jocuri::default() }.corecteaza(self.profil.culori.len()).culori;
+            m.culoare = harta(m.culoare);
+        }
+        // Cele neatinse se refac din numele culorilor, cu ordinea nouă.
+        self.pune_momente(momente, self.stare.moment, self.stare.momente_proprii);
+        let cate = self.profil.culori.len();
+        for m in &mut self.stare.momente {
+            m.culori = Jocuri { culori: m.culori.clone(), ..Jocuri::default() }.corecteaza(cate).culori;
+            m.culoare = m.culoare.min(cate - 1);
+        }
     }
 
     pub fn stare(&self) -> &Stare {
@@ -1326,6 +1402,31 @@ mod tests {
         assert_eq!(m.cadru()[2], 128, "pulsația scade doar cât s-a cerut");
         m.stinge(true);
         assert_eq!(m.cadru()[2], 0);
+    }
+
+    #[test]
+    fn calibrarea_reaseaza_culorile_si_le_pastreaza_dupa_nume() {
+        let mut m = motor();
+        let nume = |m: &Motor, i: usize| m.profil().culori[i].nume.clone();
+        let rosu = m.profil().culori.iter().position(|c| c.nume == "Roșu").unwrap();
+        m.aplica(&[0], &Schimbare { culoare: Some(rosu), ..Default::default() });
+        // Pe roata reală: Alb la 1, Roșu la 50, Galben la 20; restul lipsesc.
+        let mut v = vec![None; m.profil().culori.len()];
+        v[0] = Some(1);
+        v[rosu] = Some(50);
+        v[2] = Some(20);
+        m.calibreaza_culori(&v).unwrap();
+        assert_eq!((nume(&m, 0), nume(&m, 1), nume(&m, 2)), ("Alb".into(), "Galben".into(), "Roșu".into()));
+        assert_eq!(m.profil().culori.len(), 3);
+        assert_eq!(nume(&m, m.stare().aparate[0].culoare), "Roșu", "beam-ul rămâne pe roșu");
+        m.pas(DT);
+        assert_eq!(m.cadru()[0], 50, "se trimite exact valoarea găsită");
+        assert_eq!(mijloc(m.profil().culori[0].interval), 1);
+        for x in &m.stare().momente { assert!(x.culoare < 3 && x.culori.culori.iter().all(|&c| c < 3), "{} {} {:?}", x.nume, x.culoare, x.culori.culori); }
+        assert!(m.calibreaza_culori(&[Some(10), Some(11)]).is_err(), "valori prea apropiate");
+        m.culori_din_manual();
+        assert_eq!(m.profil().culori.len(), 15);
+        assert_eq!(nume(&m, m.stare().aparate[0].culoare), "Roșu");
     }
 
     #[test]

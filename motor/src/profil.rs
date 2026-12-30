@@ -14,7 +14,7 @@ pub fn intre(i: Interval, f: f64) -> u8 {
     (i[0] as f64 + (i[1] as f64 - i[0] as f64) * f.clamp(0.0, 1.0)).round() as u8
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Culoare {
     pub nume: String,
     pub hex: String,

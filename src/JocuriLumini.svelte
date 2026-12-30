@@ -30,7 +30,7 @@
     <Reglaj nume="Cât scade lumina" valoare={Math.round(joc.adancime * 100)} min={10} arata={(v) => (v === 100 ? 'până la stins' : `${v}%`)}
       schimba={(v) => pune({ ...joc, adancime: v / 100 })} />
   </fieldset>
-  <Reglaj nume="Viteza la Strobo" valoare={Math.round(strobo * 200) / 2} pas={0.5} arata={textStrobo} schimba={(v) => puneStrobo(v / 100)} />
+  <div data-ghid="strobo"><Reglaj nume="Viteza la Strobo" valoare={Math.round(strobo * 200) / 2} pas={0.5} arata={textStrobo} schimba={(v) => puneStrobo(v / 100)} /></div>
   <Reglaj nume="Viteza la Blitz" valoare={Math.round(blitz * 200) / 2} pas={0.5} arata={(v) => `o pereche la ${(0.08 ** (v / 100)).toFixed(2).replace('.', ',')} s`} schimba={(v) => puneBlitz(v / 100)} />
 </div>
 

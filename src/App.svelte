@@ -22,6 +22,8 @@
   import { Scena } from './scena'
 
   let profil = $state.raw<Profil>()
+  /** Culorile din manualul beam-ului, pentru unealta de calibrare. */
+  let culoriManual = $state.raw<Profil['culori']>([])
   let stare = $state.raw<Stare>()
   let cutie = $state.raw<StareCutie>({ fel: '', port: null, tip: null, detalii: '', porturi: [] })
   let pagina = $state<'lumini' | 'eveniment' | 'aparate'>('lumini')
@@ -57,17 +59,17 @@
   })
   $effect(() => localStorage.setItem('simulator', simulator ? 'pornit' : 'oprit'))
   $effect(() => {
-    if (!gazda || !profil) return
+    if (!gazda) return // gazda apare doar după ce avem profilul
     try {
-      const s = new Scena(gazda, dinSimulator)
-      s.culori = profil.culori.map((c) => c.hex)
-      scena = s
+      scena = new Scena(gazda, dinSimulator)
     } catch {
       simulator = false
       eroare = 'Simulatorul nu merge pe acest laptop. Luminile funcționează normal.'
     }
     return () => { scena?.opreste(); scena = undefined }
   })
+  // Separat: după o calibrare se schimbă doar culorile, nu tot simulatorul.
+  $effect(() => { if (scena && profil) scena.culori = profil.culori.map((c) => c.hex) })
 
   $effect(() => {
     if (!scena || !stare) return
@@ -96,6 +98,7 @@
       stare = p.stare
       cutie = p.cutie
       profil = p.profil
+      culoriManual = p.culori_manual
     } catch (e) { eroare = `Motorul de lumini nu răspunde: ${e}` }
   })
 
@@ -253,7 +256,7 @@
     {ecran} {comutaEcran} bind:simulator bind:tema bind:ajutor />
   {#if ajutor}<Ajutor inchide={() => (ajutor = false)} arata={arataGhid} />{/if}
 
-  {#if pagina === 'aparate'}<Aparate {profil} aparate={stare.aparate.slice(0, active)} {cutie} />{:else}
+  {#if pagina === 'aparate'}<Aparate {profil} {culoriManual} aparate={stare.aparate.slice(0, active)} {cutie} culoriNoi={(p, s) => { profil = p; stare = s }} />{:else}
   <main class:fara={!simulator}>
     <section class="stanga">
       {#if simulator}<div class="simulator" bind:this={gazda}></div>{/if}

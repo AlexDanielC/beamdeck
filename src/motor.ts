@@ -130,7 +130,7 @@ export interface Lumina {
 export async function porneste(laCadru: (cadru: Uint8Array) => void) {
   const canal = new Channel<ArrayBuffer | number[]>()
   canal.onmessage = (m) => laCadru(m instanceof ArrayBuffer ? new Uint8Array(m) : Uint8Array.from(m))
-  return invoke<{ profil: Profil; stare: Stare; cutie: StareCutie }>('porneste', { canal })
+  return invoke<{ profil: Profil; stare: Stare; cutie: StareCutie; culori_manual: Profil['culori'] }>('porneste', { canal })
 }
 export const aplica = (care: number[], schimbare: Partial<Omit<Aparat, 'adresa'>>) =>
   invoke<Stare>('aplica', { care, schimbare })
@@ -169,6 +169,10 @@ export const alegeCutia = (preferinta: Preferinta) => invoke('alege_cutia', { pr
 export const listaUsb = () => invoke<string[]>('lista_usb')
 export const pornesteTest = (care: number) => invoke<number[] | null>('porneste_test', { care })
 export const canalTest = (canal: number, valoare: number) => invoke('canal_test', { canal, valoare })
+/** Valoarea găsită pe beam-ul real pentru fiecare culoare din manual, în ordinea lui; null = nu există pe roată. */
+export const calibreazaCulori = (valori: (number | null)[]) =>
+  invoke<{ profil: Profil; stare: Stare }>('calibreaza_culori', { valori })
+export const culoriDinManual = () => invoke<{ profil: Profil; stare: Stare }>('culori_din_manual')
 export const opresteTest = () => invoke('opreste_test')
 export const lampa = (care: number[], aprinde: boolean) => invoke('lampa', { care, aprinde })
 

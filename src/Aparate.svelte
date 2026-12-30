@@ -4,11 +4,14 @@
   import Reglaj from './Reglaj.svelte'
   import Tine from './Tine.svelte'
   import {
-    alegeCutia, canalTest, lampa, listaUsb, opresteTest, pornesteTest, textCutie,
-    type Aparat, type Preferinta, type Profil, type StareCutie, type Valoare,
+    alegeCutia, calibreazaCulori, canalTest, culoriDinManual, lampa, listaUsb, opresteTest, pornesteTest, textCutie,
+    type Aparat, type Preferinta, type Profil, type Stare, type StareCutie, type Valoare,
   } from './motor'
 
-  let { profil, aparate, cutie }: { profil: Profil; aparate: Aparat[]; cutie: StareCutie } = $props()
+  let { profil, culoriManual, aparate, cutie, culoriNoi }: {
+    profil: Profil; culoriManual: Profil['culori']; aparate: Aparat[]; cutie: StareCutie
+    culoriNoi: (p: Profil, s: Stare) => void
+  } = $props()
 
   // ---------- Cutia ----------
   let pref = $state<Preferinta>(JSON.parse(localStorage.getItem('cutie') ?? '{"port":null,"tip":null}'))
@@ -76,6 +79,51 @@
     localStorage.setItem(cheie, JSON.stringify(note))
   }
   const nota = $derived(ultima && note[id(canal, ultima)])
+
+  // ---------- Calibrarea culorilor ----------
+  // Pentru fiecare culoare din manual: valoarea la care beam-ul real o arată curat; null = nu există pe roată.
+  const cheieCalibrare = $derived(`calibrare-${profil.id}`)
+  // svelte-ignore state_referenced_locally
+  let ciorna = $state<Record<string, number | null>>(JSON.parse(localStorage.getItem(`calibrare-${profil.id}`) ?? '{}'))
+  let mesajCulori = $state('')
+  const eCuloare = $derived(canal === profil.harta.culoare)
+  const gasite = $derived(culoriManual.filter((c) => c.nume in ciorna).length)
+  const calibrate = $derived(JSON.stringify(profil.culori.map((c) => c.interval)) !== JSON.stringify(culoriManual.map((c) => c.interval)))
+  const acum = (nume: string) => profil.culori.find((c) => c.nume === nume)
+  function pastreaza() { localStorage.setItem(cheieCalibrare, JSON.stringify(ciorna)) }
+  function atribuie(nume: string) {
+    const v = valori[canal - 1]
+    if (ciorna[nume] === v) delete ciorna[nume]
+    else {
+      // O valoare aparține unei singure culori.
+      for (const k in ciorna) if (ciorna[k] === v) delete ciorna[k]
+      ciorna[nume] = v
+    }
+    pastreaza()
+  }
+  function lipseste(nume: string) {
+    if (ciorna[nume] === null) delete ciorna[nume]
+    else ciorna[nume] = null
+    pastreaza()
+  }
+  function arataMesaj(text: string) { mesajCulori = text; setTimeout(() => (mesajCulori = ''), 6000) }
+  async function salveazaCulori() {
+    // Culorile neverificate își păstrează valoarea de acum.
+    const v = culoriManual.map((c) => (c.nume in ciorna ? ciorna[c.nume] : acum(c.nume) ? mijloc(acum(c.nume)!) : null))
+    try {
+      const r = await calibreazaCulori(v)
+      culoriNoi(r.profil, r.stare)
+      ciorna = {}
+      pastreaza()
+      arataMesaj('Culorile s-au salvat. Butoanele de culoare folosesc de acum valorile tale.')
+    } catch (e) { arataMesaj(`Nu s-au salvat: ${e}.`) }
+  }
+  async function dinManual() {
+    const r = await culoriDinManual()
+    culoriNoi(r.profil, r.stare)
+    arataMesaj('Culorile sunt din nou cele din manual.')
+  }
+  const mijloc = (c: Valoare) => Math.floor((c.interval[0] + c.interval[1]) / 2)
   const raport = () => [
     `Raport de test – ${profil.nume}`,
     ...profil.functii.flatMap((f) => intervaleleCanalului(f.canal)
@@ -149,12 +197,39 @@
         </div>
         <div class="detaliu">
           <h3>{functie.nume}</h3>
-          <Reglaj nume="Valoarea trimisă" valoare={valori[canal - 1]} max={255} arata={String} schimba={pune} />
+          <div class="trimisa">
+            <Reglaj nume="Valoarea trimisă" valoare={valori[canal - 1]} max={255} arata={String} schimba={pune} />
+            <button class="buton" aria-label="Cu 1 mai puțin" disabled={valori[canal - 1] <= 0} onclick={() => pune(valori[canal - 1] - 1)}>−</button>
+            <button class="buton" aria-label="Cu 1 mai mult" disabled={valori[canal - 1] >= 255} onclick={() => pune(valori[canal - 1] + 1)}>+</button>
+          </div>
+          {#if eCuloare}
+            <div class="calibrare" data-ghid="calibrare">
+              <h3>Culorile beam-ului tău <span>{gasite} din {culoriManual.length} verificate</span></h3>
+              <p class="ajutor">Mută cursorul de mai sus (sau − și +) până beam-ul arată o culoare curată, apoi apasă pe numele ei. Dacă o culoare nu există pe roata ta, apasă × lângă ea.</p>
+              <div class="nuante">
+                {#each culoriManual as c (c.nume)}
+                  {@const v = ciorna[c.nume]}
+                  <span class="nuanta" class:gasita={typeof v === 'number'} class:lipsa={v === null}>
+                    <button class="buton" onclick={() => atribuie(c.nume)} title="Beam-ul arată acum {c.nume}">
+                      <i style:background={c.hex}></i>{c.nume}
+                      <small>{typeof v === 'number' ? v : v === null ? 'nu există' : acum(c.nume) ? mijloc(acum(c.nume)!) : 'nu există'}</small>
+                    </button>
+                    <button class="x" aria-label="{c.nume} nu există pe roată" aria-pressed={v === null} onclick={() => lipseste(c.nume)}>×</button>
+                  </span>
+                {/each}
+              </div>
+              <div class="rand">
+                <button class="buton principal" disabled={!gasite} onclick={salveazaCulori}>Salvează culorile</button>
+                {#if calibrate}<button class="buton" onclick={dinManual}>Înapoi la tabelul din manual</button>{/if}
+                <p class="ajutor" role="status">{mesajCulori}</p>
+              </div>
+            </div>
+          {/if}
           <div class="valori">
             {#each intervale as v (v.interval[0])}
               {@const n = note[id(canal, v)]}
               <button class="buton" aria-pressed={ultima === v} class:corect={n?.ok} class:gresit={n && !n.ok}
-                onclick={() => pune(Math.floor((v.interval[0] + v.interval[1]) / 2))}>
+                onclick={() => pune(mijloc(v))}>
                 {#if v.hex}<i style:background={v.hex}></i>{/if}{v.nume}
               </button>
             {/each}
@@ -219,4 +294,20 @@
   .intrebare p { margin-bottom: 8px; font-weight: 600; }
   .intrebare input { flex: 1; min-width: 220px; margin: 0; }
   .jos { margin-top: 12px; }
+  .trimisa { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; gap: 6px; }
+  .trimisa .buton { width: 34px; padding: 6px 0; font-size: 16px; }
+  .calibrare { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--linie); }
+  .calibrare h3 span { margin-left: 8px; color: var(--text-2); font-weight: 500; font-size: 13px; }
+  .nuante { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; }
+  .nuanta { display: flex; align-items: center; border-radius: 8px; background: var(--panou-2); }
+  .nuanta .buton { display: flex; align-items: center; gap: 8px; background: none; font-weight: 500; }
+  .nuanta i { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px #0004; }
+  .nuanta small { color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .nuanta.gasita { box-shadow: inset 0 0 0 2px var(--bine); }
+  .nuanta.gasita small { color: var(--bine); font-weight: 700; }
+  .nuanta.lipsa { opacity: 0.55; }
+  .nuanta.lipsa .buton { text-decoration: line-through; }
+  .x { padding: 6px 10px 6px 4px; color: var(--text-2); font-size: 16px; }
+  .x:hover, .x[aria-pressed='true'] { color: var(--rau); }
+  .principal { background: var(--accent) !important; color: var(--pe-accent); }
 </style>

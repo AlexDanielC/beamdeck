@@ -5,7 +5,7 @@ mod cutie;
 mod lumidmx;
 
 use cutie::{Preferinta, StareCutie};
-use motor::{Cadru, Efect, Eveniment, JocCulori, Jocuri, Miscare, Moment, Motor, PasEfect, Profil, Rulare, Schimbare, Secventa, Stare, CADRE_PE_SECUNDA};
+use motor::{Cadru, Culoare, Efect, Eveniment, JocCulori, Jocuri, Miscare, Moment, Motor, PasEfect, Profil, Rulare, Schimbare, Secventa, Stare, CADRE_PE_SECUNDA};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -22,6 +22,8 @@ const MISCARI: &str = "miscari.json";
 const JOCURI: &str = "jocuri.json";
 const MOMENTE: &str = "momente.json";
 const SECVENTE: &str = "secvente.json";
+/// Culorile găsite pe beam-ul real cu unealta de calibrare (lipsește = tabelul din manual).
+const CULORI: &str = "culori.json";
 
 /// Momentele, cu cel pornit ultima dată: după o repornire, luminile revin pe el.
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -54,6 +56,7 @@ struct Pornire {
     profil: Profil,
     stare: Stare,
     cutie: StareCutie,
+    culori_manual: Vec<Culoare>,
 }
 
 #[tauri::command]
@@ -66,7 +69,7 @@ fn porneste(comun: State<Comun>, canal: Channel<InvokeResponseBody>) -> Pornire 
         m.arata(vec![], None);
         // Primul cadru pleacă imediat; apoi bucla trimite doar când se schimbă ceva.
         let _ = canal.send(InvokeResponseBody::Raw(m.cadru()[..m.canale_folosite()].to_vec()));
-        Pornire { profil: m.profil().clone(), stare: m.stare().clone(), cutie: blocheaza(&comun.cutie).clone() }
+        Pornire { profil: m.profil().clone(), stare: m.stare().clone(), cutie: blocheaza(&comun.cutie).clone(), culori_manual: m.culori_manual().to_vec() }
     };
     *blocheaza(&comun.simulator) = Some(canal);
     pornire
@@ -107,6 +110,27 @@ fn ecran_complet(fereastra: tauri::WebviewWindow, da: Option<bool>) -> bool {
         let _ = fereastra.set_fullscreen(vreau);
     }
     vreau
+}
+
+/// Culorile calibrate pe beam-ul real; profilul se schimbă, deci fereastra îl primește din nou.
+#[tauri::command]
+fn calibreaza_culori(comun: State<Comun>, valori: Vec<Option<u8>>) -> Result<Culori, String> {
+    let mut m = blocheaza(&comun.motor);
+    m.calibreaza_culori(&valori)?;
+    Ok(Culori { profil: m.profil().clone(), stare: m.stare().clone() })
+}
+
+#[derive(Serialize)]
+struct Culori {
+    profil: Profil,
+    stare: Stare,
+}
+
+#[tauri::command]
+fn culori_din_manual(comun: State<Comun>) -> Culori {
+    let mut m = blocheaza(&comun.motor);
+    m.culori_din_manual();
+    Culori { profil: m.profil().clone(), stare: m.stare().clone() }
 }
 
 #[tauri::command]
@@ -298,6 +322,7 @@ fn bucla_salvare(comun: Comun, folder: PathBuf) {
             s.jocuri.clone().opreste(),
             Momente { momente: s.momente.clone(), moment: s.moment, proprii: s.momente_proprii },
             s.secvente.clone(),
+            m.profil().culori.clone(),
         )
     };
     let mut salvat = de_salvat();
@@ -318,6 +343,9 @@ fn bucla_salvare(comun: Comun, folder: PathBuf) {
         }
         if acum.4 != salvat.4 && scrie(&folder.join(SECVENTE), &acum.4).is_ok() {
             salvat.4 = acum.4;
+        }
+        if acum.5 != salvat.5 && scrie(&folder.join(CULORI), &acum.5).is_ok() {
+            salvat.5 = acum.5;
         }
     }
 }
@@ -396,6 +424,10 @@ fn main() {
             let comun = comun.clone();
             move |app| {
                 let folder = app.path().app_config_dir()?;
+                // Întâi culorile calibrate: tot ce urmează (jocuri, momente) le folosește.
+                if let Some(c) = citeste::<Vec<Culoare>>(&folder.join(CULORI)) {
+                    blocheaza(&comun.motor).pune_culori(c);
+                }
                 if let Some(e) = citeste(&folder.join(EVENIMENT)) {
                     blocheaza(&comun.motor).pune_eveniment(e);
                 }
@@ -438,7 +470,7 @@ fn main() {
             porneste, aplica, misca, stinge, porneste_test, canal_test, opreste_test, lampa, alege_cutia, lista_usb,
             pune_eveniment, arata, joaca, tine, reseteaza_pozitiile, alege_moment, salveaza_moment,
             redenumeste_moment, stare, sterge_moment, insereaza_moment, muta_moment, pune_variante, pune_culori_moment,
-            ecran_complet, pozitie_fixa, fixeaza, porneste_secventa, opreste_efectele, pune_tempo, rulare, pune_secventa
+            ecran_complet, pozitie_fixa, calibreaza_culori, culori_din_manual, fixeaza, porneste_secventa, opreste_efectele, pune_tempo, rulare, pune_secventa
         ])
         .run(tauri::generate_context!())
         .expect("pornirea ferestrei");
