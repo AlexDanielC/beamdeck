@@ -5,18 +5,21 @@ mod cutie;
 mod lumidmx;
 
 use cutie::{Preferinta, StareCutie};
-use motor::{Cadru, Culoare, Efect, Eveniment, JocCulori, Jocuri, Miscare, Moment, Configuratie, GrupSalvat, Instalatie, LocAparat, StareInstalatie, StareWash, PasEfect, Profil, Rulare, Schimbare, Secventa, Stare, CADRE_PE_SECUNDA};
+use motor::{acelasi_cod, verifica_licenta, DespreLicenta, Licenta, CHEIE_PUBLICA, Cadru, Culoare, Efect, Eveniment, JocCulori, Jocuri, Miscare, Moment, Configuratie, GrupSalvat, Instalatie, LocAparat, StareInstalatie, StareWash, PasEfect, Profil, Rulare, Schimbare, Secventa, Stare, CADRE_PE_SECUNDA};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 use tauri::ipc::{Channel, InvokeResponseBody};
-use tauri::{Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
-const PROFIL: &str = include_str!("../../profiluri/beam-230-7r.json");
-/// Wash-ul de pe schelă. Până la etapa cu licențele, configurațiile vin cu aplicația.
-const PROFIL_WASH: &str = include_str!("../../profiluri/thunder-wash-600-rgb.json");
+/// Fără licență: aparate generice, cu toate funcțiile, doar în simulator (spre lumini nu iese nimic).
+const DEMO_BEAM: &str = include_str!("../../profiluri/demo-beam.json");
+const DEMO_WASH: &str = include_str!("../../profiluri/demo-wash.json");
+/// Licența adăugată, exact cum a venit (semnată); aparatele de azi vin din ea.
+const LICENTA: &str = "licenta.json";
 /// Reglajele wash-urilor (adrese, câte, culoare, intensitate) și așezarea aparatelor pe schelă.
 const WASH: &str = "wash.json";
 const ASEZARE: &str = "asezare.json";
@@ -57,6 +60,30 @@ struct Comun {
     cadru: Arc<Mutex<Cadru>>,
     preferinta: Arc<Mutex<Preferinta>>,
     cutie: Arc<Mutex<StareCutie>>,
+    /// Licența verificată; fără ea, modul demo.
+    licenta: Arc<Mutex<Option<Licenta>>>,
+    /// De ce n-a mers licența găsită la pornire (stricată, alt program...).
+    eroare_licenta: Arc<Mutex<Option<String>>>,
+    /// Firul cutiei DMX pornește doar cu licență, o singură dată.
+    cutie_pornita: Arc<AtomicBool>,
+}
+
+/// Aparatele de azi: din licență sau, fără ea, cele demo.
+fn instalatia(licenta: Option<&Licenta>) -> Result<Instalatie, String> {
+    let texte = match licenta {
+        Some(l) => l.texte_configuratii(),
+        None => vec![DEMO_BEAM.to_string(), DEMO_WASH.to_string()],
+    };
+    let configuratii = texte.iter().map(|t| Configuratie::din_json(t)).collect::<Result<Vec<_>, _>>()?;
+    Instalatie::noua(configuratii, &ADRESE)
+}
+
+/// Licența salvată, dacă e întreagă și semnată.
+fn licenta_salvata(folder: &Path) -> Result<Option<Licenta>, String> {
+    match std::fs::read_to_string(folder.join(LICENTA)) {
+        Err(_) => Ok(None),
+        Ok(text) => verifica_licenta(&text, &CHEIE_PUBLICA).map(Some),
+    }
 }
 
 /// O eroare într-o comandă nu are voie să oprească luminile: continuăm cu ultima stare.
@@ -71,6 +98,10 @@ struct Pornire {
     cutie: StareCutie,
     culori_manual: Vec<Culoare>,
     instalatie: StareInstalatie,
+    /// Fără licență: doar simulatorul, spre lumini nu iese nimic.
+    demo: bool,
+    licenta: Option<DespreLicenta>,
+    eroare_licenta: Option<String>,
 }
 
 #[tauri::command]
@@ -83,10 +114,41 @@ fn porneste(comun: State<Comun>, canal: Channel<InvokeResponseBody>) -> Pornire 
         m.arata(vec![], None);
         // Primul cadru pleacă imediat; apoi bucla trimite doar când se schimbă ceva.
         let _ = canal.send(InvokeResponseBody::Raw(m.cadru()[..m.canale_folosite()].to_vec()));
-        Pornire { profil: m.profil().clone(), stare: m.stare().clone(), cutie: blocheaza(&comun.cutie).clone(), culori_manual: m.culori_manual().to_vec(), instalatie: m.stare_instalatie() }
+        let licenta = blocheaza(&comun.licenta).as_ref().map(Licenta::despre);
+        Pornire {
+            profil: m.profil().clone(),
+            stare: m.stare().clone(),
+            cutie: blocheaza(&comun.cutie).clone(),
+            culori_manual: m.culori_manual().to_vec(),
+            instalatie: m.stare_instalatie(),
+            demo: licenta.is_none(),
+            licenta,
+            eroare_licenta: blocheaza(&comun.eroare_licenta).clone(),
+        }
     };
     *blocheaza(&comun.simulator) = Some(canal);
     pornire
+}
+
+/// Adaugă licența primită: codul trebuie să fie al ei. Aparatele de azi vin de acum din ea, cu reglajele salvate.
+#[tauri::command(async)]
+fn adauga_licenta(app: AppHandle, comun: State<Comun>, continut: String, cod: String) -> Result<DespreLicenta, String> {
+    let l = verifica_licenta(&continut, &CHEIE_PUBLICA)?;
+    if !acelasi_cod(&cod, &l.cod) {
+        return Err("Codul nu e al acestei licențe. Verifică-l în mesajul primit odată cu fișierul.".into());
+    }
+    let mut noua = instalatia(Some(&l)).map_err(|e| format!("Licența are o configurație pe care această versiune n-o cunoaște ({e}). Descarcă versiunea nouă a programului."))?;
+    let folder = app.path().app_config_dir().map_err(|e| e.to_string())?;
+    incarca(&mut noua, &folder);
+    std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+    let alaturi = folder.join("licenta.tmp");
+    std::fs::write(&alaturi, &continut).and_then(|_| std::fs::rename(&alaturi, folder.join(LICENTA))).map_err(|e| format!("Licența nu a putut fi salvată: {e}"))?;
+    *blocheaza(&comun.motor) = noua;
+    let despre = l.despre();
+    *blocheaza(&comun.licenta) = Some(l);
+    *blocheaza(&comun.eroare_licenta) = None;
+    porneste_cutia(&app, &comun);
+    Ok(despre)
 }
 
 #[tauri::command]
@@ -512,6 +574,64 @@ fn bucla(comun: Comun) {
     }
 }
 
+/// Reglajele salvate, puse pe o instalație nouă (la pornire sau după o licență nouă), înainte să fie folosită.
+fn incarca(m: &mut Instalatie, folder: &Path) {
+    if let Some(g) = citeste::<Vec<GrupSalvat>>(&folder.join(APARATE)) {
+        m.pune_salvate(&g);
+    }
+    // Întâi culorile calibrate: tot ce urmează (jocuri, momente) le folosește.
+    let id = m.profil().id.clone();
+    if let Some(c) = citeste::<Vec<Culoare>>(&folder.join(fisier_culori(&id))).or_else(|| citeste(&folder.join(CULORI_VECHI))) {
+        m.pune_culori(c);
+    }
+    if let Some(a) = citeste::<Vec<usize>>(&folder.join(ADRESE_SALVATE)) {
+        m.pune_adresele(&a);
+    }
+    if let Some(e) = citeste(&folder.join(EVENIMENT)) {
+        m.pune_eveniment(e);
+    }
+    if let Some(w) = citeste::<StareWash>(&folder.join(WASH)) {
+        m.pune_wash(w);
+    }
+    // Ultima: se potrivește cu ce aparate sunt folosite azi (citite mai sus).
+    if let Some(a) = citeste::<Vec<LocAparat>>(&folder.join(ASEZARE)) {
+        m.pune_asezare_salvata(a);
+    }
+    if let Some(x) = citeste::<Miscare>(&folder.join(MISCARI)) {
+        m.misca(Miscare { pornita: false, ..x });
+    }
+    if let Some(j) = citeste::<Jocuri>(&folder.join(JOCURI)) {
+        m.joaca(j.opreste());
+    }
+    if let Some(x) = citeste::<Momente>(&folder.join(MOMENTE)) {
+        m.pune_momente(x.momente, x.moment, x.proprii);
+        // O repornire (și una din greșeală, în mijlocul petrecerii) continuă cu momentul de dinainte.
+        if let Some(i) = m.stare().moment {
+            m.alege_moment(i);
+        }
+    }
+    if let Some(s) = citeste::<Vec<Secventa>>(&folder.join(SECVENTE)) {
+        m.pune_secvente(s);
+    }
+}
+
+/// Firul cutiei DMX: doar cu licență (în modul demo spre lumini nu iese nimic) și o singură dată.
+fn porneste_cutia(app: &AppHandle, comun: &Comun) {
+    if comun.cutie_pornita.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let (app, comun) = (app.clone(), comun.clone());
+    let _ = std::thread::Builder::new().name("cutie-dmx".into()).spawn(move || {
+        cutie::bucla(comun.cadru.clone(), comun.preferinta.clone(), |s| {
+            let mut acum = blocheaza(&comun.cutie);
+            if *acum != s {
+                *acum = s.clone();
+                let _ = app.emit("cutie", s);
+            }
+        })
+    });
+}
+
 #[cfg(windows)]
 fn mesaj(text: &str) {
     use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR};
@@ -525,13 +645,16 @@ fn main() {
         mesaj("Pe acest calculator lipsește componenta Microsoft Edge WebView2.\n\nDescarc-o gratuit de la Microsoft (developer.microsoft.com/microsoft-edge/webview2), instaleaz-o și pornește din nou BeamDeck.");
         return;
     }
-    let configuratii = vec![Configuratie::din_json(PROFIL).expect("profil valid"), Configuratie::din_json(PROFIL_WASH).expect("profil valid")];
     let comun = Comun {
-        motor: Arc::new(Mutex::new(Instalatie::noua(configuratii, &ADRESE).expect("configurații valide"))),
+        // Până citim licența (în setup), aparatele demo; nimic nu iese spre lumini înainte de ea.
+        motor: Arc::new(Mutex::new(instalatia(None).expect("configurațiile demo"))),
         simulator: Arc::default(),
         cadru: Arc::new(Mutex::new([0; 512])),
         preferinta: Arc::default(),
         cutie: Arc::default(),
+        licenta: Arc::default(),
+        eroare_licenta: Arc::default(),
+        cutie_pornita: Arc::default(),
     };
     let pentru_bucla = comun.clone();
     std::thread::Builder::new()
@@ -550,65 +673,37 @@ fn main() {
             let comun = comun.clone();
             move |app| {
                 let folder = app.path().app_config_dir()?;
-                if let Some(g) = citeste::<Vec<GrupSalvat>>(&folder.join(APARATE)) {
-                    blocheaza(&comun.motor).pune_salvate(&g);
-                }
-                // Întâi culorile calibrate: tot ce urmează (jocuri, momente) le folosește.
-                let id = blocheaza(&comun.motor).profil().id.clone();
-                if let Some(c) = citeste::<Vec<Culoare>>(&folder.join(fisier_culori(&id))).or_else(|| citeste(&folder.join(CULORI_VECHI))) {
-                    blocheaza(&comun.motor).pune_culori(c);
-                }
-                if let Some(a) = citeste::<Vec<usize>>(&folder.join(ADRESE_SALVATE)) {
-                    blocheaza(&comun.motor).pune_adresele(&a);
-                }
-                if let Some(e) = citeste(&folder.join(EVENIMENT)) {
-                    blocheaza(&comun.motor).pune_eveniment(e);
-                }
-                if let Some(w) = citeste::<StareWash>(&folder.join(WASH)) {
-                    blocheaza(&comun.motor).pune_wash(w);
-                }
-                // Ultima: se potrivește cu ce aparate sunt folosite azi (citite mai sus).
-                if let Some(a) = citeste::<Vec<LocAparat>>(&folder.join(ASEZARE)) {
-                    blocheaza(&comun.motor).pune_asezare_salvata(a);
-                }
-                if let Some(m) = citeste::<Miscare>(&folder.join(MISCARI)) {
-                    blocheaza(&comun.motor).misca(Miscare { pornita: false, ..m });
-                }
-                if let Some(j) = citeste::<Jocuri>(&folder.join(JOCURI)) {
-                    blocheaza(&comun.motor).joaca(j.opreste());
-                }
-                if let Some(x) = citeste::<Momente>(&folder.join(MOMENTE)) {
-                    let mut m = blocheaza(&comun.motor);
-                    m.pune_momente(x.momente, x.moment, x.proprii);
-                    // O repornire (și una din greșeală, în mijlocul petrecerii) continuă cu momentul de dinainte.
-                    if let Some(i) = m.stare().moment {
-                        m.alege_moment(i);
+                // Licența decide aparatele; una stricată sau a altui program lasă aplicația în modul demo.
+                let licenta = licenta_salvata(&folder).unwrap_or_else(|e| {
+                    *blocheaza(&comun.eroare_licenta) = Some(e);
+                    None
+                });
+                let (mut m, licenta) = match licenta.as_ref().map(|l| instalatia(Some(l))) {
+                    Some(Ok(m)) => (m, licenta),
+                    Some(Err(e)) => {
+                        *blocheaza(&comun.eroare_licenta) = Some(format!("Licența are o configurație pe care această versiune n-o cunoaște ({e}). Descarcă versiunea nouă a programului."));
+                        (instalatia(None).expect("configurațiile demo"), None)
                     }
-                }
-                if let Some(s) = citeste::<Vec<Secventa>>(&folder.join(SECVENTE)) {
-                    blocheaza(&comun.motor).pune_secvente(s);
-                }
+                    None => (instalatia(None).expect("configurațiile demo"), None),
+                };
+                incarca(&mut m, &folder);
+                *blocheaza(&comun.motor) = m;
+                let cu_licenta = licenta.is_some();
+                *blocheaza(&comun.licenta) = licenta;
                 let pentru_salvare = comun.clone();
                 std::thread::Builder::new()
                     .name("salvare".into())
                     .spawn(move || bucla_salvare(pentru_salvare, folder))?;
-                let app = app.handle().clone();
-                std::thread::Builder::new().name("cutie-dmx".into()).spawn(move || {
-                    cutie::bucla(comun.cadru.clone(), comun.preferinta.clone(), |s| {
-                        let mut acum = blocheaza(&comun.cutie);
-                        if *acum != s {
-                            *acum = s.clone();
-                            let _ = app.emit("cutie", s);
-                        }
-                    })
-                })?;
+                if cu_licenta {
+                    porneste_cutia(app.handle(), &comun);
+                }
                 Ok(())
             }
         })
         .manage(comun)
         .invoke_handler(tauri::generate_handler![
             porneste, aplica, misca, stinge, porneste_test, canal_test, opreste_test, lampa, alege_cutia, lista_usb,
-            pune_eveniment, arata, joaca, tine, tine_pulsatie, schimba_tempo, reseteaza_pozitiile, alege_moment, salveaza_moment,
+            pune_eveniment, arata, joaca, tine, tine_pulsatie, schimba_tempo, adauga_licenta, reseteaza_pozitiile, alege_moment, salveaza_moment,
             redenumeste_moment, stare, sterge_moment, insereaza_moment, muta_moment, pune_variante, pune_culori_moment,
             ecran_complet, pozitie_fixa, calibreaza_culori, culori_din_manual, pune_adresele, gaseste, foloseste, stare_instalatie, pune_wash, blinder, pune_asezare, gaseste_in, fixeaza, porneste_secventa, opreste_efectele, pune_tempo, rulare, pune_secventa
         ])

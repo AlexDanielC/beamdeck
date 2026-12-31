@@ -1,5 +1,12 @@
 # Istoricul versiunilor
 
+## 0.18.0 – 31.12.2026
+Modul demo și licența.
+- **Fără licență, programul merge în modul demo:** totul se poate încerca (momente, mișcări, culori, efecte, wash, simulatorul), cu un beam și un wash de probă, dar **spre lumini nu iese nimic** (cutia DMX nici nu e pornită). Sus scrie **„MOD DEMO (fără DMX)”**, iar la fiecare pornire o informare în mijlocul ecranului explică modul demo („Încearcă demo-ul” / „Am o licență”).
+- **Setup eveniment → Adaugă aparate:** codul de licență și fișierul primit odată cu el. Licența e semnată: una modificată sau a altui program nu trece, iar un cod greșit e refuzat cu un mesaj clar. Aparatele vin din licență; programul se încarcă din nou singur, cu reglajele de până atunci (momente, eveniment, calibrare). Licența rămâne și după repornire.
+- **DMX și teste → Licența:** firma, aparatele, codul și pe câte calculatoare.
+- Cu licență, totul merge ca înainte.
+
 ## 0.17.2 – 31.12.2026
 - **Bula din Ajutor** nu mai dispare după 8 secunde: stă un minut, ca să apuci să citești. O închizi mai devreme cu **×**, cu **Esc** sau cu un clic în altă parte; un clic pe ea nu o închide.
 

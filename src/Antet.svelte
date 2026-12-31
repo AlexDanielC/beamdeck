@@ -5,7 +5,9 @@
   import { textCutie, type StareCutie } from './motor'
 
   type Pagina = 'lumini' | 'eveniment' | 'aparate'
-  let { cutie, stins, pagina, alegePagina, stinge, ecran, comutaEcran, simulator = $bindable(), tema = $bindable(), ajutor = $bindable() }: {
+  let { demo, cutie, stins, pagina, alegePagina, stinge, ecran, comutaEcran, simulator = $bindable(), tema = $bindable(), ajutor = $bindable() }: {
+    /** Fără licență: doar simulatorul. */
+    demo: boolean
     cutie: StareCutie; stins: boolean; pagina: Pagina
     alegePagina: (p: Pagina) => void
     stinge: () => void
@@ -25,7 +27,8 @@
 
   /** Cutia, pe scurt: bulina spune totul dintr-o privire. */
   const stareCutie = $derived(
-    cutie.fel === 'conectata' ? { fel: 'bine', text: 'DMX conectat', detaliu: '' }
+    demo ? { fel: 'demo', text: 'MOD DEMO (fără DMX)', detaliu: '' }
+    : cutie.fel === 'conectata' ? { fel: 'bine', text: 'DMX conectat', detaliu: '' }
     : cutie.fel === 'lipsa' ? { fel: 'lipsa', text: 'Fără cutie DMX', detaliu: 'doar simulator' }
     : cutie.fel === '' ? { fel: 'caut', text: 'Caut cutia DMX', detaliu: '' }
     : { fel: 'rau', text: textCutie(cutie), detaliu: '' },
@@ -36,7 +39,7 @@
   <div class="stanga">
   <h1><img src={tema === 'deschisa' ? logoDeschis : logoInchis} alt="BeamDeck" /></h1>
   <p class="cutie {stareCutie.fel}" role="status"
-    title={cutie.fel === 'lipsa' ? 'Cutia DMX nu e conectată: luminile merg doar în simulator' : textCutie(cutie)}>
+    title={demo ? 'Fără licență: totul merge în simulator, dar spre lumini nu iese nimic' : cutie.fel === 'lipsa' ? 'Cutia DMX nu e conectată: luminile merg doar în simulator' : textCutie(cutie)}>
     <i></i><b>{stareCutie.text}</b>{#if stareCutie.detaliu}<span>· {stareCutie.detaliu}</span>{/if}
   </p>
   </div>
@@ -108,6 +111,9 @@
   .cutie.caut i { background: #e0a33a; animation: clipeste 1.2s ease-in-out infinite; }
   .cutie.rau i { background: var(--rau); box-shadow: 0 0 0 3px color-mix(in srgb, var(--rau) 25%, transparent); }
   .cutie.rau b { color: var(--rau); }
+  .cutie.demo { background: color-mix(in srgb, var(--accent) 16%, var(--panou)); }
+  .cutie.demo i { background: var(--accent); }
+  .cutie.demo b { letter-spacing: 0.02em; }
   @keyframes clipeste { 50% { opacity: 0.25; } }
 
   /* Paginile: un singur bloc, cu pagina deschisă ridicată. */

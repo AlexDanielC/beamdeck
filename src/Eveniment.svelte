@@ -3,12 +3,13 @@
   import { onDestroy } from 'svelte'
   import Directie from './Directie.svelte'
   import Reglaj from './Reglaj.svelte'
+  import AdaugaLicenta from './AdaugaLicenta.svelte'
   import { arata, evenimentNou, gaseste, gasesteIn, inaltimi, suprapuse, type DespreGrup, type Eveniment, type LocAparat, type Montaj, type Profil, type StareInstalatie, type StareWash, type Zona } from './motor'
 
-  let { profil, eveniment, alese, pune, adrese, puneAdrese, instalatie, foloseste, puneWash, puneAsezare }: {
+  let { profil, eveniment, alese, pune, adrese, puneAdrese, instalatie, demo, foloseste, puneWash, puneAsezare }: {
     profil: Profil; eveniment: Eveniment; alese: number[]; pune: (e: Eveniment) => void
     /** Grupurile de aparate (câte unul pe configurație), așezarea lor și wash-ul; bifa „folosit azi”. */
-    instalatie: StareInstalatie; foloseste: (id: string, da: boolean) => void
+    instalatie: StareInstalatie; demo: boolean; foloseste: (id: string, da: boolean) => void
     puneWash: (w: StareWash) => void; puneAsezare: (a: LocAparat[]) => void
     /** Adresa DMX a fiecărui beam, și a celor nefolosite azi. */
     adrese: number[]; puneAdrese: (a: number[]) => void
@@ -158,6 +159,8 @@
   onDestroy(() => arata([], null))
 </script>
 
+{#if demo}<AdaugaLicenta {demo} />{/if}
+
 <section>
   <h2>Aparatele de azi
     {#if inainte}<button class="buton" onclick={() => { pune(inainte!); inainte = undefined }}>Anulează</button>
@@ -237,6 +240,8 @@
     </div>
   {/each}
 </section>
+
+{#if !demo}<AdaugaLicenta {demo} />{/if}
 
 <svelte:window onpointermove={trage} onpointerup={lasa} onpointercancel={lasa} />
 

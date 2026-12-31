@@ -9,13 +9,14 @@
   import type { ActiuniMomente } from './Momente.svelte'
   import Panou from './Panou.svelte'
   import Tinut from './Tinut.svelte'
+  import Demo from './Demo.svelte'
   import Secvente from './Secvente.svelte'
   import EditareSecventa from './EditareSecventa.svelte'
   import Reglaj from './Reglaj.svelte'
   import {
     alegeCutia, alegeMoment, aplica, ascultaCutia, citeste, citesteWash, inaltimi, insereazaMoment, joaca, puneCuloriMoment, misca, mutaMoment, porneste, puneEveniment, puneVariante,
     redenumesteMoment, reseteazaPozitiile, salveazaMoment, citesteStarea, stergeMoment, stinge, tine,
-    ecranComplet, fixeaza, puneAdresele, foloseste, tinePulsatie, citesteInstalatia, puneWash, blinder, puneAsezare, type StareInstalatie, type StareWash, type LocAparat, pozitieFixa, POZITII_FIXE, opresteEfectele, pornesteSecventa, puneSecventa, rulare,
+    ecranComplet, fixeaza, puneAdresele, foloseste, tinePulsatie, citesteInstalatia, puneWash, blinder, puneAsezare, type StareInstalatie, type StareWash, type LocAparat, type DespreLicenta, pozitieFixa, POZITII_FIXE, opresteEfectele, pornesteSecventa, puneSecventa, rulare,
     type Aparat, type Efect, type Rulare, type Eveniment as DateEveniment, type Jocuri, type Miscare, type Profil, type Stare, type StareCutie,
   } from './motor'
   import type { Intrebare } from './ghid'
@@ -42,6 +43,18 @@
   function schimbaAsezarea(a: LocAparat[]) {
     instalatie = { ...instalatie, asezare: a }
     instal(puneAsezare(a))
+  }
+  /** Fără licență: modul demo, doar simulatorul; informarea apare la fiecare pornire. */
+  let demo = $state(false)
+  let licenta = $state.raw<DespreLicenta | null>(null)
+  let eroareLicenta = $state<string | null>(null)
+  let informareDemo = $state(false)
+  async function laLicenta() {
+    informareDemo = false
+    pagina = 'eveniment'
+    await tick()
+    document.getElementById('adauga-aparate')?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+    document.querySelector<HTMLInputElement>('#adauga-aparate input')?.focus()
   }
   let stare = $state.raw<Stare>()
   let cutie = $state.raw<StareCutie>({ fel: '', port: null, tip: null, detalii: '', porturi: [] })
@@ -127,6 +140,10 @@
       profil = p.profil
       culoriManual = p.culori_manual
       instalatie = p.instalatie
+      demo = p.demo
+      licenta = p.licenta
+      eroareLicenta = p.eroare_licenta
+      informareDemo = p.demo
     } catch (e) { eroare = `Motorul de lumini nu răspunde: ${e}` }
   })
 
@@ -302,11 +319,11 @@
   onpointerdown={(e) => { if (bula && !(e.target instanceof Element && e.target.closest('.bula'))) gataBula() }} />
 
 {#if stare && profil && primul && limite}
-  <Antet {cutie} stins={stare.stins} {pagina} alegePagina={(p) => { pagina = p; gataBula() }} stinge={() => { cere(stinge(!stare!.stins)); setTimeout(urmareste, 50) }}
+  <Antet {demo} {cutie} stins={stare.stins} {pagina} alegePagina={(p) => { pagina = p; gataBula() }} stinge={() => { cere(stinge(!stare!.stins)); setTimeout(urmareste, 50) }}
     {ecran} {comutaEcran} bind:simulator bind:tema bind:ajutor />
   {#if ajutor}<Ajutor inchide={() => (ajutor = false)} arata={arataGhid} />{/if}
 
-  {#if pagina === 'aparate'}<Aparate {profil} {culoriManual} aparate={stare.aparate.slice(0, vizibile)} {cutie} culoriNoi={(p, s) => { profil = p; stare = s }} />{:else}
+  {#if pagina === 'aparate'}<Aparate {profil} {culoriManual} aparate={stare.aparate.slice(0, vizibile)} {cutie} {demo} {licenta} {laLicenta} culoriNoi={(p, s) => { profil = p; stare = s }} />{:else}
   {#if pagina === 'lumini' && !beamuriFolosite}
   <main class="niciunul">
     <p>Niciun aparat folosit azi.</p>
@@ -350,7 +367,7 @@
 
     <aside>
       {#if pagina === 'eveniment'}
-        <Eveniment {profil} eveniment={stare.eveniment} {alese} pune={schimbaEvenimentul} {instalatie} foloseste={schimbaFolosit} puneWash={schimbaWash} puneAsezare={schimbaAsezarea}
+        <Eveniment {profil} eveniment={stare.eveniment} {alese} pune={schimbaEvenimentul} {instalatie} {demo} foloseste={schimbaFolosit} puneWash={schimbaWash} puneAsezare={schimbaAsezarea}
           adrese={stare.aparate.map((a) => a.adresa)} puneAdrese={(a) => cere(puneAdresele(a))} />
       {:else}
       <section>
@@ -387,6 +404,7 @@
   {/if}
 {/if}
 {#if eroare}<p class="eroare" role="alert">{eroare}</p>{/if}
+{#if informareDemo}<Demo eroare={eroareLicenta} inchide={() => (informareDemo = false)} amLicenta={laLicenta} />{/if}
 {#if bula}<div class="bula" role="status" style:left="{bula.left}px" style:top={bula.top === undefined ? undefined : `${bula.top}px`}
   style:bottom={bula.bottom === undefined ? undefined : `${bula.bottom}px`}><p>{bula.text}</p>
   <button aria-label="Închide" title="Închide (Esc)" onclick={gataBula}>×</button></div>{/if}

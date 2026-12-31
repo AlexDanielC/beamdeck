@@ -12,7 +12,7 @@ BeamDeck DMX transformă fiecare moment al evenimentului într-o singură comand
 
 [Istoricul versiunilor](CHANGELOG.md) · [Planul și deciziile](PLAN.md)
 
-**Cuprins:** [Prezentare generală](#prezentare-generală) · [Interfața](#interfața) · [Momentele](#momentele) · [Funcționare autonomă](#funcționare-autonomă) · [Editarea momentelor](#editarea-momentelor) · [Mișcări](#mișcări) · [Culori](#culori) · [Efecte de lumină, strobo și blitz](#efecte-de-lumină-strobo-și-blitz) · [Wash](#wash) · [Secvențe de efecte](#secvențe-de-efecte) · [Blackout](#blackout) · [Panoul de reglaje](#panoul-de-reglaje) · [Setup eveniment](#setup-eveniment) · [DMX și teste](#dmx-și-teste) · [Ajutor integrat](#ajutor-integrat) · [Comenzi rapide](#comenzi-rapide) · [Fiabilitate și siguranță](#fiabilitate-și-siguranță) · [Pentru dezvoltare](#pentru-dezvoltare)
+**Cuprins:** [Prezentare generală](#prezentare-generală) · [Interfața](#interfața) · [Momentele](#momentele) · [Funcționare autonomă](#funcționare-autonomă) · [Editarea momentelor](#editarea-momentelor) · [Mișcări](#mișcări) · [Culori](#culori) · [Efecte de lumină, strobo și blitz](#efecte-de-lumină-strobo-și-blitz) · [Wash](#wash) · [Secvențe de efecte](#secvențe-de-efecte) · [Blackout](#blackout) · [Panoul de reglaje](#panoul-de-reglaje) · [Setup eveniment](#setup-eveniment) · [Licența și modul demo](#licența-și-modul-demo) · [DMX și teste](#dmx-și-teste) · [Ajutor integrat](#ajutor-integrat) · [Comenzi rapide](#comenzi-rapide) · [Fiabilitate și siguranță](#fiabilitate-și-siguranță) · [Pentru dezvoltare](#pentru-dezvoltare)
 
 ---
 
@@ -214,6 +214,10 @@ Configurarea se face o singură dată, la montaj, și se păstrează până la a
 - **Montaj:** fiecare aparat poate fi **pe schelă** (suspendat) sau **pe case** (pe sol), în orice combinație. Mișcările se adaptează automat. Opțiunea „Întoarce stânga–dreapta” e pentru aparatele montate invers.
 - **Limite:** zona în care aparatele au voie să proiecteze, ca lumina să nu ajungă în ochii invitaților sau în obiectivul camerelor.
 - **Aliniere:** corecția fină a aparatelor montate imperfect.
+
+## Licența și modul demo
+- **Fără licență**, programul merge în **modul demo**: se poate încerca tot, cu un beam și un wash de probă, doar în simulator; spre lumini nu iese nimic. Sus scrie „MOD DEMO (fără DMX)”, iar la pornire o informare explică asta.
+- **Cu licență:** în **Setup eveniment → Adaugă aparate** se scrie codul de licență și se alege fișierul primit odată cu el. Aparatele din licență apar singure, iar reglajele de până atunci rămân. Licența se vede în **DMX și teste → Licența**.
 
 ## DMX și teste
 Secțiunea de pregătire și diagnosticare.

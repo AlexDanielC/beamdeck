@@ -156,10 +156,16 @@ export interface Lumina {
   gobo: number; tremurat: boolean; prisma: boolean; rotire: number; frost: boolean
 }
 
+/** Licența: firma și aparatele din ea. */
+export interface DespreLicenta { firma: string; cod: string; calculatoare: number; emisa: string; aparate: string[] }
+/** Verifică licența (fișierul și codul ei); erorile vin în română, pentru om. */
+export const adaugaLicenta = (continut: string, cod: string) => invoke<DespreLicenta>('adauga_licenta', { continut, cod })
+
 export async function porneste(laCadru: (cadru: Uint8Array) => void) {
   const canal = new Channel<ArrayBuffer | number[]>()
   canal.onmessage = (m) => laCadru(m instanceof ArrayBuffer ? new Uint8Array(m) : Uint8Array.from(m))
-  return invoke<{ profil: Profil; stare: Stare; cutie: StareCutie; culori_manual: Profil['culori']; instalatie: StareInstalatie }>('porneste', { canal })
+  return invoke<{ profil: Profil; stare: Stare; cutie: StareCutie; culori_manual: Profil['culori']; instalatie: StareInstalatie
+    demo: boolean; licenta: DespreLicenta | null; eroare_licenta: string | null }>('porneste', { canal })
 }
 export const aplica = (care: number[], schimbare: Partial<Omit<Aparat, 'adresa'>>) =>
   invoke<Stare>('aplica', { care, schimbare })

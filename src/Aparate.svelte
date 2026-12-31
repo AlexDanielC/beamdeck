@@ -6,10 +6,13 @@
   import {
     alegeCutia, calibreazaCulori, canalTest, culoriDinManual, lampa, listaUsb, opresteTest, pornesteTest, textCutie,
     type Aparat, type Preferinta, type Profil, type Stare, type StareCutie, type Valoare,
+    type DespreLicenta,
   } from './motor'
 
-  let { profil, culoriManual, aparate, cutie, culoriNoi }: {
+  let { profil, culoriManual, aparate, cutie, demo, licenta, laLicenta, culoriNoi }: {
     profil: Profil; culoriManual: Profil['culori']; aparate: Aparat[]; cutie: StareCutie
+    /** Fără licență: modul demo; „laLicenta” duce la Setup eveniment → Adaugă aparate. */
+    demo: boolean; licenta: DespreLicenta | null; laLicenta: () => void
     culoriNoi: (p: Profil, s: Stare) => void
   } = $props()
 
@@ -139,6 +142,20 @@
 
 <main>
   <div class="coloana">
+    <section data-ghid="licenta-info">
+      <h2>Licența</h2>
+      {#if licenta}
+        <dl class="licenta">
+          <dt>Firma</dt><dd>{licenta.firma}</dd>
+          <dt>Aparate</dt><dd>{licenta.aparate.join(', ')}</dd>
+          <dt>Codul</dt><dd class="cod">{licenta.cod}</dd>
+          <dt>Pe calculatoare</dt><dd>{licenta.calculatoare}</dd>
+        </dl>
+      {:else}
+        <p class="stare">Mod demo: fără licență, spre lumini nu iese nimic.</p>
+        <button class="buton" onclick={laLicenta}>Adaugă licența</button>
+      {/if}
+    </section>
     <section>
       <h2>Cutia DMX</h2>
       <p class="stare" class:bine={cutie.fel === 'conectata'} class:rau={cutie.fel !== 'conectata' && cutie.fel !== 'lipsa'}>{textCutie(cutie)}</p>
@@ -267,6 +284,10 @@
   h3 { margin-bottom: 8px; font-size: 15px; font-weight: 650; }
   .ajutor { margin: 6px 0; color: var(--text-2); }
   .stare { font-weight: 600; }
+  .licenta { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; }
+  .licenta dt { color: var(--text-2); }
+  .licenta dd { margin: 0; font-weight: 600; }
+  .licenta .cod { letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
   .bine { color: var(--bine); }
   .rau { color: var(--rau); }
   label { display: block; margin-top: 12px; color: var(--text-2); }

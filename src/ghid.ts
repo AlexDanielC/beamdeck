@@ -100,6 +100,8 @@ export const GHID: { grup: string; intrebari: Intrebare[] }[] = [
         raspuns: 'În „Setup eveniment”, la „Pe schelă”: trage aparatele cu mouse-ul în ordinea în care le-ai montat, privite din sală (sau mută-le cu săgețile). Mișcările, pozițiile fixe, jocurile și blitz-ul pe perechi țin cont de locul real; simulatorul le desenează la fel. Ordinea rămâne și la „Eveniment nou”.' },
       { intrebare: 'Ce face Blinder?', pagina: 'lumini', tinte: g('blinder'),
         raspuns: 'Pune wash-ul pe alb, la maxim, cât ții tasta B: pentru momentele în care vrei să orbești sala (un drop, intrarea mirilor). Cu clic rămâne pornit până la al doilea clic. Apare doar când wash-ul e folosit azi.' },
+      { intrebare: 'Ce e modul demo? Cum adaug licența?', pagina: 'eveniment', tinte: g('licenta', 'licenta-info'),
+        raspuns: 'Fără licență, programul merge în modul demo: poți încerca tot, dar luminile reale nu primesc nimic (sus scrie „MOD DEMO”). În Setup eveniment → Adaugă aparate scrie codul de licență și alege fișierul primit odată cu el; aparatele tale apar singure, iar reglajele rămân. Licența o vezi în DMX și teste.' },
       { intrebare: 'Cum verific cutia DMX și beam-urile?', tinte: g('nav-aparate'),
         raspuns: 'Pagina „DMX și teste”: ce cutie a găsit programul, aprinderea lămpilor și testul pe fiecare beam.' },
       { intrebare: 'Laptopul e slab. Pot ascunde simulatorul?', tinte: g('simulator'),

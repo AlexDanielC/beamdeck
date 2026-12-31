@@ -78,7 +78,7 @@ Beam-urile „230 7R” sunt fabricate de mai multe firme, cu tabele DMX diferit
 | 0.15.0 ✅ | **Wash-ul** de pe schelă: configurația lui, fila Wash, Blinder, partea lui din momente, efecte comune, simulator; **„Pe schelă”**: ordinea reală a aparatelor | da, la proba următoare |
 | 0.16.0 ✅ | **Pulsație** ca efect ținut (tasta Alt) sau cu clic, pe bătăile tap-ului, și în secvențe | da, la proba următoare |
 | 0.17.0 ✅ | **BPM scris de mână** (− și +, ținut minte), Tap mutat lângă el, în toate filele | – |
-| 0.18.0 | **Modul demo și licența în aplicație:** demo fără DMX cu informare la pornire, „MOD DEMO (fără DMX)” sus; „Adaugă aparate” cu cod + fișier de licență semnat; secțiunea „Licența”; licența GMN Sound | da (licența pe laptopul de lumini) |
+| 0.18.0 ✅ | **Modul demo și licența în aplicație:** demo fără DMX cu informare la pornire, „MOD DEMO (fără DMX)” sus; „Adaugă aparate” cu cod + fișier de licență semnat; secțiunea „Licența”; licența GMN Sound | da (licența pe laptopul de lumini) |
 | 0.19.0 | **Panoul de licențe online** (site cu parolă, Cloudflare gratuit, cod în `beamdeck-admin`): clienți, coduri, configurații, calculatoare active, eliberare, fișier de licență, **copie de siguranță** a bazei; activarea cu codul și mutarea pe alt calculator | nu |
 | 0.20.0 | **Descărcarea:** `.exe` simplu (fără installer) în `beamdeck-releases` (public, cu link fix) și **site de prezentare** pe GitHub Pages, cu descărcare directă | nu |
 | apoi | Mașina de baloane (configurație), logo-ul firmei-client, controller MIDI, probe de câteva ore pe ambele laptopuri vechi | parțial |
