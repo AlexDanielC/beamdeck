@@ -266,6 +266,11 @@ fn pune_tempo(comun: State<Comun>, batai: f64) {
 }
 
 #[tauri::command]
+fn schimba_tempo(comun: State<Comun>, batai: f64) {
+    blocheaza(&comun.motor).schimba_tempo(batai);
+}
+
+#[tauri::command]
 fn rulare(comun: State<Comun>) -> Option<Rulare> {
     blocheaza(&comun.motor).rulare()
 }
@@ -603,7 +608,7 @@ fn main() {
         .manage(comun)
         .invoke_handler(tauri::generate_handler![
             porneste, aplica, misca, stinge, porneste_test, canal_test, opreste_test, lampa, alege_cutia, lista_usb,
-            pune_eveniment, arata, joaca, tine, tine_pulsatie, reseteaza_pozitiile, alege_moment, salveaza_moment,
+            pune_eveniment, arata, joaca, tine, tine_pulsatie, schimba_tempo, reseteaza_pozitiile, alege_moment, salveaza_moment,
             redenumeste_moment, stare, sterge_moment, insereaza_moment, muta_moment, pune_variante, pune_culori_moment,
             ecran_complet, pozitie_fixa, calibreaza_culori, culori_din_manual, pune_adresele, gaseste, foloseste, stare_instalatie, pune_wash, blinder, pune_asezare, gaseste_in, fixeaza, porneste_secventa, opreste_efectele, pune_tempo, rulare, pune_secventa
         ])

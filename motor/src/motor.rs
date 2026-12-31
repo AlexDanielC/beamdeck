@@ -624,6 +624,13 @@ impl Motor {
         self.tapat = true;
     }
 
+    /// BPM-ul scris de mână: schimbă doar viteza, bătaia rămâne unde era (nu sare nimic).
+    pub fn schimba_tempo(&mut self, batai_pe_minut: f64) {
+        if (40.0..=250.0).contains(&batai_pe_minut) {
+            self.tempo = batai_pe_minut;
+        }
+    }
+
     pub fn rulare(&self) -> Option<Rulare> {
         let (care, inceput) = self.secventa?;
         let s = self.stare.secvente.get(care)?;
@@ -2098,6 +2105,19 @@ mod tests {
         m.pas_culori = 0.5;
         // La mijlocul pasului, culoarea e întreagă.
         assert_eq!(m.culoare_beam(0), culoare(1));
+    }
+
+    #[test]
+    fn bpm_scris_de_mana_schimba_viteza_fara_sa_mute_bataia() {
+        let mut m = motor();
+        asteapta(&mut m, 0.3);
+        let inainte = m.batai;
+        m.schimba_tempo(100.0);
+        assert_eq!((m.tempo, m.batai), (100.0, inainte));
+        asteapta(&mut m, 1.2);
+        assert!((m.batai - inainte - 2.0).abs() < 0.05, "{}", m.batai - inainte);
+        m.schimba_tempo(900.0);
+        assert_eq!(m.tempo, 100.0);
     }
 
     #[test]

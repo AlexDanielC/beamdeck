@@ -437,6 +437,10 @@ impl Instalatie {
         self.beam_mut().pune_tempo(batai_pe_minut);
     }
 
+    pub fn schimba_tempo(&mut self, batai_pe_minut: f64) {
+        self.beam_mut().schimba_tempo(batai_pe_minut);
+    }
+
     pub fn pune_secventa(&mut self, i: usize, pasi: Vec<PasEfect>) {
         self.beam_mut().pune_secventa(i, pasi);
     }

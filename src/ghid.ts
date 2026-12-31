@@ -48,7 +48,7 @@ export const GHID: { grup: string; intrebari: Intrebare[] }[] = [
       { intrebare: 'Cum aduc beam-urile în față, pe ring?', pagina: 'lumini', tinte: g('reseteaza'),
         raspuns: '„Resetează pozițiile” oprește mișcarea și duce toate beam-urile drept în față, jos pe ring.' },
       { intrebare: 'Cum potrivesc viteza cu melodia?', pagina: 'lumini', fila: 'miscare', tinte: g('tap'),
-        raspuns: 'Apasă Tap (sau tasta T) de câteva ori în ritmul melodiei, apoi alege la câte bătăi merge.' },
+        raspuns: 'Jos, sub file, la BPM: scrie BPM-ul piesei sau potrivește-l cu − și + (ținute, merg repede), aproximativ e destul. Sau apasă Tap (tasta T) de 3–4 ori pe bătaie; Tap pune și bătaia fix pe muzică. Apoi, în Mișcare, Culori sau Lumini, alege la câte bătăi merge. Pulsația, Blitz pe tempo și secvențele merg singure pe BPM.' },
     ],
   },
   {

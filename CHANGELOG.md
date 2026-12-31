@@ -1,5 +1,10 @@
 # Istoricul versiunilor
 
+## 0.17.0 – 31.12.2026
+- **BPM scris de mână:** sub filele din Control live, blocul **BPM** arată ritmul piesei. Îl scrii sau îl potrivești cu **−** și **+** (ținute, merg tot mai repede); se ține minte și după repornire. Schimbarea nu mută bătaia, doar viteza.
+- **Tap** stă acum lângă BPM, în toate filele (și în Momente); după primele apăsări scrie „Încă…” până are destule. Tap măsoară BPM-ul și pune bătaia fix pe muzică.
+- Straturile care mergeau pe bătăi (de exemplu „o tură la 8 bătăi”) țin pasul cu BPM-ul nou.
+
 ## 0.16.0 – 31.12.2026
 - **Pulsație**, lângă Strobo și Blitz: lumina pulsează pe bătăile piesei, în culorile și mișcarea de acum, cu vârful pe fiecare bătaie (după Tap; fără tap, la 128 de bătăi pe minut). Merge ca celelalte: cât ții **Alt**, sau pornită cu un clic până la al doilea clic. Pulsează și wash-ul.
 - Pe pătratul Direcției, Alt mută în continuare punctul liber, fără să pornească Pulsația.

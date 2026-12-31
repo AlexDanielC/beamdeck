@@ -186,6 +186,8 @@ export const fixeaza = (efect: Efect | null) => invoke<Stare>('fixeaza', { efect
 export const pornesteSecventa = (i: number) => invoke<Stare>('porneste_secventa', { i })
 export const opresteEfectele = () => invoke<Stare>('opreste_efectele')
 export const puneTempo = (batai: number) => invoke('pune_tempo', { batai })
+/** BPM-ul scris de mână: doar viteza, bătaia rămâne pe loc. */
+export const schimbaTempo = (batai: number) => invoke('schimba_tempo', { batai })
 export const rulare = () => invoke<Rulare | null>('rulare')
 export const puneSecventa = (i: number, pasi: PasEfect[]) => invoke<Stare>('pune_secventa', { i, pasi })
 /** Fără argument comută; întoarce dacă fereastra a rămas pe tot ecranul. */

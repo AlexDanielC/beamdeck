@@ -126,7 +126,7 @@ Fila **Mișcare** cuprinde 34 de mișcări:
   - **Alternativ:** 1 și 3 într-un sens, 2 și 4 în celălalt;
   - **Haotic:** fiecare aparat cu ritm și sens propriu.
 - **Valori inițiale:** readuce parametrii mișcării la valorile implicite.
-- **Tap tempo:** câteva apăsări în ritmul muzicii (clic sau tasta **T**) determină tempo-ul, apoi se alege câte bătăi durează un ciclu. Tempo-ul e comun pentru mișcare, culori și efecte.
+- **BPM și Tap:** sub file, blocul **BPM** arată ritmul piesei (implicit 128). Se poate scrie sau potrivi cu **−** și **+** (ținute, merg repede); aproximativ e suficient. **Tap** (clic sau tasta **T**, de 3–4 ori pe bătaie) îl măsoară și pune bătaia fix pe muzică. Apoi, în Mișcare, Culori sau Lumini, se alege la câte bătăi durează un ciclu. BPM-ul e comun pentru mișcare, culori, Pulsație, Blitz pe tempo și secvențe și se ține minte.
 
 ## Culori
 O culoare fixă se aplică direct din panoul de reglaje și oprește jocul de culori activ. Fila **Culori** oferă jocurile de culori:
@@ -178,7 +178,7 @@ Pentru momentele energice (prerefren, refren, drop), secvențele înlănțuie au
 | **E** | Blitz pe tempo | Blitz pe tempo 8 |
 | **R** | Final de piesă | Strobo 2 → Strobo alb 2 → Blitz 4 |
 
-- Durata urmează **tempoul bătut cu T** (implicit 128 BPM); după tap, schimbările de pas cad pe bătaie.
+- Durata urmează **BPM-ul** (scris sau bătut cu Tap; implicit 128); după Tap, schimbările de pas cad pe bătaie.
 - **Blitz pe tempo** aprinde câte o pereche de aparate pe fiecare bătaie a piesei.
 - Butonul secvenței arată pasul curent și o bară de progres; a doua apăsare o oprește, iar altă secvență sau un efect o înlocuiește.
 - Secvențele rulează în motorul aplicației, deci sincronizarea rămâne exactă și pe calculatoare modeste.
@@ -252,7 +252,7 @@ La selectarea unei întrebări, aplicația navighează direct la comanda respect
 | **Q W E R** | Pornește sau oprește secvențele de efecte |
 | **Esc** | Oprește efectele și secvențele; apoi iese din ecranul complet |
 | **F11** | Ecran complet (fără bara de activități Windows) |
-| **T** | Tap tempo |
+| **T** | Tap: măsoară BPM-ul și pune bătaia pe muzică |
 | **Alt** (cu mouse-ul pe Direcție) | Poziționare liberă; cu săgețile, pași fini (aici nu pornește Pulsația) |
 
 Comenzile rapide sunt dezactivate cât se introduce text.
