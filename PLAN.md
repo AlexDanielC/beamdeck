@@ -82,7 +82,7 @@ Beam-urile „230 7R” sunt fabricate de mai multe firme, cu tabele DMX diferit
 | 0.19.0 ✅ | **Scoate licența de pe acest calculator** (DMX și teste → Licența), înapoi în modul demo | – |
 | 0.20.0 ✅ | **Aparat necunoscut** (orice aparat, canal cu canal, cu notițe pentru configurații noi) și **logo-ul firmei** (Personalizare) | da (aparat necunoscut, pe un aparat real) |
 | 0.21.0 ✅ | **Panoul de licențe online** (site cu parolă, Cloudflare gratuit, cod în `beamdeck-admin`): clienți, coduri, configurații, calculatoare active, eliberare, fișier de licență, **copie de siguranță** a bazei; activarea cu codul și mutarea pe alt calculator | nu |
-| 0.22.0 | **Descărcarea:** `.exe` simplu (fără installer) în `beamdeck-releases` (public, cu link fix) și **site de prezentare** pe GitHub Pages, cu descărcare directă | nu |
+| 0.22.0 ✅ | **Descărcarea:** `.exe` simplu (fără installer) în `beamdeck-releases` (public, cu link fix) și **site de prezentare** pe GitHub Pages, cu descărcare directă | nu |
 | apoi | Mașina de baloane (configurație), controller MIDI, probe de câteva ore pe ambele laptopuri vechi | parțial |
 | 1.0.0 | Primul eveniment, cu softul vechi ca rezervă | da |
 | după 1.0 | Telecomanda pe telefon (secțiunea 8), sincron cu muzica, semnătură digitală, Mac | – |

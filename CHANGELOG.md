@@ -1,5 +1,10 @@
 # Istoricul versiunilor
 
+## 0.22.0 – 31.12.2026
+- **Descărcarea:** BeamDeck e un singur fișier `.exe`, fără instalare, cu un link care nu se schimbă de la o versiune la alta: https://github.com/AlexDanielC/beamdeck-releases/releases/latest/download/BeamDeck.exe
+- **Site de prezentare:** https://alexdanielc.github.io/beamdeck-releases/ – ce face programul, capturi, cum se fac configurațiile (pe măsură, pentru modelul exact al aparatelor fiecărui client), cum începi, întrebări și contact.
+- Pagina licenței fiecărui client are și butonul „Descarcă BeamDeck”.
+
 ## 0.21.0 – 31.12.2026
 - **Activarea doar cu codul:** în Setup eveniment → Adaugă aparate scrii codul și apeși **„Activează licența”**; cu internet, licența vine pe loc de pe serverul de licențe. Fără internet rămâne varianta cu **fișierul de licență** („Fără internet? Folosește fișierul de licență”), pe care clientul îl găsește pe pagina licenței lui.
 - Licența merge pe câte calculatoare scrie în ea: dacă e deja pe toate, programul spune clar ce e de făcut.
