@@ -1,5 +1,8 @@
 # Istoricul versiunilor
 
+## 0.20.2 – 31.12.2026
+- **Testează un beam → canalul Gobo:** scrie câte gobo-uri are configurația și te lasă să cauți mai departe (cursorul sau **+5**). La fiecare gobo nou apeși **„Gobo nou aici”** și scrii cum arată; vezi totalul (de exemplu „14 în configurație · 2 găsite în plus · 16 în total”). Lista se ține minte și intră în raportul copiat, ca să fie adăugată în configurație.
+
 ## 0.20.1 – 31.12.2026
 - **Aparat necunoscut** scrie clar, sus, că e doar pentru dezvoltare: servește strict la crearea configurațiilor pentru aparate noi și nu are altă utilitate în program.
 

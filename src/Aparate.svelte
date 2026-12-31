@@ -152,6 +152,23 @@
     arataMesaj('Culorile sunt din nou cele din manual.')
   }
   const mijloc = (c: Valoare) => Math.floor((c.interval[0] + c.interval[1]) / 2)
+
+  // ---------- Gobo-urile care nu sunt în configurație ----------
+  // Unele beam-uri au mai multe gobo-uri decât știe configurația: le găsești cu cursorul și le notezi aici.
+  type GoboGasit = { valoare: number; text: string }
+  const cheieGobo = $derived(`gobo-gasite-${profil.id}`)
+  // svelte-ignore state_referenced_locally
+  let goboGasite = $state<GoboGasit[]>(JSON.parse(localStorage.getItem(`gobo-gasite-${profil.id}`) ?? '[]'))
+  const eGobo = $derived(canal === profil.harta.gobo)
+  function pastreazaGobo() { localStorage.setItem(cheieGobo, JSON.stringify(goboGasite)) }
+  function goboNou() {
+    const v = valori[canal - 1]
+    if (goboGasite.some((g) => g.valoare === v)) return
+    goboGasite = [...goboGasite, { valoare: v, text: '' }].sort((a, b) => a.valoare - b.valoare)
+    pastreazaGobo()
+  }
+  function stergeGobo(v: number) { goboGasite = goboGasite.filter((g) => g.valoare !== v); pastreazaGobo() }
+
   const raport = () => [
     `Raport de test – ${profil.nume}`,
     ...profil.functii.flatMap((f) => intervaleleCanalului(f.canal)
@@ -160,6 +177,10 @@
         const n = note[id(f.canal, v)]
         return `Canal ${f.canal} ${f.nume}, ${v.interval.join('–')} „${v.nume}”: ${n.ok ? 'corect' : `ALTCEVA: ${n.text || '(fără detalii)'}`}`
       })),
+    ...(goboGasite.length ? [
+      `Gobo-uri găsite în plus față de configurație (${profil.gobouri.length} în configurație, ${profil.gobouri.length + goboGasite.length} în total):`,
+      ...goboGasite.map((g, i) => `  Gobo ${profil.gobouri.length + i + 1}: valoarea ${g.valoare}${g.text ? ` – ${g.text}` : ''}`),
+    ] : []),
   ].join('\n')
 </script>
 
@@ -284,6 +305,28 @@
               </button>
             {/each}
           </div>
+          {#if eGobo}
+            <div class="gobo-gasite" data-ghid="gobo-gasite">
+              <h3>Câte gobo-uri are beam-ul? <span>{profil.gobouri.length} în configurație{#if goboGasite.length}{` · ${goboGasite.length} ${goboGasite.length === 1 ? "găsit" : "găsite"} în plus · `}<b>{profil.gobouri.length + goboGasite.length} în total</b>{/if}</span></h3>
+              <p class="ajutor">Dacă beam-ul are mai multe gobo-uri decât butoanele de mai sus, mergi cu cursorul (sau cu +5) mai departe de ultimul. Când apare un gobo nou, apasă „Gobo nou aici” și scrie cum arată.</p>
+              <div class="rand">
+                <button class="buton" disabled={valori[canal - 1] >= 255} onclick={() => pune(Math.min(255, valori[canal - 1] + 5))}>+5</button>
+                <button class="buton principal" onclick={goboNou}>Gobo nou aici (valoarea {valori[canal - 1]})</button>
+              </div>
+              {#if goboGasite.length}
+                <ul>
+                  {#each goboGasite as g, i (g.valoare)}
+                    <li>
+                      <button class="buton" onclick={() => pune(g.valoare)} title="Trimite iar valoarea asta">Gobo {profil.gobouri.length + i + 1} · {g.valoare}</button>
+                      <input placeholder="Cum arată? De exemplu: stea cu 5 colțuri" value={g.text}
+                        oninput={(e) => { g.text = e.currentTarget.value; pastreazaGobo() }} />
+                      <button class="x" aria-label="Scoate gobo-ul {g.valoare}" onclick={() => stergeGobo(g.valoare)}>×</button>
+                    </li>
+                  {/each}
+                </ul>
+              {/if}
+            </div>
+          {/if}
           {#if ultima}
             <div class="intrebare">
               <p>Beam-ul arată „{ultima.nume}”?</p>
@@ -322,7 +365,7 @@
         </div>
       </div>
       <div class="rand jos">
-        <button class="buton" disabled={!Object.keys(note).length} onclick={() => copiaza('raport', raport())}>{copiat === 'raport' ? 'Copiat' : 'Copiază raportul'}</button>
+        <button class="buton" disabled={!Object.keys(note).length && !goboGasite.length} onclick={() => copiaza('raport', raport())}>{copiat === 'raport' ? 'Copiat' : 'Copiază raportul'}</button>
         <p class="ajutor">Notele se păstrează. Raportul îl trimiți ca să corectăm configurația beam-ului.</p>
       </div>
     {/if}
@@ -386,6 +429,12 @@
   .jos { margin-top: 12px; }
   .trimisa { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; gap: 6px; }
   .trimisa .buton { width: 34px; padding: 6px 0; font-size: 16px; }
+  .gobo-gasite { margin-top: 14px; padding: 12px 14px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--linie); }
+  .gobo-gasite h3 span { margin-left: 8px; color: var(--text-2); font-weight: 500; font-size: 13px; }
+  .gobo-gasite h3 b { color: var(--text); }
+  .gobo-gasite ul { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .gobo-gasite li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+  .gobo-gasite li input { margin: 0; }
   .calibrare { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--linie); }
   .calibrare h3 span { margin-left: 8px; color: var(--text-2); font-weight: 500; font-size: 13px; }
   .nuante { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; }
