@@ -739,6 +739,24 @@ fn mesaj(text: &str) {
     unsafe { MessageBoxW(std::ptr::null_mut(), w(text).as_ptr(), w("BeamDeck").as_ptr(), MB_ICONERROR) };
 }
 
+/// Fără meniul de sistem din tastatură (Alt+Space, sau Alt singur): Alt e Pulsația și Space e strobo,
+/// iar meniul Windows ar fura tastatura în mijlocul evenimentului. Meniul cu mouse-ul (clic pe iconiță) rămâne.
+#[cfg(windows)]
+fn fara_meniul_din_tastatura(f: &tauri::WebviewWindow) {
+    use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+    use windows_sys::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{SC_KEYMENU, WM_SYSCOMMAND};
+    unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, _id: usize, _date: usize) -> LRESULT {
+        if msg == WM_SYSCOMMAND && (wp & 0xFFF0) as u32 == SC_KEYMENU {
+            return 0;
+        }
+        unsafe { DefSubclassProc(h, msg, wp, lp) }
+    }
+    if let Ok(h) = f.hwnd() {
+        unsafe { SetWindowSubclass(h.0 as HWND, Some(proc), 1, 0) };
+    }
+}
+
 fn main() {
     if tauri::webview_version().is_err() {
         #[cfg(windows)]
@@ -774,6 +792,10 @@ fn main() {
         .setup({
             let comun = comun.clone();
             move |app| {
+                #[cfg(windows)]
+                if let Some(f) = app.get_webview_window("main") {
+                    fara_meniul_din_tastatura(&f);
+                }
                 let folder = app.path().app_config_dir()?;
                 // Licența decide aparatele; una stricată sau a altui program lasă aplicația în modul demo.
                 let licenta = licenta_salvata(&folder).unwrap_or_else(|e| {

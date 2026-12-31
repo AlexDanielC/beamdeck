@@ -1,6 +1,6 @@
 [package]
 name = "beamdeck"
-version = "0.22.0"
+version = "0.22.1"
 edition = "2021"
 publish = false
 
@@ -25,4 +25,4 @@ flate2 = "1.1.11"
 roxmltree = "0.21.3"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging", "Win32_System_Power"] }
+windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging", "Win32_System_Power", "Win32_UI_Shell"] }

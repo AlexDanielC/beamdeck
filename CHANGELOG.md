@@ -1,5 +1,8 @@
 # Istoricul versiunilor
 
+## 0.22.1 – 31.12.2026
+- **Alt+Space nu mai deschide meniul Windows** (Restore, Move, Close…): Alt ține Pulsația și Space strobo, deși pot fi apăsate împreună. Nici Alt singur nu mai mută tastatura în meniul ferestrei. Meniul cu mouse-ul, pe iconița din colț, rămâne.
+
 ## 0.22.0 – 31.12.2026
 - **Descărcarea:** BeamDeck e un singur fișier `.exe`, fără instalare, cu un link care nu se schimbă de la o versiune la alta: https://github.com/AlexDanielC/beamdeck-releases/releases/latest/download/BeamDeck.exe
 - **Site de prezentare:** https://alexdanielc.github.io/beamdeck-releases/ – ce face programul, capturi, cum se fac configurațiile (pe măsură, pentru modelul exact al aparatelor fiecărui client), cum începi, întrebări și contact.
