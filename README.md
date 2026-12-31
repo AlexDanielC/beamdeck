@@ -2,13 +2,15 @@
 
 # BeamDeck DMX
 
-**Control în timp real al luminilor de tip beam, conceput pentru evenimente:** nunți, botezuri, majorate, petreceri private și corporate.
+**Control DMX în timp real, conceput pentru evenimente:** nunți, botezuri, majorate, petreceri private și corporate. Beam-uri, wash-uri și orice alte aparate de efecte (fum, baloane, confetti, flăcări, sparkulare, lasere), cu **configurații personalizate pentru fiecare client**, pe modelul exact al aparatelor lui.
+
+**🌐 Site:** https://alexdanielc.github.io/beamdeck-releases/ · **⬇ Descarcă:** [BeamDeck.exe](https://github.com/AlexDanielC/beamdeck-releases/releases/latest/download/BeamDeck.exe) (Windows 10 și 11, fără instalare; fără licență merge în modul demo)
 
 BeamDeck DMX transformă fiecare moment al evenimentului într-o singură comandă. Selectezi momentul (Primul dans, Club, Hora...) și aparatele preiau instantaneu mișcarea și culorile potrivite. Apoi rulează autonom, oricât durează momentul, fără ca un operator să fie nevoit să rămână la laptop.
 
 ![Interfața principală, cu momentul Hora / Populară activ](docs/capturi/01-ecran-principal.png)
 
-> **Stadiul proiectului, versiunea 0.15.0:** prima probă pe aparatele reale a mers, iar corecturile ei sunt incluse (gobo-uri, focus, calibrarea culorilor). Nou: wash-ul și ordinea reală a aparatelor pe schelă, care trebuie încercate pe aparate. Urmează probele lungi. Până atunci, la evenimente se folosește soluția actuală.
+> **Stadiul proiectului, versiunea 0.22.1:** wash-ul, Pulsația, BPM-ul scris de mână, modul demo și licențele (activare doar cu codul, panou de licențe online), descărcarea dintr-un link fix și site-ul de prezentare. Urmează proba pe aparatele reale și probele lungi; până atunci, la evenimente se folosește soluția actuală.
 
 [Istoricul versiunilor](CHANGELOG.md) · [Planul și deciziile](PLAN.md)
 
