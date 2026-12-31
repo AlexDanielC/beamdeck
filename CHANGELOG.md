@@ -1,5 +1,8 @@
 # Istoricul versiunilor
 
+## 0.20.1 – 31.12.2026
+- **Aparat necunoscut** scrie clar, sus, că e doar pentru dezvoltare: servește strict la crearea configurațiilor pentru aparate noi și nu are altă utilitate în program.
+
 ## 0.20.0 – 31.12.2026
 - **Aparat necunoscut** (DMX și teste, lângă „Testează un beam”): pentru un aparat fără configurație. Alegi adresa și câte canale are (până la 64); fiecare canal are cursor 0–255, − și +, valoarea scrisă de mână și o notiță. **„Notează”** scrie valoarea de acum în notiță, ca să adaugi ce face aparatul (de exemplu gobo-urile de după al 14-lea). Toate canalele pornesc de la 0 și se schimbă doar cele pe care le miști (lampa și resetul nu pleacă singure). Notițele se țin minte; **„Salvează notițele”** le scrie în *Documente\BeamDeck-notite*, ca să se facă din ele configurația.
 - **Personalizare** (DMX și teste): logo-ul firmei tale apare sus, lângă BeamDeck, și în informările din mijlocul ecranului. PNG, JPG sau SVG; se ține minte pe calculatorul respectiv și se poate scoate oricând.

@@ -64,6 +64,7 @@
 </script>
 
 <div class="necunoscut">
+  <p class="doar-dezvoltare"><b>Doar pentru dezvoltare:</b> fila asta servește strict la aflarea canalelor unui aparat nou, ca să se facă o configurație pentru el. Nu are nicio altă utilitate în program și nu se folosește la evenimente.</p>
   <p class="ajutor">Pentru un aparat care nu are încă o configurație: alegi adresa și câte canale are, apoi miști fiecare canal și notezi ce face aparatul. Notițele (cu pozele) le trimiți ca să se facă din ele configurația.</p>
   {#if demo}<p class="ajutor rau">În modul demo spre lumini nu iese nimic. Pentru test e nevoie de licență.</p>{/if}
 
@@ -112,6 +113,7 @@
   .necunoscut { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 8px; }
   .ajutor { margin: 6px 0; color: var(--text-2); }
   .rau { color: var(--rau); font-weight: 600; }
+  .doar-dezvoltare { margin: 0 0 4px; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--alarma) 14%, transparent); box-shadow: inset 3px 0 0 var(--alarma); color: var(--text); }
   .sus { display: grid; grid-template-columns: minmax(0, 1fr) 100px 100px auto; align-items: end; gap: 10px; margin-top: 6px; }
   label { color: var(--text-2); }
   input, textarea { margin-top: 4px; padding: 7px 8px; border: 1px solid var(--linie); border-radius: 8px; background: var(--fund); color: var(--text); font: inherit; }

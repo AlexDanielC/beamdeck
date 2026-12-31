@@ -232,7 +232,7 @@ Secțiunea de pregătire și diagnosticare.
 - **Lămpile aparatelor:** aprinderea și stingerea cer o apăsare menținută 2 secunde, ca protecție împotriva comenzilor accidentale. **Aceste comenzi nu se trimit niciodată automat.**
 - **Testarea aparatelor:** verificarea individuală a culorilor, gobo-urilor și a celorlalte funcții, pe fiecare aparat.
 - **Calibrarea culorilor:** roțile de culori diferă de la un lot la altul, așa că valorile din manual nu se potrivesc mereu. Pe canalul Culoare, un cursor fin (cu pași de 1) caută fiecare culoare pe aparatul real; un clic pe numele ei o reține, iar culorile care lipsesc de pe roată se scot. După salvare, toată aplicația folosește valorile găsite; tabelul din manual se poate restabili oricând.
-- **Aparat necunoscut:** pentru aparatele fără configurație, fiecare canal (de la o adresă aleasă, până la 64 de canale) se reglează de mână între 0 și 255, cu notițe pe fiecare canal. Notițele se salvează în *Documente\BeamDeck-notite* și din ele se face configurația aparatului. Canalele pornesc de la 0 și se schimbă doar cele mișcate.
+- **Aparat necunoscut** (doar pentru dezvoltare, strict pentru crearea configurațiilor): pentru aparatele fără configurație, fiecare canal (de la o adresă aleasă, până la 64 de canale) se reglează de mână între 0 și 255, cu notițe pe fiecare canal. Notițele se salvează în *Documente\BeamDeck-notite* și din ele se face configurația aparatului. Canalele pornesc de la 0 și se schimbă doar cele mișcate.
 - **Personalizare:** logo-ul firmei apare în bara de sus, lângă BeamDeck (PNG, JPG sau SVG).
 
 ## Ajutor integrat

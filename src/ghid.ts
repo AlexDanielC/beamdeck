@@ -105,7 +105,7 @@ export const GHID: { grup: string; intrebari: Intrebare[] }[] = [
       { intrebare: 'Cum scot licența de pe un calculator?', pagina: 'aparate', tinte: g('licenta-info'),
         raspuns: 'În DMX și teste → Licența apasă „Scoate licența de pe acest calculator” și confirmă. Programul trece în modul demo (nu mai comandă luminile), reglajele rămân. O pui la loc oricând cu codul și fișierul de licență.' },
       { intrebare: 'Am un aparat nou, fără configurație. Cum aflu ce face?', pagina: 'aparate', tinte: g('necunoscut'),
-        raspuns: 'În DMX și teste → Aparat necunoscut scrie adresa aparatului și câte canale are, apoi Pornește. Mișcă pe rând fiecare canal; când aparatul face ceva (o culoare, un gobo), apasă „Notează” și scrie ce vezi. La final, „Salvează notițele”: fișierul din Documente\\BeamDeck-notite, cu poze, se trimite ca să se facă configurația.' },
+        raspuns: 'Fila Aparat necunoscut e doar pentru dezvoltare: servește strict la crearea configurațiilor, nu la evenimente. În DMX și teste → Aparat necunoscut scrie adresa aparatului și câte canale are, apoi Pornește. Mișcă pe rând fiecare canal; când aparatul face ceva (o culoare, un gobo), apasă „Notează” și scrie ce vezi. La final, „Salvează notițele”: fișierul din Documente\\BeamDeck-notite, cu poze, se trimite ca să se facă configurația.' },
       { intrebare: 'Cum pun logo-ul firmei mele?', pagina: 'aparate', tinte: g('personalizare'),
         raspuns: 'În DMX și teste → Personalizare apasă „Alege logo-ul” (PNG, JPG sau SVG, cel mai bine pe fond transparent). Apare sus, lângă BeamDeck. Îl schimbi sau îl scoți tot de acolo.' },
       { intrebare: 'Cum verific cutia DMX și beam-urile?', tinte: g('nav-aparate'),
