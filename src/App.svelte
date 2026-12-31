@@ -282,7 +282,8 @@
       const sus = Math.min(...r.map((x) => x.top)), jos = Math.max(...r.map((x) => x.bottom)), stanga = Math.min(...r.map((x) => x.left))
       const left = Math.max(12, Math.min(stanga, innerWidth - 352))
       bula = jos + 130 < innerHeight ? { text: q.raspuns, left, top: jos + 12 } : { text: q.raspuns, left, bottom: innerHeight - sus + 12 }
-      ceasBula = setTimeout(gataBula, 8000)
+      // Stă un minut, ca să apuci să citești; se închide mai devreme cu ×, Esc sau clic în altă parte.
+      ceasBula = setTimeout(gataBula, 60000)
       return
     }
   }
@@ -297,7 +298,8 @@
   }
 </script>
 
-<svelte:window onblur={daDrumul} onkeydown={(e) => { tastaMoment(e); tastaEcran(e) }} onpointerdown={() => { if (bula) gataBula() }} />
+<svelte:window onblur={daDrumul} onkeydown={(e) => { if (e.key === 'Escape' && bula) { gataBula(); return } tastaMoment(e); tastaEcran(e) }}
+  onpointerdown={(e) => { if (bula && !(e.target instanceof Element && e.target.closest('.bula'))) gataBula() }} />
 
 {#if stare && profil && primul && limite}
   <Antet {cutie} stins={stare.stins} {pagina} alegePagina={(p) => { pagina = p; gataBula() }} stinge={() => { cere(stinge(!stare!.stins)); setTimeout(urmareste, 50) }}
@@ -385,14 +387,18 @@
   {/if}
 {/if}
 {#if eroare}<p class="eroare" role="alert">{eroare}</p>{/if}
-{#if bula}<p class="bula" role="status" style:left="{bula.left}px" style:top={bula.top === undefined ? undefined : `${bula.top}px`}
-  style:bottom={bula.bottom === undefined ? undefined : `${bula.bottom}px`}>{bula.text}</p>{/if}
+{#if bula}<div class="bula" role="status" style:left="{bula.left}px" style:top={bula.top === undefined ? undefined : `${bula.top}px`}
+  style:bottom={bula.bottom === undefined ? undefined : `${bula.bottom}px`}><p>{bula.text}</p>
+  <button aria-label="Închide" title="Închide (Esc)" onclick={gataBula}>×</button></div>{/if}
 
 <style>
   .bula {
-    position: fixed; z-index: 30; max-width: 340px; padding: 10px 14px; border-radius: 10px; pointer-events: none;
+    position: fixed; z-index: 30; display: flex; align-items: flex-start; gap: 6px; max-width: 360px; padding: 10px 8px 10px 14px; border-radius: 10px;
     background: var(--accent); color: var(--pe-accent); font-weight: 500; box-shadow: 0 8px 30px #0007;
   }
+  .bula p { margin: 0; }
+  .bula button { flex: none; width: 26px; height: 26px; margin-top: -3px; border-radius: 6px; color: inherit; font-size: 20px; line-height: 1; opacity: 0.75; }
+  .bula button:hover { opacity: 1; background: #0002; }
 
   main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 12px; padding: 0 12px 12px; }
   .stanga { display: flex; flex-direction: column; gap: 12px; min-height: 0; }

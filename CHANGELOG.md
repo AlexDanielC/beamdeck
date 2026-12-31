@@ -1,5 +1,8 @@
 # Istoricul versiunilor
 
+## 0.17.2 – 31.12.2026
+- **Bula din Ajutor** nu mai dispare după 8 secunde: stă un minut, ca să apuci să citești. O închizi mai devreme cu **×**, cu **Esc** sau cu un clic în altă parte; un clic pe ea nu o închide.
+
 ## 0.17.1 – 31.12.2026
 - **Ajutor:** grup nou, **„BPM și Tap”**: ce e BPM-ul și ce merge pe el, cum îl pui cu − și +, când și cum dai Tap, BPM scris sau Tap și cum faci mișcarea sau culorile să meargă pe bătăi.
 - Butonul Tap de sub BPM e centrat.
