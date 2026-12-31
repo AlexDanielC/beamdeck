@@ -1,5 +1,11 @@
 # Istoricul versiunilor
 
+## 0.21.0 – 31.12.2026
+- **Activarea doar cu codul:** în Setup eveniment → Adaugă aparate scrii codul și apeși **„Activează licența”**; cu internet, licența vine pe loc de pe serverul de licențe. Fără internet rămâne varianta cu **fișierul de licență** („Fără internet? Folosește fișierul de licență”), pe care clientul îl găsește pe pagina licenței lui.
+- Licența merge pe câte calculatoare scrie în ea: dacă e deja pe toate, programul spune clar ce e de făcut.
+- **Scoate licența de pe acest calculator** eliberează și locul de pe server, ca licența să poată fi activată pe alt calculator. Fără internet, programul spune că locul se eliberează din panou.
+- După activare, programul merge și fără internet (la evenimente nu are nevoie de rețea).
+
 ## 0.20.2 – 31.12.2026
 - **Testează un beam → canalul Gobo:** scrie câte gobo-uri are configurația și te lasă să cauți mai departe (cursorul sau **+5**). La fiecare gobo nou apeși **„Gobo nou aici”** și scrii cum arată; vezi totalul (de exemplu „14 în configurație · 2 găsite în plus · 16 în total”). Lista se ține minte și intră în raportul copiat, ca să fie adăugată în configurație.
 

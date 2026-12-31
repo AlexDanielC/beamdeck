@@ -22,7 +22,10 @@
   let scoate = $state(false)
   let eroareScoate = $state('')
   async function scoateAcum() {
-    try { await scoateLicenta(); location.reload() } catch (e) { eroareScoate = String(e) }
+    try {
+      const atentie = await scoateLicenta()
+      if (atentie) { eroareScoate = atentie; setTimeout(() => location.reload(), 6000) } else location.reload()
+    } catch (e) { eroareScoate = String(e) }
   }
 
   // ---------- Personalizare ----------

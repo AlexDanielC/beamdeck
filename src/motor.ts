@@ -164,7 +164,9 @@ export interface DespreLicenta { firma: string; cod: string; calculatoare: numbe
 /** Verifică licența (fișierul și codul ei); erorile vin în română, pentru om. */
 export const adaugaLicenta = (continut: string, cod: string) => invoke<DespreLicenta>('adauga_licenta', { continut, cod })
 /** Scoate licența de pe acest calculator: programul trece în modul demo. */
-export const scoateLicenta = () => invoke('scoate_licenta')
+export const scoateLicenta = () => invoke<string | null>('scoate_licenta')
+/** Activarea cu codul, prin internet (serverul de licențe trimite licența semnată). */
+export const activeazaLicenta = (cod: string) => invoke<DespreLicenta>('activeaza_licenta', { cod })
 /** Aparat necunoscut: valorile canalelor de la adresa dată pleacă spre cutie așa cum sunt. */
 export const puneNecunoscut = (adresa: number, valori: number[]) => invoke('pune_necunoscut', { adresa, valori })
 export const opresteNecunoscut = () => invoke('opreste_necunoscut')

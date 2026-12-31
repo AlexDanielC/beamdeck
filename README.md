@@ -217,7 +217,7 @@ Configurarea se face o singură dată, la montaj, și se păstrează până la a
 
 ## Licența și modul demo
 - **Fără licență**, programul merge în **modul demo**: se poate încerca tot, cu un beam și un wash de probă, doar în simulator; spre lumini nu iese nimic. Sus scrie „MOD DEMO (fără DMX)”, iar la pornire o informare explică asta.
-- **Cu licență:** în **Setup eveniment → Adaugă aparate** se scrie codul de licență și se alege fișierul primit odată cu el. Aparatele din licență apar singure, iar reglajele de până atunci rămân. Licența se vede în **DMX și teste → Licența**.
+- **Cu licență:** în **Setup eveniment → Adaugă aparate** se scrie codul de licență: cu internet, licența se activează pe loc; fără internet, se alege și fișierul de licență (de pe pagina licenței). Licența merge pe un număr dat de calculatoare; scoasă de pe unul, locul se eliberează. Aparatele din licență apar singure, iar reglajele de până atunci rămân. Licența se vede în **DMX și teste → Licența**.
 - **Scoate licența de pe acest calculator** (DMX și teste → Licența), de exemplu pe un laptop de rezervă: programul trece în modul demo, reglajele rămân.
 
 ## DMX și teste

@@ -134,6 +134,47 @@ fn porneste(comun: State<Comun>, canal: Channel<InvokeResponseBody>) -> Pornire 
     pornire
 }
 
+/// Serverul de licențe: activarea cu codul și eliberarea locului unui calculator.
+const SERVER: &str = "https://beamdeck-licente.beamdeck-panou.workers.dev";
+/// Semnătura acestui calculator pentru server: un număr întâmplător, făcut o dată și ținut în datele programului.
+const CALCULATOR: &str = "calculator.id";
+
+fn calculatorul(folder: &Path) -> Result<String, String> {
+    if let Ok(s) = std::fs::read_to_string(folder.join(CALCULATOR)) {
+        if s.trim().len() >= 16 { return Ok(s.trim().to_string()); }
+    }
+    let mut b = [0u8; 16];
+    getrandom::fill(&mut b).map_err(|e| e.to_string())?;
+    let id: String = b.iter().map(|x| format!("{x:02x}")).collect();
+    std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
+    std::fs::write(folder.join(CALCULATOR), &id).map_err(|e| e.to_string())?;
+    Ok(id)
+}
+
+/// O cerere spre serverul de licențe; răspunsul e JSON, cu „eroare” când serverul refuză.
+fn cere_serverul(cale: &str, corp: serde_json::Value) -> Result<serde_json::Value, String> {
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .http_status_as_error(false)
+        .timeout_global(Some(std::time::Duration::from_secs(15)))
+        .build()
+        .into();
+    let mut r = agent.post(format!("{SERVER}{cale}")).send_json(&corp)
+        .map_err(|_| "Nu am putut ajunge la serverul de licențe (fără internet?).".to_string())?;
+    let ok = r.status().is_success();
+    let v: serde_json::Value = r.body_mut().read_json().map_err(|_| "Serverul de licențe a răspuns ciudat. Încearcă din nou.".to_string())?;
+    if ok { Ok(v) } else { Err(v["eroare"].as_str().unwrap_or("Serverul de licențe a refuzat cererea.").to_string()) }
+}
+
+/// Activarea cu codul, prin internet: serverul ține evidența calculatoarelor și trimite licența semnată.
+#[tauri::command(async)]
+fn activeaza_licenta(app: AppHandle, comun: State<Comun>, cod: String) -> Result<DespreLicenta, String> {
+    let folder = app.path().app_config_dir().map_err(|e| e.to_string())?;
+    let nume = std::env::var("COMPUTERNAME").or_else(|_| std::env::var("HOSTNAME")).unwrap_or_default();
+    let r = cere_serverul("/app/activeaza", serde_json::json!({ "cod": cod, "calculator": calculatorul(&folder)?, "nume": nume }))?;
+    let continut = serde_json::to_string_pretty(&r["licenta"]).map_err(|e| e.to_string())?;
+    adauga_licenta(app, comun, continut, cod)
+}
+
 /// Adaugă licența primită: codul trebuie să fie al ei. Aparatele de azi vin de acum din ea, cu reglajele salvate.
 #[tauri::command(async)]
 fn adauga_licenta(app: AppHandle, comun: State<Comun>, continut: String, cod: String) -> Result<DespreLicenta, String> {
@@ -157,9 +198,16 @@ fn adauga_licenta(app: AppHandle, comun: State<Comun>, continut: String, cod: St
 }
 
 /// Scoate licența de pe acest calculator (de exemplu un laptop de rezervă): programul trece în modul demo.
+/// Locul se eliberează și pe server; fără internet, întoarce un mesaj (locul se eliberează atunci din panou).
 #[tauri::command(async)]
-fn scoate_licenta(app: AppHandle, comun: State<Comun>) -> Result<(), String> {
+fn scoate_licenta(app: AppHandle, comun: State<Comun>) -> Result<Option<String>, String> {
     let folder = app.path().app_config_dir().map_err(|e| e.to_string())?;
+    let cod = blocheaza(&comun.licenta).as_ref().map(|l| l.cod.clone());
+    let atentie = match (cod, calculatorul(&folder)) {
+        (Some(cod), Ok(calculator)) => cere_serverul("/app/elibereaza", serde_json::json!({ "cod": cod, "calculator": calculator }))
+            .err().map(|e| format!("{e} Locul de pe server nu s-a eliberat: îl eliberează cel care ți-a dat licența.")),
+        _ => None,
+    };
     match std::fs::remove_file(folder.join(LICENTA)) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(format!("Licența nu a putut fi scoasă: {e}")),
         _ => {}
@@ -169,7 +217,7 @@ fn scoate_licenta(app: AppHandle, comun: State<Comun>) -> Result<(), String> {
     incarca(&mut demo, &folder);
     *blocheaza(&comun.motor) = demo;
     *blocheaza(&comun.licenta) = None;
-    Ok(())
+    Ok(atentie)
 }
 
 #[tauri::command]
@@ -758,7 +806,7 @@ fn main() {
         .manage(comun)
         .invoke_handler(tauri::generate_handler![
             porneste, aplica, misca, stinge, porneste_test, canal_test, opreste_test, lampa, alege_cutia, lista_usb,
-            pune_eveniment, arata, joaca, tine, tine_pulsatie, schimba_tempo, adauga_licenta, scoate_licenta, pune_necunoscut, opreste_necunoscut, salveaza_notite, reseteaza_pozitiile, alege_moment, salveaza_moment,
+            pune_eveniment, arata, joaca, tine, tine_pulsatie, schimba_tempo, adauga_licenta, activeaza_licenta, scoate_licenta, pune_necunoscut, opreste_necunoscut, salveaza_notite, reseteaza_pozitiile, alege_moment, salveaza_moment,
             redenumeste_moment, stare, sterge_moment, insereaza_moment, muta_moment, pune_variante, pune_culori_moment,
             ecran_complet, pozitie_fixa, calibreaza_culori, culori_din_manual, pune_adresele, gaseste, foloseste, stare_instalatie, pune_wash, blinder, pune_asezare, gaseste_in, fixeaza, porneste_secventa, opreste_efectele, pune_tempo, rulare, pune_secventa
         ])
