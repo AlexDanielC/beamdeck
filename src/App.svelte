@@ -10,13 +10,14 @@
   import Panou from './Panou.svelte'
   import Tinut from './Tinut.svelte'
   import Demo from './Demo.svelte'
+  import Licentiat from './Licentiat.svelte'
   import Secvente from './Secvente.svelte'
   import EditareSecventa from './EditareSecventa.svelte'
   import Reglaj from './Reglaj.svelte'
   import {
     alegeCutia, alegeMoment, aplica, ascultaCutia, citeste, citesteWash, inaltimi, insereazaMoment, joaca, puneCuloriMoment, misca, mutaMoment, porneste, puneEveniment, puneVariante,
     redenumesteMoment, reseteazaPozitiile, salveazaMoment, citesteStarea, stergeMoment, stinge, tine,
-    ecranComplet, fixeaza, puneAdresele, foloseste, tinePulsatie, citesteInstalatia, puneWash, blinder, puneAsezare, type StareInstalatie, type StareWash, type LocAparat, type DespreLicenta, pozitieFixa, POZITII_FIXE, opresteEfectele, pornesteSecventa, puneSecventa, rulare,
+    ecranComplet, fixeaza, puneAdresele, foloseste, tinePulsatie, citesteInstalatia, puneWash, blinder, puneAsezare, type StareInstalatie, type StareWash, type LocAparat, type DespreLicenta, desenGobo, pozitieFixa, POZITII_FIXE, opresteEfectele, pornesteSecventa, puneSecventa, rulare,
     type Aparat, type Efect, type Rulare, type Eveniment as DateEveniment, type Jocuri, type Miscare, type Profil, type Stare, type StareCutie,
   } from './motor'
   import type { Intrebare } from './ghid'
@@ -49,6 +50,8 @@
   let licenta = $state.raw<DespreLicenta | null>(null)
   let eroareLicenta = $state<string | null>(null)
   let informareDemo = $state(false)
+  /** Imediat după adăugarea unei licențe: ce conține, o singură dată. */
+  let informareLicenta = $state(false)
   async function laLicenta() {
     informareDemo = false
     pagina = 'eveniment'
@@ -105,7 +108,11 @@
     return () => { scena?.opreste(); scena = undefined }
   })
   // Separat: după o calibrare se schimbă doar culorile, nu tot simulatorul.
-  $effect(() => { if (scena && profil) scena.culori = profil.culori.map((c) => c.hex) })
+  $effect(() => {
+    if (!scena || !profil) return
+    scena.culori = profil.culori.map((c) => c.hex)
+    scena.gobo = profil.gobouri.map((_, i) => desenGobo(profil!, i))
+  })
 
   $effect(() => {
     if (!scena || !stare) return
@@ -144,6 +151,8 @@
       licenta = p.licenta
       eroareLicenta = p.eroare_licenta
       informareDemo = p.demo
+      informareLicenta = !!p.licenta && localStorage.getItem('licentaNoua') === '1'
+      localStorage.removeItem('licentaNoua')
     } catch (e) { eroare = `Motorul de lumini nu răspunde: ${e}` }
   })
 
@@ -404,6 +413,7 @@
   {/if}
 {/if}
 {#if eroare}<p class="eroare" role="alert">{eroare}</p>{/if}
+{#if informareLicenta && licenta}<Licentiat {licenta} inchide={() => (informareLicenta = false)} />{/if}
 {#if informareDemo}<Demo eroare={eroareLicenta} inchide={() => (informareDemo = false)} amLicenta={laLicenta} />{/if}
 {#if bula}<div class="bula" role="status" style:left="{bula.left}px" style:top={bula.top === undefined ? undefined : `${bula.top}px`}
   style:bottom={bula.bottom === undefined ? undefined : `${bula.bottom}px`}><p>{bula.text}</p>

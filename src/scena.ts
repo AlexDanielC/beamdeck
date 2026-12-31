@@ -1,7 +1,6 @@
 // Simulatorul: 4 beam-uri pe schelă, desenate din semnalul DMX.
 // Ținut intenționat ușor: fără umbre, fără texturi, desenează doar când se schimbă ceva.
 import * as T from 'three'
-import { GOBOURI } from './desene'
 import type { Lumina, LuminaWash, Montaj } from './motor'
 
 const RAD = Math.PI / 180
@@ -92,6 +91,14 @@ export class Scena {
   private gobouri: T.Texture[] = []
   /** Culorile de pe roată, în ordine, pentru roata care se rotește singură. */
   culori: string[] = []
+  /** Desenele gobo-urilor configurației (cale SVG), în ordinea roții. */
+  private desene: string[] = []
+  set gobo(desene: string[]) {
+    if (desene.join('|') === this.desene.join('|')) return
+    this.desene = desene
+    this.gobouri.forEach((g) => g?.dispose())
+    this.gobouri = []
+  }
   private observator: ResizeObserver
 
   constructor(private gazda: HTMLElement, alege: (i: number) => void) {
@@ -416,7 +423,7 @@ export class Scena {
       const x = panza.getContext('2d')!
       x.fillStyle = '#000'; x.fillRect(0, 0, 96, 96)
       x.scale(4, 4); x.fillStyle = '#fff'
-      x.fill(new Path2D(GOBOURI[i % GOBOURI.length]), 'evenodd')
+      x.fill(new Path2D(this.desene[i] ?? ''), 'evenodd')
       return new T.CanvasTexture(panza)
     })())
   }

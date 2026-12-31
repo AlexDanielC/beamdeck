@@ -18,8 +18,9 @@
     lucreaza = true
     try {
       gata = await adaugaLicenta(await fisier.text(), cod)
-      // Programul se încarcă din nou, cu aparatele din licență și reglajele salvate.
-      setTimeout(() => location.reload(), 2200)
+      // Programul se încarcă din nou, cu aparatele din licență și reglajele salvate; după, o informare (o singură dată).
+      localStorage.setItem('licentaNoua', '1')
+      setTimeout(() => location.reload(), 900)
     } catch (e) {
       eroare = String(e)
     } finally {

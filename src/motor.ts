@@ -1,6 +1,7 @@
 // Legătura cu motorul din Rust. Tipurile corespund celor din motor/src.
 import { Channel, invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
+import { GOBOURI_STANDARD } from './desene'
 
 export interface Valoare { nume: string; interval: [number, number] }
 export type TipAparat = 'beam' | 'wash'
@@ -27,6 +28,8 @@ export interface StareInstalatie {
   asezare: LocAparat[]
   wash: StareWash | null
 }
+/** Desenul unui gobo: al configurației (după pozele aparatelor clientului) sau unul standard. */
+export const desenGobo = (p: Profil, i: number) => p.gobouri[i]?.desen ?? GOBOURI_STANDARD[i % GOBOURI_STANDARD.length]
 export interface Profil {
   id: string
   nume: string
@@ -42,7 +45,7 @@ export interface Profil {
   culori: (Valoare & { hex: string })[]
   /** Roata de culori care se rotește singură. */
   roata: [number, number]
-  gobouri: (Valoare & { tremurat: [number, number] })[]
+  gobouri: (Valoare & { tremurat: [number, number]; desen?: string })[]
   prisma: Record<'fara' | 'cu' | 'fixa' | 'spre_stanga' | 'spre_dreapta', [number, number]>
   frost: Record<'fara' | 'cu', [number, number]>
   functii: { canal: number; nume: string; intervale: Valoare[] }[]

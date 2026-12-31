@@ -1,5 +1,9 @@
 # Istoricul versiunilor
 
+## 0.18.1 – 31.12.2026
+- **După adăugarea licenței**, programul se încarcă din nou și arată o singură dată informarea **„Licență activată”**: pentru ce firmă e, aparatele, codul (de păstrat, pentru alt calculator), pe câte calculatoare și că pentru alte modele de aparate se adaugă o licență nouă, tot din Setup eveniment → Adaugă aparate.
+- **Gobo-urile vin din configurație:** fiecare configurație își aduce desenele gobo-urilor (după pozele aparatelor clientului). Demo-ul și configurațiile fără desene au un set standard de 12 gobo-uri. Desenele de până acum, după beam-urile GMN Sound, sunt acum în configurația GMN Sound.
+
 ## 0.18.0 – 31.12.2026
 Modul demo și licența.
 - **Fără licență, programul merge în modul demo:** totul se poate încerca (momente, mișcări, culori, efecte, wash, simulatorul), cu un beam și un wash de probă, dar **spre lumini nu iese nimic** (cutia DMX nici nu e pornită). Sus scrie **„MOD DEMO (fără DMX)”**, iar la fiecare pornire o informare în mijlocul ecranului explică modul demo („Încearcă demo-ul” / „Am o licență”).

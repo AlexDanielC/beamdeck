@@ -1,8 +1,7 @@
 <script lang="ts">
   // Ce se pune în fasciculul beam-urilor alese: gobo, prismă, difuzie, focus.
   import Reglaj from './Reglaj.svelte'
-  import { GOBOURI } from './desene'
-  import type { Aparat, Profil } from './motor'
+  import { desenGobo, type Aparat, type Profil } from './motor'
 
   let { profil, aparat, schimba }: { profil: Profil; aparat: Aparat; schimba: (a: Partial<Aparat>) => void } = $props()
 
@@ -19,7 +18,7 @@
     <button title="Fără gobo" aria-label="Fără gobo" aria-pressed={aparat.gobo === 0} onclick={() => schimba({ gobo: 0 })}></button>
     {#each profil.gobouri as g, i (g.nume)}
       <button title={g.nume} aria-label={g.nume} aria-pressed={aparat.gobo === i + 1} onclick={() => schimba({ gobo: i + 1 })}>
-        <svg viewBox="0 0 24 24"><path d={GOBOURI[i % GOBOURI.length]} fill-rule="evenodd" /></svg>
+        <svg viewBox="0 0 24 24"><path d={desenGobo(profil, i)} fill-rule="evenodd" /></svg>
       </button>
     {/each}
   </div>

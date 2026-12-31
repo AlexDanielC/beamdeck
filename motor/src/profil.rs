@@ -59,6 +59,9 @@ pub struct Gobo {
     pub nume: String,
     pub interval: Interval,
     pub tremurat: Interval,
+    /// Desenul gobo-ului (cale SVG pe un pătrat de 24), după poza aparatelor clientului; lipsă = un desen standard.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub desen: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
