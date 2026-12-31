@@ -1,5 +1,9 @@
 # Istoricul versiunilor
 
+## 0.17.1 – 31.12.2026
+- **Ajutor:** grup nou, **„BPM și Tap”**: ce e BPM-ul și ce merge pe el, cum îl pui cu − și +, când și cum dai Tap, BPM scris sau Tap și cum faci mișcarea sau culorile să meargă pe bătăi.
+- Butonul Tap de sub BPM e centrat.
+
 ## 0.17.0 – 31.12.2026
 - **BPM scris de mână:** sub filele din Control live, blocul **BPM** arată ritmul piesei. Îl scrii sau îl potrivești cu **−** și **+** (ținute, merg tot mai repede); se ține minte și după repornire. Schimbarea nu mută bătaia, doar viteza.
 - **Tap** stă acum lângă BPM, în toate filele (și în Momente); după primele apăsări scrie „Încă…” până are destule. Tap măsoară BPM-ul și pune bătaia fix pe muzică.

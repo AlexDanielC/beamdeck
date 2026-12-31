@@ -31,12 +31,27 @@ export const GHID: { grup: string; intrebari: Intrebare[] }[] = [
     ],
   },
   {
+    grup: 'BPM și Tap',
+    intrebari: [
+      { intrebare: 'Ce e BPM-ul și ce face?', pagina: 'lumini', tinte: g('tap'),
+        raspuns: 'BPM e ritmul piesei, în bătăi pe minut: o piesă de club are cam 125–130, o manea cam 95–105, un dans lent cam 70. Pe BPM merg Pulsația (câte o pulsație pe bătaie), Blitz pe tempo și secvențele Q W E R (cât ține fiecare pas), plus mișcarea, culorile și luminile, dacă le spui să meargă pe bătăi.' },
+      { intrebare: 'Cum pun BPM-ul?', pagina: 'lumini', tinte: g('tap'),
+        raspuns: 'Sub filele din stânga, la BPM: scrie numărul sau potrivește-l cu − și + (ținute apăsat, merg tot mai repede). Aproximativ e destul. Se ține minte și după repornire, iar schimbarea nu face luminile să sară, doar le schimbă viteza.' },
+      { intrebare: 'Când și cum dau Tap?', pagina: 'lumini', tinte: g('tap'),
+        raspuns: 'Tap e doar un fel mai rapid de a afla BPM-ul, fără să-l știi: pornește piesa și apasă Tap (sau tasta T) de 3–4 ori, pe bătaia pe care ai da din cap. După primele apăsări scrie „Încă…”; apoi BPM-ul apare singur în câmp.' },
+      { intrebare: 'BPM scris de mână sau Tap?', pagina: 'lumini', tinte: g('tap'),
+        raspuns: 'De obicei ajunge BPM-ul scris aproximativ, când începe alt gen de muzică. Tap face în plus un lucru: pune bătaia fix pe muzică. Cu BPM-ul scris, viteza e bună, dar pulsația poate cădea puțin între bătăi; dacă vrei să cadă fix, dă Tap pe refren.' },
+      { intrebare: 'Cum fac mișcarea sau culorile să meargă pe bătăi?', pagina: 'lumini', fila: 'miscare', tinte: g('tap'),
+        raspuns: 'În fila Mișcare, Culori sau Lumini, jos, alege la câte bătăi merge: de exemplu „o tură la 8 bătăi” sau „o schimbare la 4 bătăi”. De atunci ține pasul cu BPM-ul, și când îl schimbi.' },
+    ],
+  },
+  {
     grup: 'În timpul petrecerii',
     intrebari: [
       { intrebare: 'Cum dau strobo sau blitz?', pagina: 'lumini', tinte: g('tinut'),
         raspuns: 'Cu tastele: ține Space pentru strobo, Shift pentru strobo alb, Ctrl pentru blitz; merg doar cât ții apăsat. Cu clic pe buton, efectul rămâne pornit până la al doilea clic (sau Esc).' },
       { intrebare: 'Cum dau pulsație pe refren?', pagina: 'lumini', tinte: g('pulsatie'),
-        raspuns: 'Ține apăsat Alt (sau dă clic pe Pulsație, ca să rămână pornită): lumina crește și scade pe fiecare bătaie, în culorile și mișcarea de acum. Bate întâi Tap pe piesă, ca pulsația să cadă pe muzică. Merge și pe wash.' },
+        raspuns: 'Ține apăsat Alt (sau dă clic pe Pulsație, ca să rămână pornită): lumina crește și scade pe fiecare bătaie, în culorile și mișcarea de acum. Pune întâi BPM-ul piesei (sau dă Tap), ca pulsația să meargă pe ritmul ei. Merge și pe wash.' },
       { intrebare: 'Strobo merge prea repede. Cum îl încetinesc?', pagina: 'lumini', fila: 'lumini', tinte: g('strobo', 'tinut'),
         raspuns: 'În fila Lumini, cursorul Strobo: în prima jumătate clipește rar, cât scrie sub el (de la o clipire pe secundă). Blitzul are și el cursorul lui.' },
       { intrebare: 'Cum fac un joc de strobo și blitz fără să stau pe tastatură?', pagina: 'lumini', tinte: g('secvente'),
@@ -47,8 +62,6 @@ export const GHID: { grup: string; intrebari: Intrebare[] }[] = [
         raspuns: 'Blackout: totul se stinge, mișcările stau pe pauză și beam-urile se așază drepte. „Aprinde la loc” le întoarce exact unde erau.' },
       { intrebare: 'Cum aduc beam-urile în față, pe ring?', pagina: 'lumini', tinte: g('reseteaza'),
         raspuns: '„Resetează pozițiile” oprește mișcarea și duce toate beam-urile drept în față, jos pe ring.' },
-      { intrebare: 'Cum potrivesc viteza cu melodia?', pagina: 'lumini', fila: 'miscare', tinte: g('tap'),
-        raspuns: 'Jos, sub file, la BPM: scrie BPM-ul piesei sau potrivește-l cu − și + (ținute, merg repede), aproximativ e destul. Sau apasă Tap (tasta T) de 3–4 ori pe bătaie; Tap pune și bătaia fix pe muzică. Apoi, în Mișcare, Culori sau Lumini, alege la câte bătăi merge. Pulsația, Blitz pe tempo și secvențele merg singure pe BPM.' },
     ],
   },
   {
