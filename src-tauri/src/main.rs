@@ -68,6 +68,8 @@ struct Comun {
     cutie_pornita: Arc<AtomicBool>,
     /// Fără licență (și după ce a fost scoasă) spre cutie pleacă doar zerouri.
     cu_licenta: Arc<AtomicBool>,
+    /// „Aparat necunoscut”: adresa de start și valorile puse de mână, peste cadrul calculat (doar spre cutie).
+    necunoscut: Arc<Mutex<Option<(usize, Vec<u8>)>>>,
 }
 
 /// Aparatele de azi: din licență sau, fără ea, cele demo.
@@ -473,6 +475,32 @@ fn opreste_test(comun: State<Comun>) {
     blocheaza(&comun.motor).opreste_test();
 }
 
+/// Aparat necunoscut: valorile canalelor, de la adresa dată, pleacă spre cutie așa cum sunt.
+#[tauri::command]
+fn pune_necunoscut(comun: State<Comun>, adresa: usize, valori: Vec<u8>) {
+    let adresa = adresa.clamp(1, 512);
+    let mut valori = valori;
+    valori.truncate(513 - adresa);
+    *blocheaza(&comun.necunoscut) = Some((adresa, valori));
+}
+
+#[tauri::command]
+fn opreste_necunoscut(comun: State<Comun>) {
+    *blocheaza(&comun.necunoscut) = None;
+}
+
+/// Notițele despre un aparat necunoscut, ca fișier text în Documente\BeamDeck-notite.
+#[tauri::command(async)]
+fn salveaza_notite(app: AppHandle, nume: String, text: String) -> Result<String, String> {
+    let folder = app.path().document_dir().map_err(|e| e.to_string())?.join("BeamDeck-notite");
+    std::fs::create_dir_all(&folder).map_err(|e| format!("Folderul nu a putut fi făcut: {e}"))?;
+    let curat: String = nume.chars().map(|c| if r#"\/:*?"<>|"#.contains(c) { '-' } else { c }).collect();
+    let curat = curat.trim();
+    let cale = folder.join(format!("{}.txt", if curat.is_empty() { "Aparat necunoscut" } else { curat }));
+    std::fs::write(&cale, text).map_err(|e| format!("Fișierul nu a putut fi scris: {e}"))?;
+    Ok(cale.display().to_string())
+}
+
 #[tauri::command]
 fn lampa(comun: State<Comun>, care: Vec<usize>, aprinde: bool) {
     blocheaza(&comun.motor).lampa(&care, aprinde);
@@ -583,7 +611,11 @@ fn bucla(comun: Comun) {
             (m.cadru(), m.canale_folosite())
         };
         // Fără licență, cutia (dacă a mai rămas pornită de la o licență scoasă) primește doar zerouri.
-        *blocheaza(&comun.cadru) = if comun.cu_licenta.load(Ordering::SeqCst) { cadru } else { [0; 512] };
+        let mut spre_cutie = if comun.cu_licenta.load(Ordering::SeqCst) { cadru } else { [0; 512] };
+        if let (true, Some((adresa, valori))) = (comun.cu_licenta.load(Ordering::SeqCst), blocheaza(&comun.necunoscut).as_ref()) {
+            spre_cutie[adresa - 1..adresa - 1 + valori.len()].copy_from_slice(valori);
+        }
+        *blocheaza(&comun.cadru) = spre_cutie;
 
         if let Some(canal) = blocheaza(&comun.simulator).as_ref() {
             if trimis != Some(cadru) {
@@ -676,6 +708,7 @@ fn main() {
         eroare_licenta: Arc::default(),
         cutie_pornita: Arc::default(),
         cu_licenta: Arc::default(),
+        necunoscut: Arc::default(),
     };
     let pentru_bucla = comun.clone();
     std::thread::Builder::new()
@@ -725,7 +758,7 @@ fn main() {
         .manage(comun)
         .invoke_handler(tauri::generate_handler![
             porneste, aplica, misca, stinge, porneste_test, canal_test, opreste_test, lampa, alege_cutia, lista_usb,
-            pune_eveniment, arata, joaca, tine, tine_pulsatie, schimba_tempo, adauga_licenta, scoate_licenta, reseteaza_pozitiile, alege_moment, salveaza_moment,
+            pune_eveniment, arata, joaca, tine, tine_pulsatie, schimba_tempo, adauga_licenta, scoate_licenta, pune_necunoscut, opreste_necunoscut, salveaza_notite, reseteaza_pozitiile, alege_moment, salveaza_moment,
             redenumeste_moment, stare, sterge_moment, insereaza_moment, muta_moment, pune_variante, pune_culori_moment,
             ecran_complet, pozitie_fixa, calibreaza_culori, culori_din_manual, pune_adresele, gaseste, foloseste, stare_instalatie, pune_wash, blinder, pune_asezare, gaseste_in, fixeaza, porneste_secventa, opreste_efectele, pune_tempo, rulare, pune_secventa
         ])

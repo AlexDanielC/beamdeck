@@ -3,6 +3,7 @@
   import logoDeschis from './logo/compact-deschis.svg'
   import logoInchis from './logo/compact-inchis.svg'
   import { textCutie, type StareCutie } from './motor'
+  import { logoFirma } from './logoFirma.svelte'
 
   type Pagina = 'lumini' | 'eveniment' | 'aparate'
   let { demo, cutie, stins, pagina, alegePagina, stinge, ecran, comutaEcran, simulator = $bindable(), tema = $bindable(), ajutor = $bindable() }: {
@@ -38,6 +39,7 @@
 <header>
   <div class="stanga">
   <h1><img src={tema === 'deschisa' ? logoDeschis : logoInchis} alt="BeamDeck" /></h1>
+  {#if logoFirma.src}<img class="firma" src={logoFirma.src} alt="Logo-ul firmei" />{/if}
   <p class="cutie {stareCutie.fel}" role="status"
     title={demo ? 'Fără licență: totul merge în simulator, dar spre lumini nu iese nimic' : cutie.fel === 'lipsa' ? 'Cutia DMX nu e conectată: luminile merg doar în simulator' : textCutie(cutie)}>
     <i></i><b>{stareCutie.text}</b>{#if stareCutie.detaliu}<span>· {stareCutie.detaliu}</span>{/if}
@@ -99,6 +101,7 @@
   .dreapta { justify-self: end; }
   h1 { display: flex; }
   h1 img { display: block; height: 26px; width: auto; }
+  .firma { display: block; height: 30px; max-width: 150px; object-fit: contain; padding-left: 12px; border-left: 1px solid var(--linie); }
   svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
   /* Starea cutiei, ca o etichetă cu bulină. */

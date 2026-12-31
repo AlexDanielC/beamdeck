@@ -1,5 +1,6 @@
 <script lang="ts">
   // La fiecare pornire fără licență: ce e modul demo, în mijlocul ecranului (cerut explicit, nu e un pop-up de umplutură).
+  import { logoFirma } from './logoFirma.svelte'
   let { eroare, inchide, amLicenta }: { eroare: string | null; inchide: () => void; amLicenta: () => void } = $props()
 </script>
 
@@ -7,6 +8,7 @@
 
 <div class="fundal" role="presentation">
   <div class="fereastra" role="dialog" aria-modal="true" aria-labelledby="titlu-demo">
+    {#if logoFirma.src}<img class="firma" src={logoFirma.src} alt="Logo-ul firmei" />{/if}
     <h2 id="titlu-demo">Mod demo</h2>
     {#if eroare}<p class="eroare">{eroare}</p>{/if}
     <p>Poți încerca tot programul: momentele, mișcările, culorile, efectele (strobo, blitz, pulsație), wash-ul și simulatorul 3D, cu un beam și un wash de probă.</p>
@@ -20,6 +22,7 @@
 </div>
 
 <style>
+  .firma { display: block; max-height: 56px; max-width: 220px; margin-bottom: 14px; object-fit: contain; }
   .fundal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: #000a; }
   .fereastra { max-width: 520px; padding: 26px 28px 22px; border-radius: 16px; background: var(--panou); box-shadow: 0 20px 60px #000a; }
   h2 { margin: 0 0 12px; font-size: 22px; font-weight: 700; }

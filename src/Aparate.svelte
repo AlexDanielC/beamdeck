@@ -3,6 +3,8 @@
   import { onDestroy } from 'svelte'
   import Reglaj from './Reglaj.svelte'
   import Tine from './Tine.svelte'
+  import Necunoscut from './Necunoscut.svelte'
+  import { logoFirma, puneLogo, scoateLogo } from './logoFirma.svelte'
   import {
     alegeCutia, calibreazaCulori, canalTest, culoriDinManual, lampa, listaUsb, opresteTest, pornesteTest, textCutie,
     type Aparat, type Preferinta, type Profil, type Stare, type StareCutie, type Valoare,
@@ -22,6 +24,20 @@
   async function scoateAcum() {
     try { await scoateLicenta(); location.reload() } catch (e) { eroareScoate = String(e) }
   }
+
+  // ---------- Personalizare ----------
+  let eroareLogo = $state('')
+  async function alegeLogo(e: Event & { currentTarget: HTMLInputElement }) {
+    const f = e.currentTarget.files?.[0]
+    e.currentTarget.value = ''
+    if (!f) return
+    eroareLogo = ''
+    try { await puneLogo(f) } catch (err) { eroareLogo = err instanceof Error ? err.message : String(err) }
+  }
+
+  // ---------- Ce se testează: un beam din configurație sau un aparat necunoscut ----------
+  let mod = $state<'beam' | 'necunoscut'>('beam')
+  function alegeMod(m: typeof mod) { if (m === 'necunoscut' && testat !== undefined) opreste(); mod = m }
 
   // ---------- Cutia ----------
   let pref = $state<Preferinta>(JSON.parse(localStorage.getItem('cutie') ?? '{"port":null,"tip":null}'))
@@ -201,6 +217,19 @@
       <button class="buton" onclick={async () => copiaza('cutie', await detaliiCutie())}>{copiat === 'cutie' ? 'Copiat' : 'Copiază detaliile cutiei'}</button>
     </section>
 
+    <section data-ghid="personalizare">
+      <h2>Personalizare</h2>
+      <p class="ajutor">Logo-ul firmei tale apare sus, lângă BeamDeck. PNG, JPG sau SVG; cel mai bine arată unul pe fond transparent.</p>
+      {#if logoFirma.src}<img class="logo" src={logoFirma.src} alt="Logo-ul firmei" />{/if}
+      <div class="rand">
+        <label class="buton fisier">{logoFirma.src ? 'Alege alt logo' : 'Alege logo-ul'}
+          <input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" onchange={alegeLogo} />
+        </label>
+        {#if logoFirma.src}<button class="buton" onclick={scoateLogo}>Scoate logo-ul</button>{/if}
+      </div>
+      {#if eroareLogo}<p class="ajutor rau">{eroareLogo}</p>{/if}
+    </section>
+
     <section>
       <h2>Lămpile beam-urilor</h2>
       <p class="ajutor">Ține apăsat 2 secunde. După stingere, lasă beam-urile să se răcească înainte să le aprinzi din nou.</p>
@@ -213,7 +242,13 @@
   </div>
 
   <section class="test">
-    <h2>Testează un beam</h2>
+    <div class="file" role="group" aria-label="Ce testezi">
+      <button aria-pressed={mod === 'beam'} onclick={() => alegeMod('beam')}>Testează un beam</button>
+      <button aria-pressed={mod === 'necunoscut'} data-ghid="necunoscut" onclick={() => alegeMod('necunoscut')}>Aparat necunoscut</button>
+    </div>
+    {#if mod === 'necunoscut'}
+      <Necunoscut {demo} />
+    {:else}
     <div class="rand">
       {#each aparate as a, i (i)}
         <button class="buton" aria-pressed={testat === i} onclick={() => testeaza(i)}>Beam {i + 1}</button>
@@ -291,6 +326,7 @@
         <p class="ajutor">Notele se păstrează. Raportul îl trimiți ca să corectăm configurația beam-ului.</p>
       </div>
     {/if}
+    {/if}
   </section>
 </main>
 
@@ -323,6 +359,13 @@
   .buton[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--accent); }
 
   .test { display: flex; flex-direction: column; min-height: 0; }
+  .file { display: flex; gap: 4px; margin-bottom: 10px; }
+  .file button { padding: 8px 14px; border-radius: 8px; color: var(--text-2); font-size: 16px; font-weight: 650; }
+  .file button:hover { background: var(--panou-2); }
+  .file button[aria-pressed='true'] { background: var(--panou-2); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+  .logo { display: block; max-height: 60px; max-width: 100%; margin: 8px 0 10px; object-fit: contain; }
+  .fisier { position: relative; display: inline-block; margin: 0; color: var(--text); cursor: pointer; }
+  .fisier input { position: absolute; inset: 0; width: 100%; margin: 0; opacity: 0; cursor: pointer; }
   .lucru { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 20px; margin-top: 12px; }
   .canale { overflow-y: auto; scrollbar-width: thin; }
   .canale button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border-radius: 8px; text-align: left; }

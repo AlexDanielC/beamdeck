@@ -165,6 +165,11 @@ export interface DespreLicenta { firma: string; cod: string; calculatoare: numbe
 export const adaugaLicenta = (continut: string, cod: string) => invoke<DespreLicenta>('adauga_licenta', { continut, cod })
 /** Scoate licența de pe acest calculator: programul trece în modul demo. */
 export const scoateLicenta = () => invoke('scoate_licenta')
+/** Aparat necunoscut: valorile canalelor de la adresa dată pleacă spre cutie așa cum sunt. */
+export const puneNecunoscut = (adresa: number, valori: number[]) => invoke('pune_necunoscut', { adresa, valori })
+export const opresteNecunoscut = () => invoke('opreste_necunoscut')
+/** Scrie notițele în Documente\BeamDeck-notite; întoarce calea fișierului. */
+export const salveazaNotite = (nume: string, text: string) => invoke<string>('salveaza_notite', { nume, text })
 
 export async function porneste(laCadru: (cadru: Uint8Array) => void) {
   const canal = new Channel<ArrayBuffer | number[]>()

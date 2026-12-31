@@ -1,6 +1,7 @@
 <script lang="ts">
   // O singură dată, după ce s-a adăugat o licență: ce conține și ce urmează.
   import type { DespreLicenta } from './motor'
+  import { logoFirma } from './logoFirma.svelte'
   let { licenta, inchide }: { licenta: DespreLicenta; inchide: () => void } = $props()
 </script>
 
@@ -8,6 +9,7 @@
 
 <div class="fundal" role="presentation">
   <div class="fereastra" role="dialog" aria-modal="true" aria-labelledby="titlu-licenta">
+    {#if logoFirma.src}<img class="firma" src={logoFirma.src} alt="Logo-ul firmei" />{/if}
     <h2 id="titlu-licenta"><i aria-hidden="true"></i>Licență activată</h2>
     <p>Programul e licențiat pentru <b>{licenta.firma}</b> și comandă aparatele reale prin cutia DMX.</p>
     <dl>
@@ -22,6 +24,7 @@
 </div>
 
 <style>
+  .firma { display: block; max-height: 56px; max-width: 220px; margin-bottom: 14px; object-fit: contain; }
   .fundal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: #000a; }
   .fereastra { max-width: 540px; padding: 26px 28px 22px; border-radius: 16px; background: var(--panou); box-shadow: 0 20px 60px #000a; }
   h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 22px; font-weight: 700; }
