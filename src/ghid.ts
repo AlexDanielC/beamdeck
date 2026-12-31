@@ -102,6 +102,8 @@ export const GHID: { grup: string; intrebari: Intrebare[] }[] = [
         raspuns: 'Pune wash-ul pe alb, la maxim, cât ții tasta B: pentru momentele în care vrei să orbești sala (un drop, intrarea mirilor). Cu clic rămâne pornit până la al doilea clic. Apare doar când wash-ul e folosit azi.' },
       { intrebare: 'Ce e modul demo? Cum adaug licența?', pagina: 'eveniment', tinte: g('licenta', 'licenta-info'),
         raspuns: 'Fără licență, programul merge în modul demo: poți încerca tot, dar luminile reale nu primesc nimic (sus scrie „MOD DEMO”). În Setup eveniment → Adaugă aparate scrie codul de licență și alege fișierul primit odată cu el; aparatele tale apar singure, iar reglajele rămân. Licența o vezi în DMX și teste.' },
+      { intrebare: 'Cum scot licența de pe un calculator?', pagina: 'aparate', tinte: g('licenta-info'),
+        raspuns: 'În DMX și teste → Licența apasă „Scoate licența de pe acest calculator” și confirmă. Programul trece în modul demo (nu mai comandă luminile), reglajele rămân. O pui la loc oricând cu codul și fișierul de licență.' },
       { intrebare: 'Cum verific cutia DMX și beam-urile?', tinte: g('nav-aparate'),
         raspuns: 'Pagina „DMX și teste”: ce cutie a găsit programul, aprinderea lămpilor și testul pe fiecare beam.' },
       { intrebare: 'Laptopul e slab. Pot ascunde simulatorul?', tinte: g('simulator'),

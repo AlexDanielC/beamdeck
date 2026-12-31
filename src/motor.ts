@@ -163,6 +163,8 @@ export interface Lumina {
 export interface DespreLicenta { firma: string; cod: string; calculatoare: number; emisa: string; aparate: string[] }
 /** Verifică licența (fișierul și codul ei); erorile vin în română, pentru om. */
 export const adaugaLicenta = (continut: string, cod: string) => invoke<DespreLicenta>('adauga_licenta', { continut, cod })
+/** Scoate licența de pe acest calculator: programul trece în modul demo. */
+export const scoateLicenta = () => invoke('scoate_licenta')
 
 export async function porneste(laCadru: (cadru: Uint8Array) => void) {
   const canal = new Channel<ArrayBuffer | number[]>()

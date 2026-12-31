@@ -66,6 +66,8 @@ struct Comun {
     eroare_licenta: Arc<Mutex<Option<String>>>,
     /// Firul cutiei DMX pornește doar cu licență, o singură dată.
     cutie_pornita: Arc<AtomicBool>,
+    /// Fără licență (și după ce a fost scoasă) spre cutie pleacă doar zerouri.
+    cu_licenta: Arc<AtomicBool>,
 }
 
 /// Aparatele de azi: din licență sau, fără ea, cele demo.
@@ -147,8 +149,25 @@ fn adauga_licenta(app: AppHandle, comun: State<Comun>, continut: String, cod: St
     let despre = l.despre();
     *blocheaza(&comun.licenta) = Some(l);
     *blocheaza(&comun.eroare_licenta) = None;
+    comun.cu_licenta.store(true, Ordering::SeqCst);
     porneste_cutia(&app, &comun);
     Ok(despre)
+}
+
+/// Scoate licența de pe acest calculator (de exemplu un laptop de rezervă): programul trece în modul demo.
+#[tauri::command(async)]
+fn scoate_licenta(app: AppHandle, comun: State<Comun>) -> Result<(), String> {
+    let folder = app.path().app_config_dir().map_err(|e| e.to_string())?;
+    match std::fs::remove_file(folder.join(LICENTA)) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(format!("Licența nu a putut fi scoasă: {e}")),
+        _ => {}
+    }
+    comun.cu_licenta.store(false, Ordering::SeqCst);
+    let mut demo = instalatia(None)?;
+    incarca(&mut demo, &folder);
+    *blocheaza(&comun.motor) = demo;
+    *blocheaza(&comun.licenta) = None;
+    Ok(())
 }
 
 #[tauri::command]
@@ -563,7 +582,8 @@ fn bucla(comun: Comun) {
             m.pas(dt);
             (m.cadru(), m.canale_folosite())
         };
-        *blocheaza(&comun.cadru) = cadru;
+        // Fără licență, cutia (dacă a mai rămas pornită de la o licență scoasă) primește doar zerouri.
+        *blocheaza(&comun.cadru) = if comun.cu_licenta.load(Ordering::SeqCst) { cadru } else { [0; 512] };
 
         if let Some(canal) = blocheaza(&comun.simulator).as_ref() {
             if trimis != Some(cadru) {
@@ -655,6 +675,7 @@ fn main() {
         licenta: Arc::default(),
         eroare_licenta: Arc::default(),
         cutie_pornita: Arc::default(),
+        cu_licenta: Arc::default(),
     };
     let pentru_bucla = comun.clone();
     std::thread::Builder::new()
@@ -695,6 +716,7 @@ fn main() {
                     .name("salvare".into())
                     .spawn(move || bucla_salvare(pentru_salvare, folder))?;
                 if cu_licenta {
+                    comun.cu_licenta.store(true, Ordering::SeqCst);
                     porneste_cutia(app.handle(), &comun);
                 }
                 Ok(())
@@ -703,7 +725,7 @@ fn main() {
         .manage(comun)
         .invoke_handler(tauri::generate_handler![
             porneste, aplica, misca, stinge, porneste_test, canal_test, opreste_test, lampa, alege_cutia, lista_usb,
-            pune_eveniment, arata, joaca, tine, tine_pulsatie, schimba_tempo, adauga_licenta, reseteaza_pozitiile, alege_moment, salveaza_moment,
+            pune_eveniment, arata, joaca, tine, tine_pulsatie, schimba_tempo, adauga_licenta, scoate_licenta, reseteaza_pozitiile, alege_moment, salveaza_moment,
             redenumeste_moment, stare, sterge_moment, insereaza_moment, muta_moment, pune_variante, pune_culori_moment,
             ecran_complet, pozitie_fixa, calibreaza_culori, culori_din_manual, pune_adresele, gaseste, foloseste, stare_instalatie, pune_wash, blinder, pune_asezare, gaseste_in, fixeaza, porneste_secventa, opreste_efectele, pune_tempo, rulare, pune_secventa
         ])

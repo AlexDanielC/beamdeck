@@ -1,5 +1,8 @@
 # Istoricul versiunilor
 
+## 0.19.0 – 31.12.2026
+- **Scoate licența de pe acest calculator** (DMX și teste → Licența): de exemplu după ce ai lucrat pe un laptop de rezervă. Ceri o confirmare chiar acolo, fără ferestre în plus; programul trece în modul demo și nu mai trimite nimic spre lumini, iar reglajele rămân. Licența se pune oricând la loc cu codul și fișierul ei.
+
 ## 0.18.1 – 31.12.2026
 - **După adăugarea licenței**, programul se încarcă din nou și arată o singură dată informarea **„Licență activată”**: pentru ce firmă e, aparatele, codul (de păstrat, pentru alt calculator), pe câte calculatoare și că pentru alte modele de aparate se adaugă o licență nouă, tot din Setup eveniment → Adaugă aparate.
 - **Gobo-urile vin din configurație:** fiecare configurație își aduce desenele gobo-urilor (după pozele aparatelor clientului). Demo-ul și configurațiile fără desene au un set standard de 12 gobo-uri. Desenele de până acum, după beam-urile GMN Sound, sunt acum în configurația GMN Sound.

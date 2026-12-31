@@ -6,7 +6,7 @@
   import {
     alegeCutia, calibreazaCulori, canalTest, culoriDinManual, lampa, listaUsb, opresteTest, pornesteTest, textCutie,
     type Aparat, type Preferinta, type Profil, type Stare, type StareCutie, type Valoare,
-    type DespreLicenta,
+    type DespreLicenta, scoateLicenta,
   } from './motor'
 
   let { profil, culoriManual, aparate, cutie, demo, licenta, laLicenta, culoriNoi }: {
@@ -15,6 +15,13 @@
     demo: boolean; licenta: DespreLicenta | null; laLicenta: () => void
     culoriNoi: (p: Profil, s: Stare) => void
   } = $props()
+
+  // ---------- Licența ----------
+  let scoate = $state(false)
+  let eroareScoate = $state('')
+  async function scoateAcum() {
+    try { await scoateLicenta(); location.reload() } catch (e) { eroareScoate = String(e) }
+  }
 
   // ---------- Cutia ----------
   let pref = $state<Preferinta>(JSON.parse(localStorage.getItem('cutie') ?? '{"port":null,"tip":null}'))
@@ -151,6 +158,18 @@
           <dt>Codul</dt><dd class="cod">{licenta.cod}</dd>
           <dt>Pe calculatoare</dt><dd>{licenta.calculatoare}</dd>
         </dl>
+        {#if !scoate}
+          <button class="buton scoate" onclick={() => (scoate = true)}>Scoate licența de pe acest calculator</button>
+        {:else}
+          <div class="confirma">
+            <p>Programul trece în modul demo și nu mai comandă luminile. O pui oricând la loc cu codul și fișierul de licență.</p>
+            {#if eroareScoate}<p class="rau">{eroareScoate}</p>{/if}
+            <div class="rand">
+              <button class="buton pericol" onclick={scoateAcum}>Da, scoate-o</button>
+              <button class="buton" onclick={() => (scoate = false)}>Anulează</button>
+            </div>
+          </div>
+        {/if}
       {:else}
         <p class="stare">Mod demo: fără licență, spre lumini nu iese nimic.</p>
         <button class="buton" onclick={laLicenta}>Adaugă licența</button>
@@ -288,6 +307,11 @@
   .licenta dt { color: var(--text-2); }
   .licenta dd { margin: 0; font-weight: 600; }
   .licenta .cod { letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+  .scoate { margin-top: 12px; }
+  .confirma { margin-top: 12px; padding: 12px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--linie); }
+  .confirma p { margin: 0 0 10px; color: var(--text-2); }
+  .confirma .rau { color: var(--rau); font-weight: 600; }
+  .pericol { background: color-mix(in srgb, var(--alarma) 80%, transparent); color: #fff; }
   .bine { color: var(--bine); }
   .rau { color: var(--rau); }
   label { display: block; margin-top: 12px; color: var(--text-2); }
